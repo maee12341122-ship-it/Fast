@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Uses the Gradle installation provided by the build environment.
+exec gradle "$@"
