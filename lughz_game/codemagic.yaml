@@ -27,6 +27,17 @@ workflows:
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Build Android APK
         script: |
+        echo "===== CHECK PROJECT PATH ====="
+pwd
+
+echo "===== CHECK GRADLE WRAPPER ====="
+cat android/gradle/wrapper/gradle-wrapper.properties
+
+echo "===== SEARCH ALL GRADLE WRAPPERS ====="
+find . -name gradle-wrapper.properties -print
+
+echo "===== CHECK GIT COMMIT ====="
+git log -1 --oneline
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
