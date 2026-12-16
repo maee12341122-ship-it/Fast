@@ -11,10 +11,10 @@ workflows:
     scripts:
       - name: Get packages
         script: flutter pub get
-      - name: Ensure Android and Web platform scaffolding
+      - name: Ensure Web platform scaffolding
         script: |
-          if [ ! -d android ] || [ ! -d web ]; then
-            flutter create --platforms=android,web .
+          if [ ! -d web ]; then
+            flutter create --platforms=web .
           fi
       - name: Analyze
         script: flutter analyze
