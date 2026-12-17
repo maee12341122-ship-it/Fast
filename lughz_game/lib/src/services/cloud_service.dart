@@ -10,9 +10,6 @@ class CloudService {
 
   static Future<void> initialize() async {
     if (!configured) return;
-    await Supabase.initialize(
-      url: _url,
-      anonKey: _key,
-    );
+    await Supabase.initialize(url: _url, publishableKey: _key);
   }
 }
