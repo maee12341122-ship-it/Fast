@@ -1,3 +1,32 @@
+
 #!/usr/bin/env sh
-# Uses the Gradle installation provided by the build environment.
-exec gradle "$@"
+
+set -eu
+
+GRADLE_VERSION="9.3.1"
+GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
+
+INSTALL_DIR="$GRADLE_USER_HOME/manual/gradle-$GRADLE_VERSION"
+GRADLE_BIN="$INSTALL_DIR/bin/gradle"
+
+if [ ! -x "$GRADLE_BIN" ]; then
+    echo "Downloading Gradle $GRADLE_VERSION..."
+
+    mkdir -p "$GRADLE_USER_HOME/manual"
+
+    TEMP_DIR="$(mktemp -d)"
+    trap 'rm -rf "$TEMP_DIR"' EXIT
+
+    curl -fL \
+      "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+      -o "$TEMP_DIR/gradle.zip"
+
+    unzip -q "$TEMP_DIR/gradle.zip" -d "$TEMP_DIR"
+
+    mv "$TEMP_DIR/gradle-$GRADLE_VERSION" "$INSTALL_DIR"
+fi
+
+echo "Using Gradle version:"
+"$GRADLE_BIN" --version
+
+exec "$GRADLE_BIN" "$@"
