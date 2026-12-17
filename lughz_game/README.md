@@ -1,15 +1,30 @@
-# LUGHZ — Arabic Brain Game
+# LUGHZ
 
-Flutter game project. See `docs/START_HERE_AR.md` for setup and current implementation status.
+لعبة ألغاز وذكاء عربية مبنية باستخدام Flutter، مع وضع لعب Offline وأساس خدمات Online عبر Supabase.
 
-## Quick start
+اقرأ دليل التشغيل والتسليم العربي في [`docs/RELEASE_HANDOFF_AR.md`](docs/RELEASE_HANDOFF_AR.md)، وسجل التغييرات في [`docs/PHASE_3_CHANGELOG_AR.md`](docs/PHASE_3_CHANGELOG_AR.md).
+
+## التقنيات
+
+- Flutter / Dart
+- SharedPreferences للتقدم المحلي وقائمة المزامنة
+- Supabase Auth / PostgreSQL / RPC للخدمات السحابية
+- Codemagic لبناء Android وWeb وiOS
+
+## المحتوى الحالي
+
+10 عوالم، 70 مرحلة، و16 تصنيفاً للألغاز، مع فتح تدريجي للعوالم والمراحل، وشارات إنجاز، وتبويب إدارة لنشر المواسم والفعاليات. اللعبة قابلة للتوسع، لكن الأعداد أعلاه تصف المحتوى الموجود في هذه الحزمة فقط.
+
+## إعداد Supabase
+
+نفّذ ملفات `supabase/migrations` بترتيب 001 ثم 002 ثم 003. لا تستخدم `service_role` داخل التطبيق. إعداد متغيرات Codemagic وقالب Email OTP موضح في دليل التسليم.
+
+## أوامر التحقق
+
 ```bash
-cd lughz_game
 flutter pub get
 flutter analyze
 flutter test
-flutter run
 ```
 
-## Supabase
-Use a fresh Supabase project and apply migrations in ascending order. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as build-time Dart defines. Never ship a service-role key.
+لم يتم تأكيد نجاح البناء ضمن بيئة إنشاء هذا الأرشيف؛ شغّل الأوامر أعلاه في بيئة Flutter قبل النشر.
