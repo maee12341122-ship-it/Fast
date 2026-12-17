@@ -13,33 +13,65 @@ workflows:
 
     scripts:
       - name: Get packages
-        script: flutter pub get
-
-      - name: Check Android Gradle Configuration
         script: |
+          flutter pub get
+
+      - name: Force Gradle Wrapper 9.3.1
+        script: |
+          set -e
+
           echo "===== PROJECT PATH ====="
           pwd
 
           echo "===== GIT COMMIT ====="
           git log -1 --oneline
 
-          echo "===== GRADLE WRAPPER FILE ====="
-          cat android/gradle/wrapper/gradle-wrapper.properties
+          echo "===== CHECK AND UPDATE GRADLE WRAPPER ====="
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
 
-          echo "===== FIND GRADLE WRAPPER FILES ====="
+          path = Path("android/gradle/wrapper/gradle-wrapper.properties")
+
+          if not path.exists():
+              raise SystemExit("ERROR: Gradle wrapper properties file not found")
+
+          content = path.read_text()
+
+          new_url = (
+              "distributionUrl=https\\://services.gradle.org/"
+              "distributions/gradle-9.3.1-all.zip"
+          )
+
+          if re.search(r"(?m)^distributionUrl=.*$", content):
+              content = re.sub(
+                  r"(?m)^distributionUrl=.*$",
+                  lambda _: new_url,
+                  content
+              )
+          else:
+              content += "\n" + new_url + "\n"
+
+          path.write_text(content)
+          print(path.read_text())
+          PY
+
+          echo "===== CHECK GRADLE WRAPPER FILES ====="
           find . -name gradle-wrapper.properties -print
 
-          echo "===== GRADLE VERSION ====="
+          echo "===== RUN GRADLE VERSION CHECK ====="
+          chmod +x android/gradlew
           cd android
-          chmod +x gradlew
           ./gradlew --version
           cd ..
 
       - name: Analyze
-        script: flutter analyze
+        script: |
+          flutter analyze
 
       - name: Run tests
-        script: flutter test
+        script: |
+          flutter test
 
       - name: Build Android App Bundle
         script: |
@@ -71,7 +103,8 @@ workflows:
 
     scripts:
       - name: Get packages
-        script: flutter pub get
+        script: |
+          flutter pub get
 
       - name: Generate Web scaffolding if absent
         script: |
@@ -80,7 +113,8 @@ workflows:
           fi
 
       - name: Analyze
-        script: flutter analyze
+        script: |
+          flutter analyze
 
       - name: Build Web
         script: |
@@ -107,16 +141,20 @@ workflows:
           fi
 
       - name: Get packages
-        script: flutter pub get
+        script: |
+          flutter pub get
 
       - name: Analyze
-        script: flutter analyze
+        script: |
+          flutter analyze
 
       - name: Run tests
-        script: flutter test
+        script: |
+          flutter test
 
       - name: Build iOS without signing
-        script: flutter build ios --release --no-codesign
+        script: |
+          flutter build ios --release --no-codesign
 
     artifacts:
       - build/ios/iphoneos/*.app
