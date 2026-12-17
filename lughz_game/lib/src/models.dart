@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
 enum PuzzleType {
-  pictureWord,
-  letterGrid,
-  proverb,
-  crossword,
-  treasure,
-  password,
+  pictureWord, letterGrid, proverb, crossword, treasure, password,
+  numberPattern, mathChallenge, memoryMatch, visualPattern, quickChoice,
+  logicRiddle, mazePath, oddOneOut, sequenceChallenge, pictureLogic,
 }
 
 extension PuzzleTypeLabel on PuzzleType {
@@ -17,6 +14,16 @@ extension PuzzleTypeLabel on PuzzleType {
     PuzzleType.crossword => 'كلمات متقاطعة',
     PuzzleType.treasure => 'مهمة الكنز',
     PuzzleType.password => 'كلمة السر',
+    PuzzleType.numberPattern => 'تسلسل منطقي',
+    PuzzleType.mathChallenge => 'تحدي رياضي',
+    PuzzleType.memoryMatch => 'اختبار الذاكرة',
+    PuzzleType.visualPattern => 'نمط بصري',
+    PuzzleType.quickChoice => 'تحدي سريع',
+    PuzzleType.logicRiddle => 'لغز استنتاج',
+    PuzzleType.mazePath => 'متاهة المسار',
+    PuzzleType.oddOneOut => 'اكتشف المختلف',
+    PuzzleType.sequenceChallenge => 'أكمل التسلسل',
+    PuzzleType.pictureLogic => 'منطق الصور',
   };
 
   String get icon => switch (this) {
@@ -26,6 +33,16 @@ extension PuzzleTypeLabel on PuzzleType {
     PuzzleType.crossword => '🧩',
     PuzzleType.treasure => '🗝️',
     PuzzleType.password => '🔐',
+    PuzzleType.numberPattern => '🔢',
+    PuzzleType.mathChallenge => '➗',
+    PuzzleType.memoryMatch => '🧠',
+    PuzzleType.visualPattern => '🔷',
+    PuzzleType.quickChoice => '⚡',
+    PuzzleType.logicRiddle => '🕵️',
+    PuzzleType.mazePath => '🧭',
+    PuzzleType.oddOneOut => '👀',
+    PuzzleType.sequenceChallenge => '🔁',
+    PuzzleType.pictureLogic => '🧩',
   };
 }
 
@@ -42,6 +59,14 @@ class PuzzleLevel {
     required this.letters,
     required this.answer,
     required this.hint,
+    this.options = const [],
+    this.correctChoice = 0,
+    this.memoryCards = const [],
+    this.mazeRows = 3,
+    this.mazeCols = 3,
+    this.mazeBlocked = const [],
+    this.mazeStart = 0,
+    this.mazeEnd = 8,
   });
 
   final String id;
@@ -55,6 +80,14 @@ class PuzzleLevel {
   final List<String> letters;
   final String answer;
   final String hint;
+  final List<String> options;
+  final int correctChoice;
+  final List<String> memoryCards;
+  final int mazeRows;
+  final int mazeCols;
+  final List<int> mazeBlocked;
+  final int mazeStart;
+  final int mazeEnd;
 }
 
 class WorldInfo {

@@ -1,14 +1,16 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'models.dart';
+import 'content_extra.dart';
 
-const worlds = <WorldInfo>[
+final worlds = <WorldInfo>[
   WorldInfo(id: 1, name: 'بوابة البدايات', subtitle: 'اكتشف قوة ملاحظتك', emoji: '🌱', color: Color(0xFF5CC9A7), levelCount: 4),
   WorldInfo(id: 2, name: 'حديقة الأسرار', subtitle: 'كل تفصيلة تقود إلى حل', emoji: '🌿', color: Color(0xFF83B7A0), levelCount: 4),
   WorldInfo(id: 3, name: 'سوق الحكايات', subtitle: 'لغة وأمثال وأشياء', emoji: '🏺', color: Color(0xFFFFBE69), levelCount: 4),
   WorldInfo(id: 4, name: 'مرصد النجوم', subtitle: 'فكر خارج المألوف', emoji: '🌌', color: Color(0xFF9E9BEE), levelCount: 4),
   WorldInfo(id: 5, name: 'دهليز العباقرة', subtitle: 'تحديات مركبة', emoji: '🧠', color: Color(0xFFFF9186), levelCount: 4),
-  WorldInfo(id: 6, name: 'خزنة النور', subtitle: 'الاختبار الكبير', emoji: '🏆', color: Color(0xFFFFD36B), levelCount: 4),
+  WorldInfo(id: 6, name: 'خزنة النور', subtitle: 'الاختبار الكبير', emoji: '🏆', color: Color(0xFFFFD36B), levelCount: 10),
+  ...extraWorlds,
 ];
 
 final levels = <PuzzleLevel>[
@@ -25,7 +27,7 @@ final levels = <PuzzleLevel>[
   const PuzzleLevel(id:'L009',world:3,number:1,type:PuzzleType.pictureWord,difficulty:2,title:'ضيف الصباح',clue:'مشروب ساخن يبدأ به كثيرون يومهم',emoji:'☕',letters:['ق','ه','و','ة','ش'],answer:'قهوة',hint:'أربع حروف'),
   const PuzzleLevel(id:'L010',world:3,number:2,type:PuzzleType.proverb,difficulty:3,title:'مثل مشهور',clue:'ما الشيء الذي يزداد كلما أخذت منه؟',emoji:'🕳️',letters:['ح','ف','ر','ة','ب'],answer:'حفرة',hint:'تجدها في الأرض'),
   const PuzzleLevel(id:'L011',world:3,number:3,type:PuzzleType.password,difficulty:3,title:'لغة بلا صوت',clue:'تتحدث بها الألوان والخطوط والرسوم',emoji:'🎨',letters:['ف','ن','ل','غ','ة'],answer:'فن',hint:'كلمتان؟ لا، كلمة من حرفين'),
-  const PuzzleLevel(id:'L012',world:3,number:4,type:PuzzleType.treasure,difficulty:3,title:'مفتاح الخزنة',clue:'شيء نستخدمه لفتح الباب، وقد يكون معدنيًا',emoji:'🗝️',letters:['م','ف','ت','ا','ح'],answer:'مفتاح',hint:'ستة أحرف'),
+  const PuzzleLevel(id:'L012',world:3,number:4,type:PuzzleType.treasure,difficulty:3,title:'مفتاح الخزنة',clue:'شيء نستخدمه لفتح الباب، وقد يكون معدنيًا',emoji:'🗝️',letters:['م','ف','ت','ا','ح'],answer:'مفتاح',hint:'خمسة أحرف'),
 
   const PuzzleLevel(id:'L013',world:4,number:1,type:PuzzleType.letterGrid,difficulty:3,title:'فوقنا دائمًا',clue:'فضاء نرى فيه الشمس والنجوم',emoji:'🌌',letters:['س','م','ا','ء','ر'],answer:'سماء',hint:'أربع حروف'),
   const PuzzleLevel(id:'L014',world:4,number:2,type:PuzzleType.crossword,difficulty:3,title:'وسيلة سفر',clue:'تطير في الجو وتنقل المسافرين',emoji:'✈️',letters:['ط','ا','ئ','ر','ة'],answer:'طائرة',hint:'تبدأ بطاء'),
@@ -39,8 +41,15 @@ final levels = <PuzzleLevel>[
 
   const PuzzleLevel(id:'L021',world:6,number:1,type:PuzzleType.proverb,difficulty:5,title:'قيمة لا تشترى',clue:'صفة تجعل الآخرين يثقون بك ويحترمونك',emoji:'🤍',letters:['ص','د','ق','أ','م'],answer:'صدق',hint:'ثلاثة أحرف'),
   const PuzzleLevel(id:'L022',world:6,number:2,type:PuzzleType.password,difficulty:5,title:'لغز الضوء',clue:'نراه ولا نمسكه، ويختفي في الظلام',emoji:'✨',letters:['ض','و','ء','ص','و'],answer:'ضوء',hint:'ثلاثة أحرف'),
-  const PuzzleLevel(id:'L023',world:6,number:3,type:PuzzleType.crossword,difficulty:5,title:'طريق النجاح',clue:'الاستمرار في العمل رغم الصعوبات',emoji:'🧗',letters:['م','ث','ا','ب','ر','ة'],answer:'مثابرة',hint:'ستة أحرف'),
+  const PuzzleLevel(id:'L023',world:6,number:3,type:PuzzleType.crossword,difficulty:5,title:'طريق النجاح',clue:'الاستمرار في العمل رغم الصعوبات',emoji:'🧗',letters:['م','ث','ا','ب','ر','ة'],answer:'مثابرة',hint:'خمسة أحرف'),
   const PuzzleLevel(id:'L024',world:6,number:4,type:PuzzleType.treasure,difficulty:5,title:'الجوهرة الأخيرة',clue:'قدرة على ابتكار أفكار وحلول جديدة',emoji:'💎',letters:['إ','ب','د','ا','ع'],answer:'إبداع',hint:'خمسة أحرف'),
+  const PuzzleLevel(id:'L025',world:6,number:5,type:PuzzleType.numberPattern,difficulty:3,title:'أكمل التسلسل',clue:'ما الرقم الذي يكمل النمط: 2، 4، 6، 8، ؟',emoji:'🔢',letters:[],answer:'10',hint:'أضف 2 في كل مرة',options:['9','10','12','14'],correctChoice:1),
+  const PuzzleLevel(id:'L026',world:6,number:6,type:PuzzleType.mathChallenge,difficulty:3,title:'حساب ذهني',clue:'إذا كان معك 3 صناديق، في كل صندوق 4 كرات، فكم كرة لديك؟',emoji:'🧮',letters:[],answer:'12',hint:'اضرب عدد الصناديق في عدد الكرات',options:['7','10','12','16'],correctChoice:2),
+  const PuzzleLevel(id:'L027',world:6,number:7,type:PuzzleType.memoryMatch,difficulty:3,title:'اختبر ذاكرتك',clue:'اكشف البطاقات وطابق كل رمز مع مثيله.',emoji:'🧠',letters:[],answer:'memory',hint:'تذكر أماكن الرموز المتشابهة',memoryCards:['🍎','⭐','🍎','🚀','⭐','🚀']),
+  const PuzzleLevel(id:'L028',world:6,number:8,type:PuzzleType.visualPattern,difficulty:4,title:'النمط المختلف',clue:'أي شكل يكمل النمط: دائرة، مربع، دائرة، مربع، ؟',emoji:'🔷',letters:[],answer:'دائرة',hint:'يتناوب شكلان',options:['مثلث','دائرة','نجمة','مربع'],correctChoice:1),
+  const PuzzleLevel(id:'L029',world:6,number:9,type:PuzzleType.quickChoice,difficulty:4,title:'تحدي الملاحظة',clue:'أي كلمة لا تنتمي إلى المجموعة؟ تفاح، موز، عنب، كرسي',emoji:'⚡',letters:[],answer:'كرسي',hint:'ثلاث كلمات أسماء فواكه',options:['تفاح','موز','عنب','كرسي'],correctChoice:3),
+  const PuzzleLevel(id:'L030',world:6,number:10,type:PuzzleType.numberPattern,difficulty:5,title:'لغز الأعداد',clue:'ما العدد التالي: 1، 1، 2، 3، 5، ؟',emoji:'🧩',letters:[],answer:'8',hint:'اجمع العددين السابقين',options:['6','7','8','9'],correctChoice:2),
+  ...extraLevels,
 ];
 
 List<PuzzleLevel> levelsForWorld(int worldId) =>
@@ -57,4 +66,19 @@ List<String> shuffledLetters(PuzzleLevel level) {
   final result = [...level.letters];
   result.shuffle(Random(level.id.hashCode));
   return result;
+}
+
+/// A world opens only after every level in the preceding world is completed.
+bool isWorldUnlocked(int worldId, Set<String> completedIds) {
+  if (worldId <= worlds.first.id) return true;
+  final previous = levelsForWorld(worldId - 1);
+  return previous.isNotEmpty && previous.every((level) => completedIds.contains(level.id));
+}
+
+/// Levels within an open world are unlocked in sequence.
+bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
+  if (!isWorldUnlocked(level.world, completedIds)) return false;
+  if (level.number <= 1) return true;
+  final previous = levels.where((item) => item.world == level.world && item.number == level.number - 1);
+  return previous.isNotEmpty && completedIds.contains(previous.first.id);
 }
