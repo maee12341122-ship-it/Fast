@@ -1,0 +1,142 @@
+workflows:
+  lughz-android-release:
+    name: Lughz Android Release
+    working_directory: lughz_game
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: stable
+      vars:
+        SUPABASE_URL: $SUPABASE_URL
+        SUPABASE_PUBLISHABLE_KEY: $SUPABASE_PUBLISHABLE_KEY
+
+    scripts:
+      - name: Get packages
+        script: |
+          flutter pub get
+
+      - name: Analyze
+        script: |
+          flutter analyze
+
+      - name: Run tests
+        script: |
+          flutter test
+
+      - name: Install Gradle 9.3.1 and Build Android
+        script: |
+          set -euo pipefail
+
+          GRADLE_VERSION="9.3.1"
+          GRADLE_CACHE="$HOME/.gradle/codemagic-distributions"
+          GRADLE_HOME="$GRADLE_CACHE/gradle-$GRADLE_VERSION"
+          GRADLE_ZIP="$GRADLE_CACHE/gradle-$GRADLE_VERSION-bin.zip"
+
+          mkdir -p "$GRADLE_CACHE"
+
+          if [ ! -x "$GRADLE_HOME/bin/gradle" ]; then
+            echo "Downloading Gradle $GRADLE_VERSION..."
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+              --output "$GRADLE_ZIP"
+            unzip -q -o "$GRADLE_ZIP" -d "$GRADLE_CACHE"
+          fi
+
+          # The project's android/gradlew is a small launcher that executes
+          # the `gradle` command from PATH, so put the pinned Gradle first.
+          export PATH="$GRADLE_HOME/bin:$PATH"
+          chmod +x android/gradlew
+
+          echo "===== GRADLE EXECUTABLE ====="
+          command -v gradle
+          gradle --version
+
+          echo "===== PROJECT GRADLE LAUNCHER ====="
+          android/gradlew --version
+
+          echo "===== BUILD ANDROID APP BUNDLE ====="
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+          echo "===== BUILD ANDROID APK ====="
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+    artifacts:
+      - build/app/outputs/**/*.aab
+      - build/app/outputs/**/*.apk
+      - flutter_drive.log
+
+  lughz-web-release:
+    name: Lughz Web Release
+    working_directory: lughz_game
+    max_build_duration: 45
+    instance_type: linux_x2
+
+    environment:
+      flutter: stable
+      vars:
+        SUPABASE_URL: $SUPABASE_URL
+        SUPABASE_PUBLISHABLE_KEY: $SUPABASE_PUBLISHABLE_KEY
+
+    scripts:
+      - name: Get packages
+        script: |
+          flutter pub get
+
+      - name: Generate Web scaffolding if absent
+        script: |
+          if [ ! -d web ]; then
+            flutter create --platforms=web .
+          fi
+
+      - name: Analyze
+        script: |
+          flutter analyze
+
+      - name: Build Web
+        script: |
+          flutter build web --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+    artifacts:
+      - build/web/**
+
+  lughz-ios-build:
+    name: Lughz iOS Build (unsigned)
+    working_directory: lughz_game
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: stable
+
+    scripts:
+      - name: Generate iOS platform if absent
+        script: |
+          if [ ! -d ios ]; then
+            flutter create --platforms=ios .
+          fi
+
+      - name: Get packages
+        script: |
+          flutter pub get
+
+      - name: Analyze
+        script: |
+          flutter analyze
+
+      - name: Run tests
+        script: |
+          flutter test
+
+      - name: Build iOS without signing
+        script: |
+          flutter build ios --release --no-codesign
+
+    artifacts:
+      - build/ios/iphoneos/*.app
