@@ -89,25 +89,39 @@ void main() {
 
     for (final level in mazeLevels) {
       expect(
+        level.mazeBlocked.contains(level.mazeStart),
+        isFalse,
+        reason: level.id,
+      );
+
+      expect(
+        level.mazeBlocked.contains(level.mazeEnd),
+        isFalse,
+        reason: level.id,
+      );
+
+      expect(
         level.mazeStart,
-        isNotIn(level.mazeBlocked),
+        greaterThanOrEqualTo(0),
         reason: level.id,
       );
 
       expect(
         level.mazeEnd,
-        isNotIn(level.mazeBlocked),
+        greaterThanOrEqualTo(0),
         reason: level.id,
       );
 
       expect(
         level.mazeStart,
         lessThan(level.mazeRows * level.mazeCols),
+        reason: level.id,
       );
 
       expect(
         level.mazeEnd,
         lessThan(level.mazeRows * level.mazeCols),
+        reason: level.id,
       );
     }
   });
@@ -178,20 +192,23 @@ void main() {
     );
   });
 
-  test('Arabic answer normalization ignores tashkeel, tatweel and common alif forms', () {
-    expect(
-      AnswerNormalizer.equals('إِبْدَاع', 'ابداع'),
-      isTrue,
-    );
+  test(
+    'Arabic answer normalization ignores tashkeel, tatweel and common alif forms',
+    () {
+      expect(
+        AnswerNormalizer.equals('إِبْدَاع', 'ابداع'),
+        isTrue,
+      );
 
-    expect(
-      AnswerNormalizer.equals('هٰذَا', 'هذا'),
-      isTrue,
-    );
+      expect(
+        AnswerNormalizer.equals('هٰذَا', 'هذا'),
+        isTrue,
+      );
 
-    expect(
-      AnswerNormalizer.equals('فتى', 'فتي'),
-      isTrue,
-    );
-  });
+      expect(
+        AnswerNormalizer.equals('فتى', 'فتي'),
+        isTrue,
+      );
+    },
+  );
 }
