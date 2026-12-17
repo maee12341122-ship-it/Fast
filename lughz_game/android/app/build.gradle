@@ -13,7 +13,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
 
     defaultConfig {
         applicationId "com.lughz.game"
@@ -22,6 +25,15 @@ android {
         versionCode flutter.versionCode
         versionName flutter.versionName
     }
+
+    // توقيع مؤقت لتجربة نسخة Release
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
 }
 
-flutter { source "../.." }
+flutter {
+    source "../.."
+}
