@@ -8,11 +8,20 @@ workflows:
 
     environment:
       flutter: stable
-      vars:
-        SUPABASE_URL: $SUPABASE_URL
-        SUPABASE_PUBLISHABLE_KEY: $SUPABASE_PUBLISHABLE_KEY
 
     scripts:
+      - name: Verify Supabase Configuration
+        script: |
+          set -euo pipefail
+          test -n "${SUPABASE_URL:-}" || {
+            echo "ERROR: SUPABASE_URL is missing"
+            exit 1
+          }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+            exit 1
+          }
+
       - name: Get packages
         script: |
           flutter pub get
@@ -44,10 +53,8 @@ workflows:
             unzip -q -o "$GRADLE_ZIP" -d "$GRADLE_CACHE"
           fi
 
-          # Use the pinned Gradle 9.3.1.
           export PATH="$GRADLE_HOME/bin:$PATH"
 
-          # Recreate a valid Unix launcher for Flutter.
           printf '#!/bin/sh\nexec gradle "$@"\n' > android/gradlew
           chmod 755 android/gradlew
 
@@ -55,10 +62,6 @@ workflows:
           head -n 2 android/gradlew
           file android/gradlew
           android/gradlew --version
-
-          echo "===== GRADLE EXECUTABLE ====="
-          command -v gradle
-          gradle --version
 
           echo "===== BUILD ANDROID APP BUNDLE ====="
           flutter build appbundle --release \
@@ -83,11 +86,20 @@ workflows:
 
     environment:
       flutter: stable
-      vars:
-        SUPABASE_URL: $SUPABASE_URL
-        SUPABASE_PUBLISHABLE_KEY: $SUPABASE_PUBLISHABLE_KEY
 
     scripts:
+      - name: Verify Supabase Configuration
+        script: |
+          set -euo pipefail
+          test -n "${SUPABASE_URL:-}" || {
+            echo "ERROR: SUPABASE_URL is missing"
+            exit 1
+          }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+            exit 1
+          }
+
       - name: Get packages
         script: |
           flutter pub get
@@ -121,6 +133,18 @@ workflows:
       flutter: stable
 
     scripts:
+      - name: Verify Supabase Configuration
+        script: |
+          set -euo pipefail
+          test -n "${SUPABASE_URL:-}" || {
+            echo "ERROR: SUPABASE_URL is missing"
+            exit 1
+          }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+            exit 1
+          }
+
       - name: Generate iOS platform if absent
         script: |
           if [ ! -d ios ]; then
@@ -141,7 +165,9 @@ workflows:
 
       - name: Build iOS without signing
         script: |
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
     artifacts:
       - build/ios/iphoneos/*.app
