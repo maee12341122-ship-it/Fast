@@ -4,6 +4,8 @@ import 'home_screen.dart';
 import 'journey_screen.dart';
 import 'missions_screen.dart';
 import 'profile_screen.dart';
+import 'competition_screen.dart';
+import 'admin_screen.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
@@ -17,6 +19,8 @@ class _ShellScreenState extends State<ShellScreen> {
     HomeScreen(),
     JourneyScreen(),
     MissionsScreen(),
+    CompetitionScreen(),
+    AdminScreen(),
     ProfileScreen(),
   ];
 
@@ -41,6 +45,8 @@ class _ShellScreenState extends State<ShellScreen> {
           NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'الرحلة'),
           NavigationDestination(icon: Icon(Icons.bolt_outlined), selectedIcon: Icon(Icons.bolt), label: 'المهام'),
+          NavigationDestination(icon: Icon(Icons.emoji_events_outlined), selectedIcon: Icon(Icons.emoji_events), label: 'التنافس'),
+          NavigationDestination(icon: Icon(Icons.admin_panel_settings_outlined), selectedIcon: Icon(Icons.admin_panel_settings), label: 'الإدارة'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),

@@ -109,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('${completed.length}/${levels.length} مرحلة', style: const TextStyle(color: LughzTheme.muted, fontSize: 12)),
           ]),
           const SizedBox(height: 12),
-          ...worlds.take(3).map((w) => _worldCard(context, w)),
+          ...worlds.take(10).map((w) => _worldCard(context, w, locked: !isWorldUnlocked(w.id, completed))),
           const SizedBox(height: 12),
           const Text('أنماط اللعب', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 12),
@@ -127,13 +127,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _worldCard(BuildContext context, WorldInfo world) {
+  Widget _worldCard(BuildContext context, WorldInfo world, {required bool locked}) {
     final done = levelsForWorld(world.id).where((l) => completed.contains(l.id)).length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () async {
+        onTap: locked ? null : () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => WorldDetailScreen(world: world)));
           refresh();
         },
@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ])),
             const SizedBox(width: 10),
             Text('$done/${world.levelCount}', style: const TextStyle(color: LughzTheme.muted, fontWeight: FontWeight.bold)),
-            const Icon(Icons.chevron_left, color: LughzTheme.muted),
+            const Icon(locked ? Icons.lock_outline : Icons.chevron_left, color: locked ? LughzTheme.muted : LughzTheme.muted),
           ]),
         ),
       ),

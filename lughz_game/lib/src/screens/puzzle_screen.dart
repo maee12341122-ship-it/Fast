@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/answer_normalizer.dart';
+import '../services/sync_service.dart';
 import '../theme.dart';
+import 'challenge_engine.dart';
 
 class PuzzleScreen extends StatefulWidget {
   const PuzzleScreen({super.key, required this.level});
@@ -18,6 +21,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   bool won = false;
   bool hintShown = false;
   bool busy = false;
+  int failedAttempts = 0;
+
+  int get _starsEarned => hintShown || failedAttempts >= 3 ? 1 : failedAttempts > 0 ? 2 : 3;
 
   @override
   void initState() {
@@ -27,24 +33,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   String get currentAnswer => selected.map((i) => letters[i]).join();
 
-  String normalize(String s) {
-    return s.trim()
-      .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-      .replaceAll('\u0640', '')
-      .replaceAll(RegExp('[أإآٱ]'), 'ا')
-      .replaceAll('ى', 'ي')
-      .replaceAll(RegExp(r'\s+'), ' ');
-  }
-
   Future<void> check() async {
     if (busy || selected.isEmpty) return;
     setState(() => busy = true);
-    final correct = normalize(currentAnswer) == normalize(widget.level.answer);
+    final correct = AnswerNormalizer.equals(currentAnswer, widget.level.answer);
     if (correct) {
-      await service.complete(widget.level.id, reward: 5 + widget.level.difficulty);
+      await service.complete(widget.level.id, reward: 5 + widget.level.difficulty, difficulty: widget.level.difficulty, starsEarned: _starsEarned, usedHint: hintShown, answer: currentAnswer, xpEarned: (5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2);
+      try { await SyncService().syncPending(); } catch (_) { /* Keep offline completion even if cloud is unavailable. */ }
       if (mounted) setState(() { won = true; feedback = 'أحسنت! فتحت بابًا جديدًا.'; busy = false; });
     } else {
-      if (mounted) setState(() { feedback = 'ليست الإجابة المطلوبة، جرّب ترتيبًا آخر.'; busy = false; });
+      if (mounted) setState(() { failedAttempts++; feedback = 'ليست الإجابة المطلوبة، جرّب ترتيبًا آخر.'; busy = false; });
     }
   }
 
@@ -69,10 +67,22 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   @override
   Widget build(BuildContext context) {
     final l = widget.level;
+    final isEngineChallenge = {
+      PuzzleType.numberPattern,
+      PuzzleType.mathChallenge,
+      PuzzleType.memoryMatch,
+      PuzzleType.visualPattern,
+      PuzzleType.quickChoice,
+      PuzzleType.logicRiddle,
+      PuzzleType.mazePath,
+      PuzzleType.oddOneOut,
+      PuzzleType.sequenceChallenge,
+      PuzzleType.pictureLogic,
+    }.contains(l.type);
     return Scaffold(
       appBar: AppBar(
         title: Text('العالم ${l.world}  •  المرحلة ${l.number}'),
-        actions: [
+        actions: isEngineChallenge ? const [] : [
           IconButton(onPressed: showHint, icon: const Icon(Icons.lightbulb_outline), tooltip: 'تلميح'),
           const SizedBox(width: 8),
         ],
@@ -80,7 +90,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
+          child: isEngineChallenge
+              ? ChallengeEngine(level: l)
+              : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(children: [

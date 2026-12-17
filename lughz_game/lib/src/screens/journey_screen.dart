@@ -32,7 +32,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
         const SizedBox(height: 24),
         ...worlds.map((w) {
           final done = levelsForWorld(w.id).where((l) => completed.contains(l.id)).length;
-          final locked = w.id > 1 && completed.length < (w.id - 1) * 2;
+          final locked = !isWorldUnlocked(w.id, completed);
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: InkWell(

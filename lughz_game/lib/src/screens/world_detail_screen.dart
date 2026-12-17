@@ -46,17 +46,19 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
           const SizedBox(height: 20),
           ...items.map((level) {
             final done = completed.contains(level.id);
+            final unlocked = isLevelUnlocked(level, completed);
             return Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                 leading: CircleAvatar(
-                  backgroundColor: done ? LughzTheme.mint.withOpacity(.17) : widget.world.color.withOpacity(.14),
-                  child: Text(done ? '★' : '${level.number}', style: TextStyle(color: done ? LughzTheme.mint : widget.world.color, fontWeight: FontWeight.bold)),
+                  backgroundColor: done ? LughzTheme.mint.withOpacity(.17) : unlocked ? widget.world.color.withOpacity(.14) : LughzTheme.panel2,
+                  child: Text(done ? '★' : unlocked ? '${level.number}' : '🔒', style: TextStyle(color: done ? LughzTheme.mint : widget.world.color, fontWeight: FontWeight.bold)),
                 ),
                 title: Text(level.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('${level.type.label} • ${'★' * level.difficulty}', style: const TextStyle(color: LughzTheme.muted, fontSize: 12)),
-                trailing: Icon(done ? Icons.check_circle : Icons.play_circle_outline, color: done ? LughzTheme.mint : widget.world.color),
-                onTap: () async {
+                trailing: Icon(done ? Icons.check_circle : unlocked ? Icons.play_circle_outline : Icons.lock_outline, color: done ? LughzTheme.mint : unlocked ? widget.world.color : LughzTheme.muted),
+                enabled: unlocked,
+                onTap: !unlocked ? null : () async {
                   await Navigator.push(context, MaterialPageRoute(builder: (_) => PuzzleScreen(level: level)));
                   load();
                 },
