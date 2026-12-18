@@ -6,6 +6,7 @@ const extraWorlds = <WorldInfo>[
   WorldInfo(id: 8, name: 'متاهة المسارات', subtitle: 'خطط طريقك وتجاوز العقبات', emoji: '🧭', color: Color(0xFF9B85F5), levelCount: 10),
   WorldInfo(id: 9, name: 'معرض الصور', subtitle: 'العين تلاحظ والعقل يفسّر', emoji: '🖼️', color: Color(0xFFFF8EAA), levelCount: 10),
   WorldInfo(id: 10, name: 'قمة العباقرة', subtitle: 'تحديات مركبة لأصحاب العقول', emoji: '🏔️', color: Color(0xFFFFC857), levelCount: 10),
+  WorldInfo(id: 11, name: 'جسر العلاقات', subtitle: 'اربط كل فكرة بما يكملها', emoji: '🔗', color: Color(0xFF55C7B0), levelCount: 6),
 ];
 
 PuzzleLevel _choice({
@@ -76,4 +77,12 @@ final extraLevels = <PuzzleLevel>[
   _choice(world:10,number:8,type:PuzzleType.pictureLogic,difficulty:5,title:'ساعة متقدمة',clue:'إذا كانت الساعة 3:15، فما الزاوية الأصغر تقريباً بين عقربي الساعة؟',emoji:'🕒',hint:'عقرب الدقائق عند 90 درجة، وعقرب الساعات بعد 90 بقليل.',options:['0°','7.5°','15°','30°'],answer:'7.5°'),
   PuzzleLevel(id:'L1009',world:10,number:9,type:PuzzleType.memoryMatch,difficulty:5,title:'ذاكرة النخبة',clue:'طابق الرموز المتشابهة بأقل عدد من المحاولات.',emoji:'🧠',letters:const [],answer:'memory',hint:'لاحظ أماكن الرموز ولا تتسرع.',memoryCards:const ['♟️','💎','🚀','♟️','🚀','💎','🌟','🌟']),
   _choice(world:10,number:10,type:PuzzleType.logicRiddle,difficulty:5,title:'تحدي الخاتمة',clue:'إذا كان كل الناجحين مجتهدين، وبعض المجتهدين مبدعين، فهل كل الناجحين مبدعون؟',emoji:'🏆',hint:'لا يمكن تعميم صفة بعض المجتهدين على الجميع.',options:['نعم بالضرورة','لا يمكن الجزم','لا أحد مبدع','كل المبدعين ناجحون'],answer:'لا يمكن الجزم'),
+
+  // World 11: genuine drag-free pair-linking challenges.
+  PuzzleLevel(id:'L1101',world:11,number:1,type:PuzzleType.connectPairs,difficulty:2,title:'علاقات يومية',clue:'صل كل شيء بما يرتبط به.',emoji:'🔗',letters:const [],answer:'pairs',hint:'فكر في الاستخدام الطبيعي لكل عنصر.',options:const ['قلم::كتابة','مفتاح::قفل','فرشاة::أسنان','ملعقة::طعام']),
+  PuzzleLevel(id:'L1102',world:11,number:2,type:PuzzleType.connectPairs,difficulty:3,title:'عواصم عربية',clue:'اربط الدولة بعاصمتها.',emoji:'🌍',letters:const [],answer:'pairs',hint:'تذكر عواصم الدول العربية.',options:const ['اليمن::صنعاء','مصر::القاهرة','عُمان::مسقط','الأردن::عمّان']),
+  PuzzleLevel(id:'L1103',world:11,number:3,type:PuzzleType.connectPairs,difficulty:3,title:'علوم وطبيعة',clue:'صل المفهوم بما يصفه.',emoji:'🔬',letters:const [],answer:'pairs',hint:'فكر في وظيفة كل مفهوم أو تعريفه.',options:const ['الجاذبية::جذب الأجسام','التبخر::تحول السائل إلى غاز','الجذر::امتصاص الماء','القلب::ضخ الدم']),
+  PuzzleLevel(id:'L1104',world:11,number:4,type:PuzzleType.connectPairs,difficulty:4,title:'أدوات ووظائف',clue:'لكل أداة وظيفة محددة. اكتشف الروابط.',emoji:'🧰',letters:const [],answer:'pairs',hint:'تخيل كيف تستخدم كل أداة.',options:const ['ميزان::قياس الوزن','بوصلة::تحديد الاتجاه','مجهر::تكبير الأشياء الدقيقة','مقياس حرارة::قياس الحرارة']),
+  PuzzleLevel(id:'L1105',world:11,number:5,type:PuzzleType.connectPairs,difficulty:4,title:'مفاهيم متقابلة',clue:'صل كل كلمة بمقابلها الصحيح.',emoji:'⚖️',letters:const [],answer:'pairs',hint:'ابحث عن التضاد في المعنى.',options:const ['ليل::نهار','قديم::حديث','صعود::هبوط','اتساع::ضيق']),
+  PuzzleLevel(id:'L1106',world:11,number:6,type:PuzzleType.connectPairs,difficulty:5,title:'اختبار الروابط',clue:'اربط كل مجال بالمعلومة المناسبة بدقة.',emoji:'🏆',letters:const [],answer:'pairs',hint:'استبعد الروابط غير المنطقية واحدة تلو الأخرى.',options:const ['الفلك::دراسة الأجرام السماوية','النحو::قواعد اللغة','الهندسة::الأشكال والقياسات','الأحياء::الكائنات الحية']),
 ];
