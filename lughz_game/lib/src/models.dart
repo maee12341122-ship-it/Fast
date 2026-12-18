@@ -1,9 +1,10 @@
+```dart
 import 'package:flutter/material.dart';
 
 enum PuzzleType {
   pictureWord, letterGrid, proverb, crossword, treasure, password,
   numberPattern, mathChallenge, memoryMatch, visualPattern, quickChoice,
-  logicRiddle, mazePath, oddOneOut, sequenceChallenge, pictureLogic,
+  logicRiddle, mazePath, oddOneOut, sequenceChallenge, pictureLogic, connectPairs,
 }
 
 extension PuzzleTypeLabel on PuzzleType {
@@ -24,6 +25,7 @@ extension PuzzleTypeLabel on PuzzleType {
     PuzzleType.oddOneOut => 'اكتشف المختلف',
     PuzzleType.sequenceChallenge => 'أكمل التسلسل',
     PuzzleType.pictureLogic => 'منطق الصور',
+    PuzzleType.connectPairs => 'توصيل العلاقات',
   };
 
   String get icon => switch (this) {
@@ -43,6 +45,7 @@ extension PuzzleTypeLabel on PuzzleType {
     PuzzleType.oddOneOut => '👀',
     PuzzleType.sequenceChallenge => '🔁',
     PuzzleType.pictureLogic => '🧩',
+    PuzzleType.connectPairs => '🔗',
   };
 }
 
