@@ -78,6 +78,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       PuzzleType.oddOneOut,
       PuzzleType.sequenceChallenge,
       PuzzleType.pictureLogic,
+      PuzzleType.connectPairs,
     }.contains(l.type);
     return Scaffold(
       appBar: AppBar(
