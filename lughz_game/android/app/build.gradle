@@ -4,6 +4,13 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+def releaseSigningConfigured = [
+    "CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD"
+].every { key ->
+    def value = System.getenv(key)
+    value != null && !value.trim().isEmpty()
+}
+
 android {
     namespace "com.lughz.game"
     compileSdk flutter.compileSdkVersion
@@ -26,10 +33,22 @@ android {
         versionName flutter.versionName
     }
 
-    // توقيع مؤقت لتجربة نسخة Release
+    // Use the private Codemagic keystore for store releases.
+    // Debug signing remains a local fallback only; the release workflow rejects it.
+    if (releaseSigningConfigured) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CM_KEY_ALIAS")
+                keyPassword System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig (releaseSigningConfigured ? signingConfigs.release : signingConfigs.debug)
         }
     }
 }
