@@ -16,6 +16,8 @@ class ChallengeEngine extends StatefulWidget {
 class _ChallengeEngineState extends State<ChallengeEngine> {
   final _progress = ProgressService();
   final Set<int> _matched = {};
+  int? _selectedPairLeft;
+  final Set<int> _matchedPairs = {};
   final List<int> _flipped = [];
   final List<int> _mazePath = [];
   late List<String> _deck;
@@ -149,6 +151,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   @override
   Widget build(BuildContext context) {
     final memory = widget.level.type == PuzzleType.memoryMatch;
+    final pairs = widget.level.type == PuzzleType.connectPairs;
     final maze = widget.level.type == PuzzleType.mazePath;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(child: Center(child: SingleChildScrollView(child: Column(children: [
@@ -158,7 +161,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         const SizedBox(height: 10),
         Text(widget.level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.6)),
         const SizedBox(height: 24),
-        if (memory) _memoryBoard() else if (maze) _mazeBoard() else _choiceBoard(),
+        if (memory) _memoryBoard() else if (maze) _mazeBoard() else if (pairs) _pairsBoard() else _choiceBoard(),
       ])))),
       if (_message.isNotEmpty)
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_message, textAlign: TextAlign.center, style: TextStyle(color: _won ? LughzTheme.mint : LughzTheme.gold, fontWeight: FontWeight.bold))),
@@ -172,6 +175,69 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         if (maze) OutlinedButton(onPressed: _resetMaze, child: const Text('إعادة المسار')),
         TextButton.icon(onPressed: _showHint, icon: const Icon(Icons.lightbulb_outline), label: const Text('استخدم تلميحاً')),
       ],
+    ]);
+  }
+
+  void _selectPairLeft(int index) {
+    if (_won || _matchedPairs.contains(index)) return;
+    setState(() { _selectedPairLeft = index; _message = 'اختر العنصر المرتبط به من العمود الآخر.'; });
+  }
+
+  void _selectPairRight(int index) {
+    if (_won || _selectedPairLeft == null || _matchedPairs.contains(index)) return;
+    final pairs = widget.level.options.map((entry) => entry.split('::')).toList();
+    final left = _selectedPairLeft!;
+    final correct = left < pairs.length && pairs[left].length == 2 &&
+        pairs[left][1] == pairs[index][1] && left == index;
+    if (correct) {
+      final next = {..._matchedPairs, left};
+      setState(() { _matchedPairs.add(left); _selectedPairLeft = null; _message = 'رائع! تطابق صحيح.'; });
+      if (next.length == pairs.length) unawaited(_finish());
+    } else {
+      setState(() { _mistakes++; _selectedPairLeft = null; _message = 'ليست العلاقة الصحيحة، حاول من جديد.'; });
+    }
+  }
+
+  Widget _pairsBoard() {
+    final pairs = widget.level.options.map((entry) => entry.split('::')).where((p) => p.length == 2).toList();
+    if (pairs.isEmpty) return const Text('بيانات التوصيل غير مكتملة.');
+    final rightOrder = List<int>.generate(pairs.length, (i) => i)
+      ..sort((a, b) => pairs[b][1].hashCode.compareTo(pairs[a][1].hashCode));
+    return Column(children: [
+      const Text('اختر عنصراً من اليمين ثم صِلْه بما يناسبه من اليسار.', textAlign: TextAlign.center,
+        style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 14),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Column(children: List.generate(pairs.length, (i) => Padding(
+          padding: const EdgeInsets.only(bottom: 9),
+          child: SizedBox(width: double.infinity, child: OutlinedButton(
+            onPressed: _matchedPairs.contains(i) ? null : () => _selectPairLeft(i),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: _matchedPairs.contains(i) ? LughzTheme.mint.withOpacity(.16) :
+                _selectedPairLeft == i ? LughzTheme.mint.withOpacity(.25) : const Color(0xFF2B4350),
+              foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+            child: Text(_matchedPairs.contains(i) ? '✓ ${pairs[i][0]}' : pairs[i][0],
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
+          )),
+        )))),
+        const SizedBox(width: 10),
+        Expanded(child: Column(children: List.generate(rightOrder.length, (position) {
+          final index = rightOrder[position];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: SizedBox(width: double.infinity, child: OutlinedButton(
+              onPressed: _matchedPairs.contains(index) ? null : () => _selectPairRight(index),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: _matchedPairs.contains(index) ? LughzTheme.mint.withOpacity(.16) : const Color(0xFF34435B),
+                foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+              child: Text(_matchedPairs.contains(index) ? '✓ ${pairs[index][1]}' : pairs[index][1],
+                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
+            )),
+          );
+        }))),
+      ]),
+      Text('العلاقات المكتملة: ${_matchedPairs.length}/${pairs.length}',
+        style: const TextStyle(color: LughzTheme.muted)),
     ]);
   }
 
