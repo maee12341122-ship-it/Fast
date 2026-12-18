@@ -27,7 +27,7 @@ final levels = <PuzzleLevel>[
   const PuzzleLevel(id:'L009',world:3,number:1,type:PuzzleType.pictureWord,difficulty:2,title:'ضيف الصباح',clue:'مشروب ساخن يبدأ به كثيرون يومهم',emoji:'☕',letters:['ق','ه','و','ة','ش'],answer:'قهوة',hint:'أربع حروف'),
   const PuzzleLevel(id:'L010',world:3,number:2,type:PuzzleType.proverb,difficulty:3,title:'مثل مشهور',clue:'ما الشيء الذي يزداد كلما أخذت منه؟',emoji:'🕳️',letters:['ح','ف','ر','ة','ب'],answer:'حفرة',hint:'تجدها في الأرض'),
   const PuzzleLevel(id:'L011',world:3,number:3,type:PuzzleType.password,difficulty:3,title:'لغة بلا صوت',clue:'تتحدث بها الألوان والخطوط والرسوم',emoji:'🎨',letters:['ف','ن','ل','غ','ة'],answer:'فن',hint:'كلمتان؟ لا، كلمة من حرفين'),
-  const PuzzleLevel(id:'L012',world:3,number:4,type:PuzzleType.treasure,difficulty:3,title:'مفتاح الخزنة',clue:'شيء نستخدمه لفتح الباب، وقد يكون معدنيًا',emoji:'🗝️',letters:['م','ف','ت','ا','ح'],answer:'مفتاح',hint:'خمسة أحرف'),
+  const PuzzleLevel(id:'L012',world:3,number:4,type:PuzzleType.treasure,difficulty:3,title:'مفتاح الخزنة',clue:'شيء نستخدمه لفتح الباب، وقد يكون معدنيًا',emoji:'🗝️',letters:['م','ف','ت','ا','ح'],answer:'مفتاح',hint:'ستة أحرف'),
 
   const PuzzleLevel(id:'L013',world:4,number:1,type:PuzzleType.letterGrid,difficulty:3,title:'فوقنا دائمًا',clue:'فضاء نرى فيه الشمس والنجوم',emoji:'🌌',letters:['س','م','ا','ء','ر'],answer:'سماء',hint:'أربع حروف'),
   const PuzzleLevel(id:'L014',world:4,number:2,type:PuzzleType.crossword,difficulty:3,title:'وسيلة سفر',clue:'تطير في الجو وتنقل المسافرين',emoji:'✈️',letters:['ط','ا','ئ','ر','ة'],answer:'طائرة',hint:'تبدأ بطاء'),
@@ -41,7 +41,7 @@ final levels = <PuzzleLevel>[
 
   const PuzzleLevel(id:'L021',world:6,number:1,type:PuzzleType.proverb,difficulty:5,title:'قيمة لا تشترى',clue:'صفة تجعل الآخرين يثقون بك ويحترمونك',emoji:'🤍',letters:['ص','د','ق','أ','م'],answer:'صدق',hint:'ثلاثة أحرف'),
   const PuzzleLevel(id:'L022',world:6,number:2,type:PuzzleType.password,difficulty:5,title:'لغز الضوء',clue:'نراه ولا نمسكه، ويختفي في الظلام',emoji:'✨',letters:['ض','و','ء','ص','و'],answer:'ضوء',hint:'ثلاثة أحرف'),
-  const PuzzleLevel(id:'L023',world:6,number:3,type:PuzzleType.crossword,difficulty:5,title:'طريق النجاح',clue:'الاستمرار في العمل رغم الصعوبات',emoji:'🧗',letters:['م','ث','ا','ب','ر','ة'],answer:'مثابرة',hint:'خمسة أحرف'),
+  const PuzzleLevel(id:'L023',world:6,number:3,type:PuzzleType.crossword,difficulty:5,title:'طريق النجاح',clue:'الاستمرار في العمل رغم الصعوبات',emoji:'🧗',letters:['م','ث','ا','ب','ر','ة'],answer:'مثابرة',hint:'ستة أحرف'),
   const PuzzleLevel(id:'L024',world:6,number:4,type:PuzzleType.treasure,difficulty:5,title:'الجوهرة الأخيرة',clue:'قدرة على ابتكار أفكار وحلول جديدة',emoji:'💎',letters:['إ','ب','د','ا','ع'],answer:'إبداع',hint:'خمسة أحرف'),
   const PuzzleLevel(id:'L025',world:6,number:5,type:PuzzleType.numberPattern,difficulty:3,title:'أكمل التسلسل',clue:'ما الرقم الذي يكمل النمط: 2، 4، 6، 8، ؟',emoji:'🔢',letters:[],answer:'10',hint:'أضف 2 في كل مرة',options:['9','10','12','14'],correctChoice:1),
   const PuzzleLevel(id:'L026',world:6,number:6,type:PuzzleType.mathChallenge,difficulty:3,title:'حساب ذهني',clue:'إذا كان معك 3 صناديق، في كل صندوق 4 كرات، فكم كرة لديك؟',emoji:'🧮',letters:[],answer:'12',hint:'اضرب عدد الصناديق في عدد الكرات',options:['7','10','12','16'],correctChoice:2),
