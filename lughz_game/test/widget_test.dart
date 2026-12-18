@@ -5,13 +5,13 @@ import 'package:lughz/src/services/answer_normalizer.dart';
 
 void main() {
   test('content exposes sixteen distinct puzzle engines', () {
-    expect(PuzzleType.values.length, 16);
+    expect(PuzzleType.values.length, 17);
   });
 
   test('game contains ten worlds and seventy unique starter levels', () {
-    expect(worlds.length, 10);
-    expect(levels.length, 70);
-    expect(levels.map((e) => e.id).toSet().length, 70);
+    expect(worlds.length, 11);
+    expect(levels.length, 76);
+    expect(levels.map((e) => e.id).toSet().length, 76);
   });
 
   test('world level counts match the content catalogue', () {
@@ -52,6 +52,15 @@ void main() {
         level.answer,
         reason: level.id,
       );
+    }
+  });
+
+  test('pair-link challenges contain valid unique relationships', () {
+    final pairLevels = levels.where((item) => item.type == PuzzleType.connectPairs);
+    expect(pairLevels.length, 6);
+    for (final level in pairLevels) {
+      expect(level.options.length, 4, reason: level.id);
+      expect(level.options.every((pair) => pair.split('::').length == 2), isTrue, reason: level.id);
     }
   });
 
