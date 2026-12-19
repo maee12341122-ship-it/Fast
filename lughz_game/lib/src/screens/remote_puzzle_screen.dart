@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models.dart';
@@ -75,7 +76,11 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     });
     try {
       final signedIn = CloudService.currentUser != null;
-      final stars = _hardTimeExpired ? 1 : (_attempts == 0 && !_hintShown ? 3 : (_attempts < 3 ? 2 : 1));
+      final stars = _hardTimeExpired
+          ? 1
+          : (_attempts == 0 && !_hintShown
+              ? 3
+              : (_attempts < 3 ? 2 : 1));
       final raw = signedIn
           ? await client.rpc('complete_level_secure', params: {
               'p_level_id': level.id,
@@ -87,7 +92,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               'p_level_id': level.id,
               'p_answer': value,
             });
-      final result = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      final result =
+          raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
       if (result['ok'] == true) {
         await _progress.complete(
           level.id,
@@ -95,7 +101,11 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           difficulty: level.difficulty,
           starsEarned: stars,
           usedHint: _hintShown,
-          xpEarned: signedIn ? 0 : ((3 + level.difficulty) * 2 + level.difficulty * 2 + stars * 2),
+          xpEarned: signedIn
+              ? 0
+              : ((3 + level.difficulty) * 2 +
+                  level.difficulty * 2 +
+                  stars * 2),
         );
         if (signedIn) {
           try {
@@ -126,7 +136,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _feedback = 'تعذر الاتصال بخدمة التحقق. لم تُعتمد المرحلة ولم تُخصم مكافأة.';
+          _feedback =
+              'تعذر الاتصال بخدمة التحقق. لم تُعتمد المرحلة ولم تُخصم مكافأة.';
         });
       }
     }
@@ -140,7 +151,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     setState(() {
       _hintBusy = false;
       _hintShown = _hintShown || unlocked;
-      _feedback = unlocked ? level.hint : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
+      _feedback = unlocked
+          ? level.hint
+          : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
     });
   }
 
@@ -180,7 +193,13 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
 
   Future<void> _tapMemoryCard(int index) async {
     final cards = level.memoryCards;
-    if (_won || _busy || _memoryResolving || _matchedCards.contains(index) || _revealedCards.contains(index)) return;
+    if (_won ||
+        _busy ||
+        _memoryResolving ||
+        _matchedCards.contains(index) ||
+        _revealedCards.contains(index)) {
+      return;
+    }
     setState(() => _revealedCards.add(index));
     if (_revealedCards.length < 2) return;
     _memoryResolving = true;
@@ -215,7 +234,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   void _tapMazeCell(int index) {
     if (_won || _busy || level.mazeBlocked.contains(index)) return;
     final current = _mazePath.last;
-    if (_mazePath.length > 1 && index == _mazePath[_mazePath.length - 2]) {
+    if (_mazePath.length > 1 &&
+        index == _mazePath[_mazePath.length - 2]) {
       setState(() => _mazePath.removeLast());
       return;
     }
@@ -223,10 +243,14 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     final cols = level.mazeCols;
     final rowDelta = (index ~/ cols - current ~/ cols).abs();
     final colDelta = (index % cols - current % cols).abs();
-    if (rowDelta + colDelta != 1 || index < 0 || index >= rows * cols) return;
+    if (rowDelta + colDelta != 1 || index < 0 || index >= rows * cols) {
+      return;
+    }
     if (_mazePath.contains(index)) return;
     setState(() => _mazePath.add(index));
-    if (index == level.mazeEnd) _submit(overrideAnswer: _mazePath.join(','));
+    if (index == level.mazeEnd) {
+      _submit(overrideAnswer: _mazePath.join(','));
+    }
   }
 
   @override
@@ -235,8 +259,22 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       appBar: AppBar(
         title: Text('العالم ${level.world} • المرحلة ${level.number}'),
         actions: [
-          IconButton(tooltip: 'التلميح الأول • 12 عملة', onPressed: _hintBusy ? null : _firstHint, icon: const Icon(Icons.lightbulb_rounded, color: LughzTheme.gold)),
-          IconButton(tooltip: 'التلميح الثاني بإعلان مكافأة', onPressed: _hintBusy ? null : _secondHint, icon: const Icon(Icons.ondemand_video_rounded, color: LughzTheme.mint)),
+          IconButton(
+            tooltip: 'التلميح الأول • 12 عملة',
+            onPressed: _hintBusy ? null : _firstHint,
+            icon: const Icon(
+              Icons.lightbulb_rounded,
+              color: LughzTheme.gold,
+            ),
+          ),
+          IconButton(
+            tooltip: 'التلميح الثاني بإعلان مكافأة',
+            onPressed: _hintBusy ? null : _secondHint,
+            icon: const Icon(
+              Icons.ondemand_video_rounded,
+              color: LughzTheme.mint,
+            ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -246,124 +284,229 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               level: level,
               running: !_won,
               onExpired: () {
-                if (mounted) setState(() {
-                  _hardTimeExpired = true;
-                  _feedback = 'انتهى وقت التحدي؛ أكمل الحل دون نجمة السرعة.';
-                });
+                if (mounted) {
+                  setState(() {
+                    _hardTimeExpired = true;
+                    _feedback =
+                        'انتهى وقت التحدي؛ أكمل الحل دون نجمة السرعة.';
+                  });
+                }
               },
             ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-            Row(children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: LughzTheme.violet.withOpacity(.18),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: LughzTheme.violet.withOpacity(.35)),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(level.type.icon),
-                  const SizedBox(width: 7),
-                  Text(level.type.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-                ]),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: LughzTheme.coral.withOpacity(.12),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Text('الصعوبة ${level.difficulty}/5', style: const TextStyle(color: LughzTheme.coral, fontWeight: FontWeight.w800, fontSize: 11)),
-              ),
-            ]),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(27),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF344A78), Color(0xFF222B4B), Color(0xFF17434B)],
-                ),
-                border: Border.all(color: LughzTheme.mint.withOpacity(.32)),
-                boxShadow: [BoxShadow(color: LughzTheme.violet.withOpacity(.14), blurRadius: 22, offset: const Offset(0, 8))],
-              ),
-              child: Column(children: [
-                Text(level.emoji, style: const TextStyle(fontSize: 64)),
-                const SizedBox(height: 14),
-                Text(level.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 12),
-                Text(level.clue, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Colors.white70, height: 1.65)),
-              ]),
-            ),
-            const SizedBox(height: 20),
-            _buildInteraction(),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: .96, end: 1).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: _won
-                  ? Container(
-                      key: const ValueKey('remote-won'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(23),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [Color(0xFF145A56), Color(0xFF273D65)],
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                        border: Border.all(color: LughzTheme.mint.withOpacity(.5)),
-                        boxShadow: [BoxShadow(color: LughzTheme.mint.withOpacity(.12), blurRadius: 20)],
-                      ),
-                      child: Column(children: [
-                        const Text('🏆', style: TextStyle(fontSize: 36)),
-                        const SizedBox(height: 4),
-                        const Text('أبدعت! إجابة صحيحة', style: TextStyle(color: LughzTheme.mint, fontSize: 19, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 7),
-                        Text(_feedback, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.45)),
-                        const SizedBox(height: 14),
-                        _remoteAction(
-                          label: 'متابعة الرحلة',
-                          icon: Icons.rocket_launch_rounded,
-                          onTap: () => Navigator.pop(context),
-                        ),
-                      ]),
-                    )
-                  : _feedback.isEmpty
-                      ? const SizedBox.shrink(key: ValueKey('remote-empty'))
-                      : Container(
-                          key: const ValueKey('remote-feedback'),
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: LughzTheme.gold.withOpacity(.09),
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: LughzTheme.gold.withOpacity(.2)),
+                        decoration: BoxDecoration(
+                          color: LughzTheme.violet.withOpacity(.18),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: LughzTheme.violet.withOpacity(.35),
                           ),
-                          child: Text(_feedback, textAlign: TextAlign.center,
-                              style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800, height: 1.45)),
                         ),
-            ),
-            const SizedBox(height: 12),
-            if (!_won && level.type != PuzzleType.memoryMatch && level.type != PuzzleType.mazePath)
-              _remoteAction(
-                label: _busy ? 'جارٍ التحقق...' : 'تأكيد الإجابة',
-                icon: Icons.bolt_rounded,
-                loading: _busy,
-                onTap: _busy ? null : _submitCurrentInteraction,
-              ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(level.type.icon),
+                            const SizedBox(width: 7),
+                            Text(
+                              level.type.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LughzTheme.coral.withOpacity(.12),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Text(
+                          'الصعوبة ${level.difficulty}/5',
+                          style: const TextStyle(
+                            color: LughzTheme.coral,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(27),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFF344A78),
+                          Color(0xFF222B4B),
+                          Color(0xFF17434B),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: LughzTheme.mint.withOpacity(.32),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: LughzTheme.violet.withOpacity(.14),
+                          blurRadius: 22,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          level.emoji,
+                          style: const TextStyle(fontSize: 64),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          level.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          level.clue,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white70,
+                            height: 1.65,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildInteraction(),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: .96, end: 1)
+                            .animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: _won
+                        ? Container(
+                            key: const ValueKey('remote-won'),
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(23),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [
+                                  Color(0xFF145A56),
+                                  Color(0xFF273D65),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: LughzTheme.mint.withOpacity(.5),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: LughzTheme.mint.withOpacity(.12),
+                                  blurRadius: 20,
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  '🏆',
+                                  style: TextStyle(fontSize: 36),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'أبدعت! إجابة صحيحة',
+                                  style: TextStyle(
+                                    color: LughzTheme.mint,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                Text(
+                                  _feedback,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                _remoteAction(
+                                  label: 'متابعة الرحلة',
+                                  icon: Icons.rocket_launch_rounded,
+                                  onTap: () => Navigator.pop(context),
+                                ),
+                              ],
+                            ),
+                          )
+                        : _feedback.isEmpty
+                            ? const SizedBox.shrink(
+                                key: ValueKey('remote-empty'),
+                              )
+                            : Container(
+                                key: const ValueKey('remote-feedback'),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: LughzTheme.gold.withOpacity(.09),
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: LughzTheme.gold.withOpacity(.2),
+                                  ),
+                                ),
+                                child: Text(
+                                  _feedback,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: LughzTheme.gold,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_won &&
+                      level.type != PuzzleType.memoryMatch &&
+                      level.type != PuzzleType.mazePath)
+                    _remoteAction(
+                      label: _busy ? 'جارٍ التحقق...' : 'تأكيد الإجابة',
+                      icon: Icons.bolt_rounded,
+                      loading: _busy,
+                      onTap: _busy ? null : _submitCurrentInteraction,
+                    ),
                 ],
               ),
             ),
@@ -403,7 +546,10 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildChoices() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('اختر الإجابة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const Text(
+            'اختر الإجابة',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
           for (final option in level.options)
             Padding(
@@ -412,76 +558,161 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                 duration: const Duration(milliseconds: 160),
                 decoration: BoxDecoration(
                   gradient: _selected == option
-                      ? const LinearGradient(colors: [Color(0xFF305F68), Color(0xFF34456F)])
-                      : const LinearGradient(colors: [LughzTheme.panel, Color(0xFF252C4B)]),
+                      ? const LinearGradient(
+                          colors: [Color(0xFF305F68), Color(0xFF34456F)],
+                        )
+                      : const LinearGradient(
+                          colors: [LughzTheme.panel, Color(0xFF252C4B)],
+                        ),
                   borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: _selected == option ? LughzTheme.mint : Colors.white12),
+                  border: Border.all(
+                    color: _selected == option
+                        ? LughzTheme.mint
+                        : Colors.white12,
+                  ),
                   boxShadow: _selected == option
-                      ? [BoxShadow(color: LughzTheme.mint.withOpacity(.12), blurRadius: 12)]
+                      ? [
+                          BoxShadow(
+                            color: LughzTheme.mint.withOpacity(.12),
+                            blurRadius: 12,
+                          ),
+                        ]
                       : const [],
                 ),
                 child: ListTile(
-                  title: Text(option, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  onTap: _won || _busy ? null : () => setState(() => _selected = option),
+                  title: Text(
+                    option,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  onTap: _won || _busy
+                      ? null
+                      : () => setState(() => _selected = option),
                 ),
               ),
             ),
         ],
       );
 
-
   Widget _buildLetterBoard() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('كوّن الحل من الحروف المتاحة', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text(
+            'كوّن الحل من الحروف المتاحة',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: LughzTheme.panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: LughzTheme.mint.withValues(alpha: .25))),
-            child: Wrap(spacing: 7, runSpacing: 7, alignment: WrapAlignment.center, children: [
-              for (var i = 0; i < _wordLetters.length; i++)
-                InputChip(
-                  label: Text(_wordLetters[i], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                  onDeleted: _busy || _won ? null : () => setState(() => _wordLetters.removeAt(i)),
-                ),
-              if (_wordLetters.isEmpty) const Text('اضغط الحروف بالترتيب الصحيح', style: TextStyle(color: LughzTheme.muted)),
-            ]),
+            decoration: BoxDecoration(
+              color: LughzTheme.panel,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: LughzTheme.mint.withValues(alpha: .25),
+              ),
+            ),
+            child: Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              alignment: WrapAlignment.center,
+              children: [
+                for (var i = 0; i < _wordLetters.length; i++)
+                  InputChip(
+                    label: Text(
+                      _wordLetters[i],
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    onDeleted: _busy || _won
+                        ? null
+                        : () => setState(() => _wordLetters.removeAt(i)),
+                  ),
+                if (_wordLetters.isEmpty)
+                  const Text(
+                    'اضغط الحروف بالترتيب الصحيح',
+                    style: TextStyle(color: LughzTheme.muted),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 9, children: [
-            for (var i = 0; i < level.letters.length; i++)
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: _busy || _won ? null : () => setState(() => _wordLetters.add(level.letters[i])),
-                  child: Ink(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF5366A6), Color(0xFF303B67), Color(0xFF254A55)],
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              for (var i = 0; i < level.letters.length; i++)
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: _busy || _won
+                        ? null
+                        : () => setState(
+                              () => _wordLetters.add(level.letters[i]),
+                            ),
+                    child: Ink(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF5366A6),
+                            Color(0xFF303B67),
+                            Color(0xFF254A55),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(.16),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: LughzTheme.violet.withOpacity(.14),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      border: Border.all(color: Colors.white.withOpacity(.16)),
-                      boxShadow: [BoxShadow(color: LughzTheme.violet.withOpacity(.14), blurRadius: 10, offset: const Offset(0, 4))],
+                      child: Center(
+                        child: Text(
+                          level.letters[i],
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Text(level.letters[i], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
                   ),
                 ),
-              ),
-          ]),
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _busy || _won ? null : () => setState(_wordLetters.clear), icon: const Icon(Icons.backspace_outlined), label: const Text('مسح الإجابة'))),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _busy || _won
+                  ? null
+                  : () => setState(_wordLetters.clear),
+              icon: const Icon(Icons.backspace_outlined),
+              label: const Text('مسح الإجابة'),
+            ),
+          ),
         ],
       );
 
   Widget _buildTextAnswer() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('اكتب إجابتك', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const Text(
+            'اكتب إجابتك',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 9),
           TextField(
             controller: _answer,
@@ -496,16 +727,23 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildMultiSelect() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('اختر كل العناصر الصحيحة', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text(
+            'اختر كل العناصر الصحيحة',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 7),
           for (final item in level.groupItems)
             CheckboxListTile(
               value: _multiSelected.contains(item),
-              onChanged: _busy || _won ? null : (value) => _toggleMulti(item, value == true),
+              onChanged: _busy || _won
+                  ? null
+                  : (value) => _toggleMulti(item, value == true),
               title: Text(item),
               activeColor: LughzTheme.mint,
               tileColor: LughzTheme.panel,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
         ],
       );
@@ -513,7 +751,10 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildSequenceOrder() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('اسحب العناصر لترتيبها من البداية إلى النهاية', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text(
+            'اسحب العناصر لترتيبها من البداية إلى النهاية',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
           ReorderableListView.builder(
             shrinkWrap: true,
@@ -530,7 +771,11 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             itemBuilder: (context, index) => Card(
               key: ValueKey('${level.id}-$index-${_orderedItems[index]}'),
               color: LughzTheme.panel,
-              child: ListTile(leading: const Icon(Icons.drag_handle), title: Text(_orderedItems[index]), trailing: Text('${index + 1}')),
+              child: ListTile(
+                leading: const Icon(Icons.drag_handle),
+                title: Text(_orderedItems[index]),
+                trailing: Text('${index + 1}'),
+              ),
             ),
           ),
         ],
@@ -539,25 +784,64 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildPairMatching() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('صل كل عنصر بما يرتبط به', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text(
+            'صل كل عنصر بما يرتبط به',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
           for (final left in level.groupItems)
             Card(
               color: LughzTheme.panel,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                child: Row(children: [
-                  Expanded(child: Text(left, style: const TextStyle(fontWeight: FontWeight.w700))),
-                  const Icon(Icons.link, color: LughzTheme.mint, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: level.options.contains(_pairSelections[left]) ? _pairSelections[left] : null,
-                    hint: const Text('اختر المقابل'),
-                    items: level.options.map((value) => DropdownMenuItem(value: value, child: Text(value, overflow: TextOverflow.ellipsis))).toList(),
-                    onChanged: _busy || _won ? null : (value) => setState(() { if (value == null) { _pairSelections.remove(left); } else { _pairSelections[left] = value; } }),
-                  )),
-                ]),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 3,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        left,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.link,
+                      color: LughzTheme.mint,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: level.options.contains(_pairSelections[left])
+                            ? _pairSelections[left]
+                            : null,
+                        hint: const Text('اختر المقابل'),
+                        items: level.options
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(
+                                  value,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: _busy || _won
+                            ? null
+                            : (value) => setState(() {
+                                  if (value == null) {
+                                    _pairSelections.remove(left);
+                                  } else {
+                                    _pairSelections[left] = value;
+                                  }
+                                }),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -566,75 +850,173 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildMemoryBoard() {
     final cards = level.memoryCards;
     if (cards.isEmpty || cards.length.isOdd) {
-      return const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('بيانات لوحة الذاكرة غير مكتملة. أضف أزواجاً متطابقة في بيانات المرحلة.')));
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'بيانات لوحة الذاكرة غير مكتملة. أضف أزواجاً متطابقة في بيانات المرحلة.',
+          ),
+        ),
+      );
     }
-    return Column(children: [
-      const Text('اكشف البطاقات وطابق الرموز المتشابهة', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: cards.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cards.length >= 12 ? 4 : 4, crossAxisSpacing: 8, mainAxisSpacing: 8),
-        itemBuilder: (context, index) {
-          final shown = _matchedCards.contains(index) || _revealedCards.contains(index);
-          return InkWell(
-            onTap: shown || _memoryResolving || _busy || _won ? null : () => _tapMemoryCard(index),
-            borderRadius: BorderRadius.circular(16),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              decoration: BoxDecoration(
-                color: _matchedCards.contains(index) ? LughzTheme.mint.withValues(alpha: .22) : shown ? LughzTheme.violet.withValues(alpha: .3) : LughzTheme.panel,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _matchedCards.contains(index) ? LughzTheme.mint : Colors.white12),
+    return Column(
+      children: [
+        const Text(
+          'اكشف البطاقات وطابق الرموز المتشابهة',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: cards.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          ),
+          itemBuilder: (context, index) {
+            final shown = _matchedCards.contains(index) ||
+                _revealedCards.contains(index);
+            return InkWell(
+              onTap: shown || _memoryResolving || _busy || _won
+                  ? null
+                  : () => _tapMemoryCard(index),
+              borderRadius: BorderRadius.circular(16),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                decoration: BoxDecoration(
+                  color: _matchedCards.contains(index)
+                      ? LughzTheme.mint.withValues(alpha: .22)
+                      : shown
+                          ? LughzTheme.violet.withValues(alpha: .3)
+                          : LughzTheme.panel,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _matchedCards.contains(index)
+                        ? LughzTheme.mint
+                        : Colors.white12,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  shown ? cards[index] : '؟',
+                  style: TextStyle(
+                    fontSize: shown ? 28 : 23,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: Text(shown ? cards[index] : '؟', style: TextStyle(fontSize: shown ? 28 : 23, fontWeight: FontWeight.w900)),
-            ),
-          );
-        },
-      ),
-      const SizedBox(height: 8),
-      Text('الأزواج المكتملة ${_matchedCards.length ~/ 2} / ${cards.length ~/ 2}', style: const TextStyle(color: LughzTheme.muted)),
-    ]);
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'الأزواج المكتملة ${_matchedCards.length ~/ 2} / ${cards.length ~/ 2}',
+          style: const TextStyle(color: LughzTheme.muted),
+        ),
+      ],
+    );
   }
 
   Widget _buildMazeBoard() {
     final total = level.mazeRows * level.mazeCols;
-    if (level.mazeRows < 2 || level.mazeCols < 2 || total > 100 || level.mazeStart < 0 || level.mazeStart >= total || level.mazeEnd < 0 || level.mazeEnd >= total) {
-      return const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('بيانات المتاهة غير صالحة. راجع الصفوف والأعمدة ونقطة البداية والنهاية.')));
+    if (level.mazeRows < 2 ||
+        level.mazeCols < 2 ||
+        total > 100 ||
+        level.mazeStart < 0 ||
+        level.mazeStart >= total ||
+        level.mazeEnd < 0 ||
+        level.mazeEnd >= total) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'بيانات المتاهة غير صالحة. راجع الصفوف والأعمدة ونقطة البداية والنهاية.',
+          ),
+        ),
+      );
     }
-    return Column(children: [
-      const Text('تحرّك خطوة واحدة في كل مرة حتى تصل إلى المخرج', style: TextStyle(fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: total,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: level.mazeCols, crossAxisSpacing: 5, mainAxisSpacing: 5),
-        itemBuilder: (context, index) {
-          final blocked = level.mazeBlocked.contains(index);
-          final onPath = _mazePath.contains(index);
-          final label = index == level.mazeStart ? 'بداية' : index == level.mazeEnd ? 'نهاية' : blocked ? '×' : onPath ? '${_mazePath.indexOf(index) + 1}' : '';
-          return InkWell(
-            onTap: blocked || _busy || _won ? null : () => _tapMazeCell(index),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              decoration: BoxDecoration(
-                color: blocked ? Colors.black45 : onPath ? LughzTheme.mint.withValues(alpha: .3) : LughzTheme.panel,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: index == level.mazeEnd ? LughzTheme.gold : onPath ? LughzTheme.mint : Colors.white12),
+    return Column(
+      children: [
+        const Text(
+          'تحرّك خطوة واحدة في كل مرة حتى تصل إلى المخرج',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: total,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: level.mazeCols,
+            crossAxisSpacing: 5,
+            mainAxisSpacing: 5,
+          ),
+          itemBuilder: (context, index) {
+            final blocked = level.mazeBlocked.contains(index);
+            final onPath = _mazePath.contains(index);
+            final label = index == level.mazeStart
+                ? 'بداية'
+                : index == level.mazeEnd
+                    ? 'نهاية'
+                    : blocked
+                        ? '×'
+                        : onPath
+                            ? '${_mazePath.indexOf(index) + 1}'
+                            : '';
+            return InkWell(
+              onTap: blocked || _busy || _won
+                  ? null
+                  : () => _tapMazeCell(index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                decoration: BoxDecoration(
+                  color: blocked
+                      ? Colors.black45
+                      : onPath
+                          ? LughzTheme.mint.withValues(alpha: .3)
+                          : LughzTheme.panel,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: index == level.mazeEnd
+                        ? LughzTheme.gold
+                        : onPath
+                            ? LughzTheme.mint
+                            : Colors.white12,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: label.length > 2 ? 10 : 18,
+                    fontWeight: FontWeight.w900,
+                    color: blocked ? Colors.white24 : Colors.white,
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: Text(label, style: TextStyle(fontSize: label.length > 2 ? 10 : 18, fontWeight: FontWeight.w900, color: blocked ? Colors.white24 : Colors.white)),
-            ),
-          );
-        },
-      ),
-      const SizedBox(height: 8),
-      Text('الخانات التي قطعتها: ${_mazePath.length}', style: const TextStyle(color: LughzTheme.muted)),
-      TextButton.icon(onPressed: _busy || _won ? null : () => setState(() => _mazePath..clear()..add(level.mazeStart)), icon: const Icon(Icons.restart_alt), label: const Text('إعادة المسار')),
-    ]);
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'الخانات التي قطعتها: ${_mazePath.length}',
+          style: const TextStyle(color: LughzTheme.muted),
+        ),
+        TextButton.icon(
+          onPressed: _busy || _won
+              ? null
+              : () => setState(
+                    () => _mazePath
+                      ..clear()
+                      ..add(level.mazeStart),
+                  ),
+          icon: const Icon(Icons.restart_alt),
+          label: const Text('إعادة المسار'),
+        ),
+      ],
+    );
   }
 
   void _submitCurrentInteraction() {
@@ -652,14 +1034,18 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       case PuzzleType.crossword:
       case PuzzleType.treasure:
       case PuzzleType.password:
-        value = level.letters.isNotEmpty ? _wordLetters.join() : (_selected ?? _answer.text).trim();
+        value = level.letters.isNotEmpty
+            ? _wordLetters.join()
+            : (_selected ?? _answer.text).trim();
         break;
       case PuzzleType.connectPairs:
         if (_pairSelections.length != level.groupItems.length) {
           setState(() => _feedback = 'أكمل جميع العلاقات أولاً.');
           return;
         }
-        value = level.groupItems.map((left) => '$left=${_pairSelections[left]}').join('|');
+        value = level.groupItems
+            .map((left) => '$left=${_pairSelections[left]}')
+            .join('|');
         break;
       default:
         value = (_selected ?? _answer.text).trim();
@@ -672,7 +1058,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     required IconData icon,
     required VoidCallback? onTap,
     bool loading = false,
-  }) => Material(
+  }) =>
+      Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
@@ -683,29 +1070,58 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               gradient: onTap == null
-                  ? const LinearGradient(colors: [LughzTheme.panel2, LughzTheme.panel2])
+                  ? const LinearGradient(
+                      colors: [LughzTheme.panel2, LughzTheme.panel2],
+                    )
                   : const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [LughzTheme.mint, Color(0xFF63B7E7), LughzTheme.violet],
+                      colors: [
+                        LughzTheme.mint,
+                        Color(0xFF63B7E7),
+                        LughzTheme.violet,
+                      ],
                     ),
               boxShadow: onTap == null
                   ? const []
-                  : [BoxShadow(color: LughzTheme.mint.withOpacity(.2), blurRadius: 15, offset: const Offset(0, 6))],
+                  : [
+                      BoxShadow(
+                        color: LughzTheme.mint.withOpacity(.2),
+                        blurRadius: 15,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (loading)
-                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF102A31)))
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF102A31),
+                    ),
+                  )
                 else
-                  Icon(icon, color: const Color(0xFF102A31), size: 20),
+                  Icon(
+                    icon,
+                    color: const Color(0xFF102A31),
+                    size: 20,
+                  ),
                 const SizedBox(width: 8),
-                Text(label, style: const TextStyle(color: Color(0xFF102A31), fontWeight: FontWeight.w900, fontSize: 14)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF102A31),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                ),
               ],
             ),
           ),
         ),
       );
-
 }
