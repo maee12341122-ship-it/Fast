@@ -1,3 +1,4 @@
+
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
@@ -13,6 +14,7 @@ def releaseSigningConfigured = [
 
 android {
     namespace "com.lughz.game"
+
     // Google Mobile Ads Flutter 9.x uses the current GMA Android SDK.
     compileSdk 36
     ndkVersion flutter.ndkVersion
@@ -28,19 +30,24 @@ android {
 
     defaultConfig {
         manifestPlaceholders = [
+            applicationName: "android.app.Application",
             ADMOB_APP_ID: (System.getenv("ADMOB_APP_ID") ?: "")
         ]
+
         applicationId "com.lughz.game"
+
         // GMA SDK 25.x requires Android API 24 or newer.
         minSdk 24
-        // New Play submissions/updates require Android 16 (API 36) as of 31 Aug 2026.
+
+        // Android API 36 target.
         targetSdk 36
+
         versionCode flutter.versionCode
         versionName flutter.versionName
     }
 
     // Use the private Codemagic keystore for store releases.
-    // Debug signing remains a local fallback only; the release workflow rejects it.
+    // Debug signing remains a local fallback only.
     if (releaseSigningConfigured) {
         signingConfigs {
             release {
@@ -54,7 +61,11 @@ android {
 
     buildTypes {
         release {
-            signingConfig (releaseSigningConfigured ? signingConfigs.release : signingConfigs.debug)
+            signingConfig (
+                releaseSigningConfigured
+                    ? signingConfigs.release
+                    : signingConfigs.debug
+            )
         }
     }
 }
