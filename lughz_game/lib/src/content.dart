@@ -459,7 +459,7 @@ final levels = <PuzzleLevel>[
       letters: [],
       answer: 'memory',
       hint: 'تذكر أماكن الرموز المتشابهة',
-      memoryCards: ['🍎', '⭐', '🍎', '🚀', '⭐', '🚀']),
+      memoryCards: ['🍎', '⭐', '🍎', '🚀', '⭐', '🚀', '🌙', '🌙']),
   const PuzzleLevel(
       id: 'L028',
       world: 6,
