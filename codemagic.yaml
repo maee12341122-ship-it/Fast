@@ -1,3 +1,4 @@
+
 workflows:
   lughz_android:
     name: LUGHZ Android 2.7.0
@@ -130,14 +131,62 @@ workflows:
       - name: Build Android APK
         script: |
           set -eu
-          flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
 
       - name: Build Android App Bundle
         script: |
           set -eu
-          flutter build appbundle --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+      - name: Verify Android Build Artifacts
+        script: |
+          set -eu
+
+          echo "===== CHECKING APK ====="
+
+          APK_DIR="build/app/outputs/flutter-apk"
+          AAB_DIR="build/app/outputs/bundle/release"
+
+          APK_COUNT=0
+          AAB_COUNT=0
+
+          if [ -d "$APK_DIR" ]; then
+            APK_COUNT=$(find "$APK_DIR" -type f -name "*.apk" | wc -l | tr -d ' ')
+            find "$APK_DIR" -type f -name "*.apk" -print
+          fi
+
+          echo "APK count: $APK_COUNT"
+
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "ERROR: No APK file was generated."
+            exit 1
+          fi
+
+          echo "===== CHECKING AAB ====="
+
+          if [ -d "$AAB_DIR" ]; then
+            AAB_COUNT=$(find "$AAB_DIR" -type f -name "*.aab" | wc -l | tr -d ' ')
+            find "$AAB_DIR" -type f -name "*.aab" -print
+          fi
+
+          echo "AAB count: $AAB_COUNT"
+
+          if [ "$AAB_COUNT" -eq 0 ]; then
+            echo "ERROR: No AAB file was generated."
+            exit 1
+          fi
+
+          echo "===== ALL ANDROID ARTIFACTS VERIFIED ====="
 
     artifacts:
+      - lughz_game/build/app/outputs/flutter-apk/*.apk
+      - lughz_game/build/app/outputs/bundle/release/*.aab
       - lughz_game/analyze.log
-      - lughz_game/build/app/outputs/**/*.apk
-      - lughz_game/build/app/outputs/**/*.aab
