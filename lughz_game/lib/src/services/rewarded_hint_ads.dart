@@ -29,7 +29,7 @@ class RewardedHintAds {
     try {
       final done = Completer<void>();
       ConsentInformation.instance.requestConsentInfoUpdate(
-        const ConsentRequestParameters(),
+         ConsentRequestParameters(),
         () {
           unawaited(_finishConsentFlow(done));
         },
