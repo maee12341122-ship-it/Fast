@@ -130,14 +130,22 @@ workflows:
       - name: Build Android APK
         script: |
           set -eu
+          DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
+          trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          flutter build apk --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --dart-define="ADMOB_REWARDED_UNIT_ID=${ADMOB_REWARDED_UNIT_ID:-}"
+          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"], "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"], "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "")}))' > "$DEFINES_FILE"
+
+          flutter build apk --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
       - name: Build Android App Bundle
         script: |
           set -eu
+          DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
+          trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          flutter build appbundle --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --dart-define="ADMOB_REWARDED_UNIT_ID=${ADMOB_REWARDED_UNIT_ID:-}"
+          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"], "SUPABASE_PUBLISHABLE_KEY": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""), "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "")}))' > "$DEFINES_FILE"
+
+          flutter build appbundle --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
       - name: Verify Android Build Artifacts
         script: |
