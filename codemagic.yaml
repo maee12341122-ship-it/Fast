@@ -116,3 +116,6 @@ workflows:
       - artifacts/*.apk
       - artifacts/*.aab
       - artifacts/analyze.log
+      - Fast-main/artifacts/*.apk
+      - Fast-main/artifacts/*.aab
+      - Fast-main/artifacts/analyze.log
