@@ -39,10 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final next = levels.firstWhere(
-      (l) => !completed.contains(l.id),
-      orElse: () => levels.last,
-    );
+    final next = nextPlayableLevel(completed);
 
     return RefreshIndicator(
       onRefresh: refresh,
@@ -194,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          ...worlds.take(10).map(
+          ...worlds.map(
             (w) => _worldCard(
               context,
               w,
@@ -234,9 +231,8 @@ class _HomeScreenState extends State<HomeScreen> {
     WorldInfo world, {
     required bool locked,
   }) {
-    final done = levelsForWorld(world.id)
-        .where((l) => completed.contains(l.id))
-        .length;
+    final done =
+        levelsForWorld(world.id).where((l) => completed.contains(l.id)).length;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -292,9 +288,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      world.subtitle,
-                      style: const TextStyle(
-                        color: LughzTheme.muted,
+                      locked ? _lockedReason(world) : world.subtitle,
+                      style: TextStyle(
+                        color: locked ? LughzTheme.gold : LughzTheme.muted,
                         fontSize: 12,
                       ),
                     ),
@@ -302,9 +298,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
-                        value: world.levelCount > 0
-                            ? done / world.levelCount
-                            : 0,
+                        value:
+                            world.levelCount > 0 ? done / world.levelCount : 0,
                         minHeight: 5,
                         backgroundColor: Colors.white10,
                         color: world.color,
@@ -330,6 +325,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  String _lockedReason(WorldInfo world) {
+    final prerequisite = prerequisiteWorldId(world.id);
+    final name = prerequisite == null ? null : worldById(prerequisite)?.name;
+    return name == null ? 'عالم مقفل' : 'يُفتح بعد إكمال: $name';
   }
 
   Widget _coinPill(int value) {

@@ -28,3 +28,7 @@ flutter test
 ```
 
 لم يتم تأكيد نجاح البناء ضمن بيئة إنشاء هذا الأرشيف؛ شغّل الأوامر أعلاه في بيئة Flutter قبل النشر.
+
+
+## المرحلة 4
+راجع `docs/PHASE_4_CHANGELOG_AR.md` (ما الجديد)، و`docs/ADMIN_SETUP_AR.md` (إعداد المشرف بالبريد)، و`docs/BUILD_AND_PUBLISH_AR.md` (الفحص والنشر وما تبقى).

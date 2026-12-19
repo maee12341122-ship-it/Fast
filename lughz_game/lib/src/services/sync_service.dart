@@ -14,23 +14,27 @@ class SyncService {
     // Process queued level answers before mission claims. This allows the server
     // to calculate the daily mission progress from verified completions.
     final ordered = [...queue]..sort((a, b) {
-      final aMission = a['type'] == 'mission' ? 1 : 0;
-      final bMission = b['type'] == 'mission' ? 1 : 0;
-      return aMission.compareTo(bMission);
-    });
+        final aMission = a['type'] == 'mission' ? 1 : 0;
+        final bMission = b['type'] == 'mission' ? 1 : 0;
+        return aMission.compareTo(bMission);
+      });
 
     for (final item in ordered) {
       final type = item['type'] as String? ?? 'level';
-      final queueKey = item['queueKey'] as String? ?? (item['levelId'] as String? ?? '');
+      final queueKey =
+          item['queueKey'] as String? ?? (item['levelId'] as String? ?? '');
       if (queueKey.isEmpty) continue;
       try {
         if (type == 'mission') {
           final code = item['missionCode'] as String?;
           if (code == null) continue;
-          final result = await client.rpc('claim_daily_mission_secure', params: {
+          final result =
+              await client.rpc('claim_daily_mission_secure', params: {
             'p_code': code,
           });
-          final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+          final data = result is Map
+              ? Map<String, dynamic>.from(result)
+              : <String, dynamic>{};
           if (data['ok'] == true) {
             await _progress.removePending(
               queueKey,
@@ -50,14 +54,20 @@ class SyncService {
           'p_used_hint': item['usedHint'] == true,
           'p_stars': (item['starsEarned'] as num?)?.toInt() ?? 3,
         });
-        final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+        final data = result is Map
+            ? Map<String, dynamic>.from(result)
+            : <String, dynamic>{};
         if (data['ok'] == true) {
           final alreadyCompleted = data['already_completed'] == true;
           await _progress.removePending(
             queueKey,
             // The server does not pay XP twice for a level completed on another device.
-            xpIncludedInCloud: alreadyCompleted ? 0 : ((item['xpEarned'] as num?)?.toInt() ?? 0),
-            xpDiscardedLocally: alreadyCompleted ? ((item['xpEarned'] as num?)?.toInt() ?? 0) : 0,
+            xpIncludedInCloud: alreadyCompleted
+                ? 0
+                : ((item['xpEarned'] as num?)?.toInt() ?? 0),
+            xpDiscardedLocally: alreadyCompleted
+                ? ((item['xpEarned'] as num?)?.toInt() ?? 0)
+                : 0,
             // A completed server record already contains at least this local star rating.
             starsIncludedInCloud: (item['starsEarned'] as num?)?.toInt() ?? 0,
           );
@@ -72,13 +82,19 @@ class SyncService {
 
     try {
       final userId = CloudService.currentUser!.id;
-      final progressRows = await client.from('player_progress')
-          .select('level_id,is_completed').eq('player_id', userId);
-      final stats = await client.from('player_stats').select('xp,total_stars')
-          .eq('player_id', userId).maybeSingle();
+      final progressRows = await client
+          .from('player_progress')
+          .select('level_id,is_completed')
+          .eq('player_id', userId);
+      final stats = await client
+          .from('player_stats')
+          .select('xp,total_stars')
+          .eq('player_id', userId)
+          .maybeSingle();
       final ids = progressRows
           .where((row) => row['is_completed'] == true)
-          .map<String>((row) => row['level_id'] as String).toList();
+          .map<String>((row) => row['level_id'] as String)
+          .toList();
       await _progress.mergeCloudState(
         completedIds: ids,
         cloudXp: (stats?['xp'] as num?)?.toInt(),
@@ -93,7 +109,12 @@ class SyncService {
   Future<List<Map<String, dynamic>>> globalLeaderboard({int limit = 50}) async {
     final client = CloudService.client;
     if (client == null) return [];
-    final rows = await client.from('leaderboard_global').select().order('xp', ascending: false).order('completed_levels', ascending: false).limit(limit);
+    final rows = await client
+        .from('leaderboard_global')
+        .select()
+        .order('xp', ascending: false)
+        .order('completed_levels', ascending: false)
+        .limit(limit);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 }

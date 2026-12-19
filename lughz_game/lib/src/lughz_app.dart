@@ -23,7 +23,9 @@ class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
   }
 
   Future<void> _trySync() async {
-    try { await SyncService().syncPending(); } catch (_) { /* Offline use is unaffected. */ }
+    try {
+      await SyncService().syncPending();
+    } catch (_) {/* Offline use is unaffected. */}
   }
 
   @override

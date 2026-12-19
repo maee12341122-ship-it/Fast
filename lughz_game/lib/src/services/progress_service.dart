@@ -26,14 +26,19 @@ class ProgressService {
 
   String _weekKey([DateTime? now]) {
     final d = now ?? DateTime.now();
-    final monday = DateTime(d.year, d.month, d.day).subtract(Duration(days: d.weekday - 1));
+    final monday = DateTime(d.year, d.month, d.day)
+        .subtract(Duration(days: d.weekday - 1));
     return _dayKey(monday);
   }
 
   Map<String, dynamic> _emptyWeekly() => {
-    'week': _weekKey(), 'completedIds': <String>[], 'solved': 0,
-    'withoutHint': 0, 'coinsEarned': 0, 'claimed': <String>[],
-  };
+        'week': _weekKey(),
+        'completedIds': <String>[],
+        'solved': 0,
+        'withoutHint': 0,
+        'coinsEarned': 0,
+        'claimed': <String>[],
+      };
 
   Future<Map<String, dynamic>> weeklyState() async {
     final p = await SharedPreferences.getInstance();
@@ -72,8 +77,11 @@ class ProgressService {
   Future<int> stars() async {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_starsKey);
-    final data = raw == null ? <String, dynamic>{} : jsonDecode(raw) as Map<String, dynamic>;
-    final local = data.values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
+    final data = raw == null
+        ? <String, dynamic>{}
+        : jsonDecode(raw) as Map<String, dynamic>;
+    final local =
+        data.values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
     final cloud = p.getInt(_cloudStarsKey) ?? 0;
     final alreadyIncluded = p.getInt(_syncedLocalStarsKey) ?? 0;
     return cloud + (local - alreadyIncluded).clamp(0, 1 << 30).toInt();
@@ -99,9 +107,14 @@ class ProgressService {
   }
 
   Map<String, dynamic> _emptyDaily() => {
-    'day': _dayKey(), 'completedIds': <String>[], 'solved': 0,
-    'withoutHint': 0, 'hints': 0, 'coinsEarned': 0, 'claimed': <String>[],
-  };
+        'day': _dayKey(),
+        'completedIds': <String>[],
+        'solved': 0,
+        'withoutHint': 0,
+        'hints': 0,
+        'coinsEarned': 0,
+        'claimed': <String>[],
+      };
 
   Future<void> complete(
     String levelId, {
@@ -113,7 +126,8 @@ class ProgressService {
     int? xpEarned,
   }) async {
     final p = await SharedPreferences.getInstance();
-    final awardedXp = xpEarned ?? (reward * 2 + difficulty * 2 + starsEarned * 2);
+    final awardedXp =
+        xpEarned ?? (reward * 2 + difficulty * 2 + starsEarned * 2);
     final done = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     final isNew = done.add(levelId);
     final daily = await dailyState();
@@ -124,7 +138,9 @@ class ProgressService {
       await p.setInt(_coinsKey, (p.getInt(_coinsKey) ?? 30) + reward);
       await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + awardedXp);
       final rawStars = p.getString(_starsKey);
-      final starMap = rawStars == null ? <String, dynamic>{} : Map<String, dynamic>.from(jsonDecode(rawStars) as Map);
+      final starMap = rawStars == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(rawStars) as Map);
       final oldStars = (starMap[levelId] as num?)?.toInt() ?? 0;
       starMap[levelId] = starsEarned.clamp(oldStars, 3);
       await p.setString(_starsKey, jsonEncode(starMap));
@@ -133,7 +149,8 @@ class ProgressService {
       final lastDay = p.getString(_lastDayKey);
       var currentStreak = p.getInt(_streakKey) ?? 0;
       if (lastDay != today) {
-        final yesterday = _dayKey(DateTime.now().subtract(const Duration(days: 1)));
+        final yesterday =
+            _dayKey(DateTime.now().subtract(const Duration(days: 1)));
         currentStreak = lastDay == yesterday ? currentStreak + 1 : 1;
         await p.setInt(_streakKey, currentStreak);
         await p.setString(_lastDayKey, today);
@@ -144,8 +161,10 @@ class ProgressService {
     if (weeklyIds.add(levelId)) {
       weekly['completedIds'] = weeklyIds.toList();
       weekly['solved'] = weeklyIds.length;
-      if (!usedHint) weekly['withoutHint'] = (weekly['withoutHint'] as int? ?? 0) + 1;
-      weekly['coinsEarned'] = (weekly['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
+      if (!usedHint)
+        weekly['withoutHint'] = (weekly['withoutHint'] as int? ?? 0) + 1;
+      weekly['coinsEarned'] =
+          (weekly['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
       await p.setString(_weeklyKey, jsonEncode(weekly));
     }
 
@@ -157,8 +176,11 @@ class ProgressService {
     if ((p.getInt(_streakKey) ?? 0) >= 3) earnedAchievements.add('streak_3');
     final rawStarsForAchievements = p.getString(_starsKey);
     if (rawStarsForAchievements != null) {
-      final values = Map<String, dynamic>.from(jsonDecode(rawStarsForAchievements) as Map).values;
-      final total = values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
+      final values =
+          Map<String, dynamic>.from(jsonDecode(rawStarsForAchievements) as Map)
+              .values;
+      final total =
+          values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
       if (total >= 15) earnedAchievements.add('star_collector');
     }
     if (done.length >= 50) earnedAchievements.add('master_50');
@@ -168,15 +190,26 @@ class ProgressService {
       dailyIds.add(levelId);
       daily['completedIds'] = dailyIds.toList();
       daily['solved'] = dailyIds.length;
-      if (!usedHint) daily['withoutHint'] = (daily['withoutHint'] as int? ?? 0) + 1;
-      daily['coinsEarned'] = (daily['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
+      if (!usedHint)
+        daily['withoutHint'] = (daily['withoutHint'] as int? ?? 0) + 1;
+      daily['coinsEarned'] =
+          (daily['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
       await p.setString(_dailyKey, jsonEncode(daily));
     }
 
     if (answer != null && answer.isNotEmpty) {
       final queue = await pendingSync();
       if (!queue.any((e) => e['levelId'] == levelId)) {
-        queue.add({'type': 'level', 'queueKey': 'level:$levelId', 'levelId': levelId, 'answer': answer, 'usedHint': usedHint, 'starsEarned': starsEarned.clamp(1, 3), 'xpEarned': awardedXp, 'queuedAt': DateTime.now().toUtc().toIso8601String()});
+        queue.add({
+          'type': 'level',
+          'queueKey': 'level:$levelId',
+          'levelId': levelId,
+          'answer': answer,
+          'usedHint': usedHint,
+          'starsEarned': starsEarned.clamp(1, 3),
+          'xpEarned': awardedXp,
+          'queuedAt': DateTime.now().toUtc().toIso8601String()
+        });
         await p.setString(_pendingKey, jsonEncode(queue));
       }
     }
@@ -195,11 +228,12 @@ class ProgressService {
     return true;
   }
 
-
-  Future<bool> claimDailyMission(String code, {required int rewardCoins}) async {
+  Future<bool> claimDailyMission(String code,
+      {required int rewardCoins}) async {
     final p = await SharedPreferences.getInstance();
     final daily = await dailyState();
-    final claimed = (daily['claimed'] as List? ?? const []).cast<String>().toSet();
+    final claimed =
+        (daily['claimed'] as List? ?? const []).cast<String>().toSet();
     if (claimed.contains(code)) return false;
     final solved = daily['solved'] as int? ?? 0;
     final noHint = daily['withoutHint'] as int? ?? 0;
@@ -219,16 +253,24 @@ class ProgressService {
     final queue = await pendingSync();
     final queueKey = 'mission:$code:${_dayKey()}';
     if (!queue.any((item) => item['queueKey'] == queueKey)) {
-      queue.add({'type': 'mission', 'queueKey': queueKey, 'missionCode': code, 'xpEarned': rewardCoins * 2, 'queuedAt': DateTime.now().toUtc().toIso8601String()});
+      queue.add({
+        'type': 'mission',
+        'queueKey': queueKey,
+        'missionCode': code,
+        'xpEarned': rewardCoins * 2,
+        'queuedAt': DateTime.now().toUtc().toIso8601String()
+      });
       await p.setString(_pendingKey, jsonEncode(queue));
     }
     return true;
   }
 
-  Future<bool> claimWeeklyMission(String code, {required int rewardCoins}) async {
+  Future<bool> claimWeeklyMission(String code,
+      {required int rewardCoins}) async {
     final p = await SharedPreferences.getInstance();
     final weekly = await weeklyState();
-    final claimed = (weekly['claimed'] as List? ?? const []).cast<String>().toSet();
+    final claimed =
+        (weekly['claimed'] as List? ?? const []).cast<String>().toSet();
     if (claimed.contains(code)) return false;
     final solved = weekly['solved'] as int? ?? 0;
     final withoutHint = weekly['withoutHint'] as int? ?? 0;
@@ -252,7 +294,9 @@ class ProgressService {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString(_pendingKey);
     if (raw == null) return <Map<String, dynamic>>[];
-    return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    return (jsonDecode(raw) as List)
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
   }
 
   Future<void> removePending(
@@ -263,17 +307,21 @@ class ProgressService {
   }) async {
     final p = await SharedPreferences.getInstance();
     final queue = await pendingSync();
-    queue.removeWhere((e) => e['queueKey'] == queueKey || e['levelId'] == queueKey);
+    queue.removeWhere(
+        (e) => e['queueKey'] == queueKey || e['levelId'] == queueKey);
     await p.setString(_pendingKey, jsonEncode(queue));
     if (xpIncludedInCloud > 0) {
-      await p.setInt(_syncedLocalXpKey, (p.getInt(_syncedLocalXpKey) ?? 0) + xpIncludedInCloud);
+      await p.setInt(_syncedLocalXpKey,
+          (p.getInt(_syncedLocalXpKey) ?? 0) + xpIncludedInCloud);
     }
     if (xpDiscardedLocally > 0) {
       final localXp = p.getInt(_xpKey) ?? 0;
-      await p.setInt(_xpKey, (localXp - xpDiscardedLocally).clamp(0, 1 << 30).toInt());
+      await p.setInt(
+          _xpKey, (localXp - xpDiscardedLocally).clamp(0, 1 << 30).toInt());
     }
     if (starsIncludedInCloud > 0) {
-      await p.setInt(_syncedLocalStarsKey, (p.getInt(_syncedLocalStarsKey) ?? 0) + starsIncludedInCloud);
+      await p.setInt(_syncedLocalStarsKey,
+          (p.getInt(_syncedLocalStarsKey) ?? 0) + starsIncludedInCloud);
     }
     await p.setString(_syncedKey, DateTime.now().toUtc().toIso8601String());
   }
@@ -282,7 +330,6 @@ class ProgressService {
     final p = await SharedPreferences.getInstance();
     return p.getString(_syncedKey);
   }
-
 
   Future<void> mergeCloudState({
     required List<String> completedIds,
@@ -295,7 +342,8 @@ class ProgressService {
     local.addAll(completedIds);
     await p.setStringList(_completedKey, local.toList()..sort());
     final queue = await pendingSync();
-    if (queue.isEmpty && cloudCoins != null) await p.setInt(_coinsKey, cloudCoins);
+    if (queue.isEmpty && cloudCoins != null)
+      await p.setInt(_coinsKey, cloudCoins);
     if (cloudXp != null) await p.setInt(_cloudXpKey, cloudXp);
     if (cloudStars != null) await p.setInt(_cloudStarsKey, cloudStars);
     await p.setString(_syncedKey, DateTime.now().toUtc().toIso8601String());
@@ -303,7 +351,24 @@ class ProgressService {
 
   Future<void> resetForTesting() async {
     final p = await SharedPreferences.getInstance();
-    for (final key in [_completedKey, _coinsKey, _hintKey, _xpKey, _starsKey, _streakKey, _lastDayKey, _dailyKey, _weeklyKey, _pendingKey, _syncedKey, _cloudXpKey, _cloudStarsKey, _syncedLocalXpKey, _syncedLocalStarsKey, _achievementKey]) {
+    for (final key in [
+      _completedKey,
+      _coinsKey,
+      _hintKey,
+      _xpKey,
+      _starsKey,
+      _streakKey,
+      _lastDayKey,
+      _dailyKey,
+      _weeklyKey,
+      _pendingKey,
+      _syncedKey,
+      _cloudXpKey,
+      _cloudStarsKey,
+      _syncedLocalXpKey,
+      _syncedLocalStarsKey,
+      _achievementKey
+    ]) {
       await p.remove(key);
     }
   }

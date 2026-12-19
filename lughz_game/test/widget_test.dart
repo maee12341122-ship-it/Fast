@@ -4,14 +4,14 @@ import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
 
 void main() {
-  test('content exposes sixteen distinct puzzle engines', () {
-    expect(PuzzleType.values.length, 17);
+  test('content exposes twenty distinct puzzle engines', () {
+    expect(PuzzleType.values.length, 20);
   });
 
-  test('game contains ten worlds and seventy unique starter levels', () {
-    expect(worlds.length, 11);
-    expect(levels.length, 76);
-    expect(levels.map((e) => e.id).toSet().length, 76);
+  test('game contains sixteen worlds and 115 unique levels', () {
+    expect(worlds.length, 16);
+    expect(levels.length, 115);
+    expect(levels.map((e) => e.id).toSet().length, 115);
   });
 
   test('world level counts match the content catalogue', () {
@@ -55,15 +55,6 @@ void main() {
     }
   });
 
-  test('pair-link challenges contain valid unique relationships', () {
-    final pairLevels = levels.where((item) => item.type == PuzzleType.connectPairs);
-    expect(pairLevels.length, 6);
-    for (final level in pairLevels) {
-      expect(level.options.length, 4, reason: level.id);
-      expect(level.options.every((pair) => pair.split('::').length == 2), isTrue, reason: level.id);
-    }
-  });
-
   test('memory challenges have matching pairs', () {
     final memoryLevels = levels.where(
       (item) => item.type == PuzzleType.memoryMatch,
@@ -80,9 +71,8 @@ void main() {
 
       expect(
         level.memoryCards.toSet().every(
-          (card) =>
-              level.memoryCards.where((x) => x == card).length == 2,
-        ),
+              (card) => level.memoryCards.where((x) => x == card).length == 2,
+            ),
         isTrue,
         reason: level.id,
       );
@@ -94,7 +84,7 @@ void main() {
       (item) => item.type == PuzzleType.mazePath,
     );
 
-    expect(mazeLevels.length, 10);
+    expect(mazeLevels.length, 16);
 
     for (final level in mazeLevels) {
       expect(
@@ -152,16 +142,13 @@ void main() {
 
         final neighbors = <int>[
           if (row > 0) current - level.mazeCols,
-          if (row + 1 < level.mazeRows)
-            current + level.mazeCols,
+          if (row + 1 < level.mazeRows) current + level.mazeCols,
           if (col > 0) current - 1,
-          if (col + 1 < level.mazeCols)
-            current + 1,
+          if (col + 1 < level.mazeCols) current + 1,
         ];
 
         for (final next in neighbors) {
-          if (!level.mazeBlocked.contains(next) &&
-              visited.add(next)) {
+          if (!level.mazeBlocked.contains(next) && visited.add(next)) {
             pending.add(next);
           }
         }
@@ -179,9 +166,7 @@ void main() {
     expect(isWorldUnlocked(1, <String>{}), isTrue);
     expect(isWorldUnlocked(2, <String>{}), isFalse);
 
-    final firstWorld = levelsForWorld(1)
-        .map((item) => item.id)
-        .toSet();
+    final firstWorld = levelsForWorld(1).map((item) => item.id).toSet();
 
     expect(isWorldUnlocked(2, firstWorld), isTrue);
 

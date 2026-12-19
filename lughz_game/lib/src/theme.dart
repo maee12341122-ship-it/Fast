@@ -14,7 +14,14 @@ class LughzTheme {
   static const muted = Color(0xFFB5B9D2);
 
   static const List<Color> worldColors = [
-    violet, mint, coral, gold, blue, lime, Color(0xFFFF8A4C), Color(0xFFE879F9),
+    violet,
+    mint,
+    coral,
+    gold,
+    blue,
+    lime,
+    Color(0xFFFF8A4C),
+    Color(0xFFE879F9),
   ];
 
   static ThemeData dark() {
@@ -52,10 +59,10 @@ class LughzTheme {
         backgroundColor: panel,
         indicatorColor: violet.withValues(alpha: .28),
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          color: states.contains(WidgetState.selected) ? mint : muted,
-          fontWeight: FontWeight.w800,
-          fontSize: 11,
-        )),
+              color: states.contains(WidgetState.selected) ? mint : muted,
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
+            )),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -63,7 +70,8 @@ class LughzTheme {
           foregroundColor: Colors.white,
           disabledBackgroundColor: panel2,
           minimumSize: const Size(0, 52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
           textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
         ),
       ),
@@ -72,7 +80,8 @@ class LughzTheme {
           foregroundColor: mint,
           side: const BorderSide(color: mint),
           minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -80,7 +89,8 @@ class LughzTheme {
         selectedColor: violet.withValues(alpha: .28),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        labelStyle:
+            const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: mint,
