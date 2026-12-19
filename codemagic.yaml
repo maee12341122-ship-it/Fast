@@ -105,6 +105,7 @@ workflows:
           APK_COUNT=$(find ../artifacts -maxdepth 1 -type f -name "*.apk" | wc -l | tr -d ' ')
           AAB_COUNT=$(find ../artifacts -maxdepth 1 -type f -name "*.aab" | wc -l | tr -d ' ')
 
+          echo "Artifacts dir: $(cd ../artifacts && pwd)"
           echo "APK files found: $APK_COUNT"
           echo "AAB files found: $AAB_COUNT"
           ls -lh ../artifacts
@@ -119,3 +120,5 @@ workflows:
       - Fast-main/artifacts/*.apk
       - Fast-main/artifacts/*.aab
       - Fast-main/artifacts/analyze.log
+      - lughz_game/build/app/outputs/flutter-apk/*.apk
+      - lughz_game/build/app/outputs/bundle/release/*.aab
