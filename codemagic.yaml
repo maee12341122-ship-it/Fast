@@ -12,43 +12,10 @@ environment:
     - supabase
 
 scripts:
-  - name: Configure Android Local Properties
+  - name: Verify Flutter Project
     script: |
       set -eu
-
-      if [ ! -f pubspec.yaml ] || [ ! -d android ]; then
-        echo "ERROR: Flutter project files not found."
-        pwd
-        ls -la
-        exit 1
-      fi
-
-      FLUTTER_BIN="$(command -v flutter)"
-      FLUTTER_BIN="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$FLUTTER_BIN")"
-      FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
-
-      if [ ! -d "$FLUTTER_SDK/packages/flutter_tools/gradle" ]; then
-        echo "ERROR: Flutter SDK path is invalid: $FLUTTER_SDK"
-        exit 1
-      fi
-
-      mkdir -p android
-      printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
-
-      ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-      if [ -n "$ANDROID_SDK" ]; then
-        printf 'sdk.dir=%s\n' "$ANDROID_SDK" >> android/local.properties
-      fi
-
-      chmod +x android/gradlew
-
-      echo "Android local properties configured."
-
-  - name: Verify Flutter Project Structure
-    script: |
-      set -eu
-
-      echo "Project directory:"
+      echo "Checking Flutter project..."
       pwd
 
       test -f pubspec.yaml || {
@@ -57,22 +24,36 @@ scripts:
         exit 1
       }
 
-      test -f android/settings.gradle || {
-        echo "ERROR: android/settings.gradle not found"
+      test -d android || {
+        echo "ERROR: Android directory not found"
         exit 1
       }
 
       test -f android/gradlew || {
-        echo "ERROR: android/gradlew not found"
+        echo "ERROR: Gradle wrapper not found"
         exit 1
       }
 
-      test -f android/gradle/wrapper/gradle-wrapper.properties || {
-        echo "ERROR: Gradle wrapper properties not found"
-        exit 1
-      }
+      chmod +x android/gradlew
+      echo "Project verification passed."
 
-      echo "Flutter and Android project checks passed."
+  - name: Configure Android Local Properties
+    script: |
+      set -eu
+
+      FLUTTER_BIN="$(command -v flutter)"
+      FLUTTER_BIN="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$FLUTTER_BIN")"
+      FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
+
+      printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
+
+      if [ -n "${ANDROID_SDK_ROOT:-}" ]; then
+        printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" >> android/local.properties
+      elif [ -n "${ANDROID_HOME:-}" ]; then
+        printf 'sdk.dir=%s\n' "$ANDROID_HOME" >> android/local.properties
+      fi
+
+      echo "Android configuration completed."
 
   - name: Verify Supabase Variables
     script: |
@@ -88,7 +69,7 @@ scripts:
         exit 1
       }
 
-      echo "Supabase variables found."
+      echo "Supabase configuration passed."
 
   - name: Get Flutter Packages
     script: |
