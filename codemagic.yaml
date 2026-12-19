@@ -1,72 +1,100 @@
 workflows:
-lughz_android:
-name: LUGHZ Android
-max_build_duration: 60
-instance_type: mac_mini_m2
-working_directory: lughz_game
+  lughz_android:
+    name: LUGHZ Android 2.7.0
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: LUGHZ
 
-environment:
-  flutter: stable
-  groups:
-    - supabase
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        - supabase
 
-scripts:
-  - name: Verify Project Configuration
-    script: |
-      set -e
+    scripts:
+      - name: Verify LUGHZ Project Structure
+        script: |
+          set -e
 
-      echo "Checking Flutter project..."
+          echo "Project directory:"
+          pwd
 
-      if [ ! -f pubspec.yaml ]; then
-        echo "ERROR: pubspec.yaml not found"
-        pwd
-        ls -la
-        exit 1
-      fi
+          test -f pubspec.yaml || {
+            echo "ERROR: pubspec.yaml is missing from LUGHZ/"
+            ls -la
+            exit 1
+          }
 
-      echo "Checking Supabase variables..."
+          test -f android/settings.gradle || {
+            echo "ERROR: android/settings.gradle is missing"
+            exit 1
+          }
 
-      if [ -z "${SUPABASE_URL:-}" ]; then
-        echo "ERROR: SUPABASE_URL is missing"
-        exit 1
-      fi
+          test -f android/app/build.gradle || {
+            echo "ERROR: android/app/build.gradle is missing"
+            exit 1
+          }
 
-      if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
-        echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
-        exit 1
-      fi
+          test -f android/gradle/wrapper/gradle-wrapper.properties || {
+            echo "ERROR: Gradle wrapper properties are missing"
+            exit 1
+          }
 
-      echo "Configuration verified."
+          chmod +x android/gradlew
 
-  - name: Get Packages
-    script: |
-      set -e
-      flutter pub get
+          echo "Flutter version:"
+          flutter --version
 
-  - name: Analyze
-    script: |
-      set -e
-      flutter analyze --no-fatal-infos --no-fatal-warnings
+          echo "Java version:"
+          java -version
 
-  - name: Run Tests
-    script: |
-      set -e
-      flutter test
+      - name: Verify Supabase Variables
+        script: |
+          set -e
 
-  - name: Build Android App Bundle
-    script: |
-      set -e
-      flutter build appbundle --release \
-        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          if [ -z "${SUPABASE_URL:-}" ]; then
+            echo "ERROR: SUPABASE_URL is missing from the supabase group"
+            exit 1
+          fi
 
-  - name: Build Android APK
-    script: |
-      set -e
-      flutter build apk --release \
-        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing from the supabase group"
+            exit 1
+          fi
 
-artifacts:
-  - build/app/outputs/**/*.aab
-  - build/app/outputs/**/*.apk
+          echo "Supabase variables are available."
+
+      - name: Get Flutter Packages
+        script: |
+          set -e
+          flutter pub get
+
+      - name: Analyze Flutter Project
+        script: |
+          set -e
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Flutter Tests
+        script: |
+          set -e
+          flutter test
+
+      - name: Build Android App Bundle
+        script: |
+          set -e
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+      - name: Build Android APK
+        script: |
+          set -e
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+    artifacts:
+      - LUGHZ/build/app/outputs/bundle/release/*.aab
+      - LUGHZ/build/app/outputs/flutter-apk/*.apk
