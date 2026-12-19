@@ -275,7 +275,7 @@ final extraLevels = <PuzzleLevel>[
       letters: const [],
       answer: 'memory',
       hint: 'ركز على مواقع الرموز المتشابهة.',
-      memoryCards: const ['🌙', '🍀', '🌙', '🎈', '🍀', '🎈']),
+      memoryCards: const ['🌙', '🍀', '🌙', '🎈', '🍀', '🎈', '⭐', '⭐']),
   _choice(
       world: 9,
       number: 6,
