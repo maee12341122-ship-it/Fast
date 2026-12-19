@@ -117,8 +117,3 @@ workflows:
       - artifacts/*.apk
       - artifacts/*.aab
       - artifacts/analyze.log
-      - Fast-main/artifacts/*.apk
-      - Fast-main/artifacts/*.aab
-      - Fast-main/artifacts/analyze.log
-      - lughz_game/build/app/outputs/flutter-apk/*.apk
-      - lughz_game/build/app/outputs/bundle/release/*.aab
