@@ -192,7 +192,7 @@ workflows:
 
           echo "===== ALL ANDROID ARTIFACTS VERIFIED ====="
 
-        artifacts:
+    artifacts:
       - lughz_game/build/app/outputs/flutter-apk/*.apk
       - lughz_game/build/app/outputs/bundle/release/*.aab
       - lughz_game/build/app/outputs/**/*.apk
