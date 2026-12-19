@@ -11,18 +11,20 @@ environment:
     - supabase
 
 scripts:
-  - name: Check Project and Supabase
+  - name: Verify Project Configuration
     script: |
       set -e
 
-      echo "Checking project directory..."
-      pwd
+      echo "Checking Flutter project..."
 
       if [ ! -f pubspec.yaml ]; then
         echo "ERROR: pubspec.yaml not found"
+        pwd
         ls -la
         exit 1
       fi
+
+      echo "Checking Supabase variables..."
 
       if [ -z "${SUPABASE_URL:-}" ]; then
         echo "ERROR: SUPABASE_URL is missing"
@@ -34,19 +36,19 @@ scripts:
         exit 1
       fi
 
-      echo "Configuration is valid."
+      echo "Configuration verified."
 
-  - name: Get Flutter Packages
+  - name: Get Packages
     script: |
       set -e
       flutter pub get
 
-  - name: Analyze Flutter Project
+  - name: Analyze
     script: |
       set -e
       flutter analyze --no-fatal-infos --no-fatal-warnings
 
-  - name: Run Flutter Tests
+  - name: Run Tests
     script: |
       set -e
       flutter test
@@ -54,7 +56,6 @@ scripts:
   - name: Build Android App Bundle
     script: |
       set -e
-
       flutter build appbundle --release \
         --dart-define=SUPABASE_URL="$SUPABASE_URL" \
         --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
@@ -62,7 +63,6 @@ scripts:
   - name: Build Android APK
     script: |
       set -e
-
       flutter build apk --release \
         --dart-define=SUPABASE_URL="$SUPABASE_URL" \
         --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
