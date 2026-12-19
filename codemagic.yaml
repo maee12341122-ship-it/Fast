@@ -131,19 +131,13 @@ workflows:
         script: |
           set -eu
 
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
-            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+          flutter build apk --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --dart-define="ADMOB_REWARDED_UNIT_ID=${ADMOB_REWARDED_UNIT_ID:-}"
 
       - name: Build Android App Bundle
         script: |
           set -eu
 
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
-            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+          flutter build appbundle --release --dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" --dart-define="ADMOB_REWARDED_UNIT_ID=${ADMOB_REWARDED_UNIT_ID:-}"
 
       - name: Verify Android Build Artifacts
         script: |
