@@ -1,6 +1,7 @@
 workflows:
   lughz-android-release:
     name: Lughz Android Release
+    working_directory: lughz_game
     max_build_duration: 60
     instance_type: mac_mini_m2
 
@@ -25,6 +26,20 @@ workflows:
           }
 
           echo "Supabase configuration found."
+
+      - name: Verify Flutter Project Directory
+        script: |
+          set -euo pipefail
+          echo "Current directory:"
+          pwd
+
+          test -f pubspec.yaml || {
+            echo "ERROR: pubspec.yaml not found in working directory"
+            ls -la
+            exit 1
+          }
+
+          echo "Flutter project found."
 
       - name: Get packages
         script: |
@@ -65,6 +80,7 @@ workflows:
 
   lughz-web-release:
     name: Lughz Web Release
+    working_directory: lughz_game
     max_build_duration: 45
     instance_type: linux_x2
 
@@ -89,6 +105,16 @@ workflows:
           }
 
           echo "Supabase configuration found."
+
+      - name: Verify Flutter Project Directory
+        script: |
+          set -euo pipefail
+          pwd
+          test -f pubspec.yaml || {
+            echo "ERROR: pubspec.yaml not found"
+            ls -la
+            exit 1
+          }
 
       - name: Get packages
         script: |
@@ -122,6 +148,7 @@ workflows:
 
   lughz-ios-build:
     name: Lughz iOS Build (unsigned)
+    working_directory: lughz_game
     max_build_duration: 60
     instance_type: mac_mini_m2
 
@@ -146,6 +173,16 @@ workflows:
           }
 
           echo "Supabase configuration found."
+
+      - name: Verify Flutter Project Directory
+        script: |
+          set -euo pipefail
+          pwd
+          test -f pubspec.yaml || {
+            echo "ERROR: pubspec.yaml not found"
+            ls -la
+            exit 1
+          }
 
       - name: Generate iOS Platform
         script: |
