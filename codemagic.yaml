@@ -1,4 +1,3 @@
-
 workflows:
   lughz_android:
     name: LUGHZ Android 2.7.0
@@ -187,6 +186,6 @@ workflows:
           echo "===== ALL ANDROID ARTIFACTS VERIFIED ====="
 
     artifacts:
-      - lughz_game/build/app/outputs/flutter-apk/*.apk
-      - lughz_game/build/app/outputs/bundle/release/*.aab
+      - lughz_game/build/app/outputs/**/*.apk
+      - lughz_game/build/app/outputs/**/*.aab
       - lughz_game/analyze.log
