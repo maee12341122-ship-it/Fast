@@ -1,15 +1,13 @@
-
 workflows:
   lughz-android-release:
     name: Lughz Android Release
-    working_directory: lughz_game
     max_build_duration: 60
     instance_type: mac_mini_m2
 
     environment:
       flutter: stable
       groups:
-        - LUGHZ
+        - supabase
 
     scripts:
       - name: Verify Supabase Configuration
@@ -30,51 +28,31 @@ workflows:
 
       - name: Get packages
         script: |
+          set -euo pipefail
           flutter pub get
 
       - name: Analyze
         script: |
+          set -euo pipefail
           flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Run tests
         script: |
+          set -euo pipefail
           flutter test
 
-      - name: Install Gradle 9.3.1 and Build Android
+      - name: Build Android App Bundle
         script: |
           set -euo pipefail
 
-          GRADLE_VERSION="9.3.1"
-          GRADLE_CACHE="$HOME/.gradle/codemagic-distributions"
-          GRADLE_HOME="$GRADLE_CACHE/gradle-$GRADLE_VERSION"
-          GRADLE_ZIP="$GRADLE_CACHE/gradle-$GRADLE_VERSION-bin.zip"
-
-          mkdir -p "$GRADLE_CACHE"
-
-          if [ ! -x "$GRADLE_HOME/bin/gradle" ]; then
-            echo "Downloading Gradle $GRADLE_VERSION..."
-            curl --fail --location --retry 3 --retry-delay 2 \
-              "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
-              --output "$GRADLE_ZIP"
-            unzip -q -o "$GRADLE_ZIP" -d "$GRADLE_CACHE"
-          fi
-
-          export PATH="$GRADLE_HOME/bin:$PATH"
-
-          printf '#!/bin/sh\nexec gradle "$@"\n' > android/gradlew
-          chmod 755 android/gradlew
-
-          echo "===== VERIFY GRADLE LAUNCHER ====="
-          head -n 2 android/gradlew
-          file android/gradlew
-          android/gradlew --version
-
-          echo "===== BUILD ANDROID APP BUNDLE ====="
           flutter build appbundle --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-          echo "===== BUILD ANDROID APK ====="
+      - name: Build Android APK
+        script: |
+          set -euo pipefail
+
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
@@ -84,16 +62,16 @@ workflows:
       - build/app/outputs/**/*.apk
       - flutter_drive.log
 
+
   lughz-web-release:
     name: Lughz Web Release
-    working_directory: lughz_game
     max_build_duration: 45
     instance_type: linux_x2
 
     environment:
       flutter: stable
       groups:
-        - LUGHZ
+        - supabase
 
     scripts:
       - name: Verify Supabase Configuration
@@ -114,20 +92,26 @@ workflows:
 
       - name: Get packages
         script: |
+          set -euo pipefail
           flutter pub get
 
-      - name: Generate Web scaffolding if absent
+      - name: Generate Web Platform
         script: |
+          set -euo pipefail
+
           if [ ! -d web ]; then
             flutter create --platforms=web .
           fi
 
       - name: Analyze
         script: |
+          set -euo pipefail
           flutter analyze
 
       - name: Build Web
         script: |
+          set -euo pipefail
+
           flutter build web --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
@@ -135,16 +119,16 @@ workflows:
     artifacts:
       - build/web/**
 
+
   lughz-ios-build:
     name: Lughz iOS Build (unsigned)
-    working_directory: lughz_game
     max_build_duration: 60
     instance_type: mac_mini_m2
 
     environment:
       flutter: stable
       groups:
-        - LUGHZ
+        - supabase
 
     scripts:
       - name: Verify Supabase Configuration
@@ -163,26 +147,33 @@ workflows:
 
           echo "Supabase configuration found."
 
-      - name: Generate iOS platform if absent
+      - name: Generate iOS Platform
         script: |
+          set -euo pipefail
+
           if [ ! -d ios ]; then
             flutter create --platforms=ios .
           fi
 
       - name: Get packages
         script: |
+          set -euo pipefail
           flutter pub get
 
       - name: Analyze
         script: |
+          set -euo pipefail
           flutter analyze
 
       - name: Run tests
         script: |
+          set -euo pipefail
           flutter test
 
-      - name: Build iOS without signing
+      - name: Build iOS Without Signing
         script: |
+          set -euo pipefail
+
           flutter build ios --release --no-codesign \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
