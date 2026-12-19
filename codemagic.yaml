@@ -1,3 +1,4 @@
+
 workflows:
   lughz_android:
     name: LUGHZ Android 2.7.0
@@ -135,6 +136,7 @@ workflows:
       - name: Build Android APK
         script: |
           set -eu
+
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
@@ -145,6 +147,7 @@ workflows:
       - name: Build Android App Bundle
         script: |
           set -eu
+
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
@@ -192,9 +195,48 @@ workflows:
 
           echo "===== ALL ANDROID ARTIFACTS VERIFIED ====="
 
+      - name: Prepare Download Artifacts
+        script: |
+          set -eu
+
+          echo "===== PREPARING DOWNLOAD FILES ====="
+
+          : "${CM_BUILD_DIR:?ERROR: CM_BUILD_DIR is not set}"
+
+          APK_SOURCE="build/app/outputs/flutter-apk/app-release.apk"
+          AAB_SOURCE="build/app/outputs/bundle/release/app-release.aab"
+
+          test -s "$APK_SOURCE" || {
+            echo "ERROR: APK source file is missing or empty."
+            exit 1
+          }
+
+          test -s "$AAB_SOURCE" || {
+            echo "ERROR: AAB source file is missing or empty."
+            exit 1
+          }
+
+          DOWNLOAD_DIR="$CM_BUILD_DIR/downloads"
+
+          mkdir -p "$DOWNLOAD_DIR"
+
+          cp "$APK_SOURCE" "$DOWNLOAD_DIR/app-release.apk"
+          cp "$AAB_SOURCE" "$DOWNLOAD_DIR/app-release.aab"
+
+          if [ -s analyze.log ]; then
+            cp analyze.log "$DOWNLOAD_DIR/analyze.log"
+          fi
+
+          echo "===== DOWNLOADED ARTIFACT FILES ====="
+
+          ls -lh "$DOWNLOAD_DIR"
+
+          test -s "$DOWNLOAD_DIR/app-release.apk"
+          test -s "$DOWNLOAD_DIR/app-release.aab"
+
+          echo "===== DOWNLOAD FILES READY ====="
+
     artifacts:
-      - lughz_game/build/app/outputs/flutter-apk/*.apk
-      - lughz_game/build/app/outputs/bundle/release/*.aab
-      - lughz_game/build/app/outputs/**/*.apk
-      - lughz_game/build/app/outputs/**/*.aab
-      - lughz_game/analyze.log
+      - downloads/*.apk
+      - downloads/*.aab
+      - downloads/*.log
