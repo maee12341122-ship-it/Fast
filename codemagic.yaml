@@ -1,9 +1,9 @@
 workflows:
-lughz-android-release:
-name: Lughz Android Release
-working_directory: lughz_game
+lughz_android:
+name: LUGHZ Android
 max_build_duration: 60
 instance_type: mac_mini_m2
+working_directory: lughz_game
 
 environment:
   flutter: stable
@@ -11,11 +11,11 @@ environment:
     - supabase
 
 scripts:
-  - name: Verify Project Configuration
+  - name: Check Project and Supabase
     script: |
-      set -euo pipefail
+      set -e
 
-      echo "Checking Flutter project..."
+      echo "Checking project directory..."
       pwd
 
       if [ ! -f pubspec.yaml ]; then
@@ -23,8 +23,6 @@ scripts:
         ls -la
         exit 1
       fi
-
-      echo "Checking Supabase configuration..."
 
       if [ -z "${SUPABASE_URL:-}" ]; then
         echo "ERROR: SUPABASE_URL is missing"
@@ -36,26 +34,26 @@ scripts:
         exit 1
       fi
 
-      echo "Configuration verified successfully."
+      echo "Configuration is valid."
 
-  - name: Get Packages
+  - name: Get Flutter Packages
     script: |
-      set -euo pipefail
+      set -e
       flutter pub get
 
-  - name: Analyze
+  - name: Analyze Flutter Project
     script: |
-      set -euo pipefail
+      set -e
       flutter analyze --no-fatal-infos --no-fatal-warnings
 
-  - name: Run Tests
+  - name: Run Flutter Tests
     script: |
-      set -euo pipefail
+      set -e
       flutter test
 
   - name: Build Android App Bundle
     script: |
-      set -euo pipefail
+      set -e
 
       flutter build appbundle --release \
         --dart-define=SUPABASE_URL="$SUPABASE_URL" \
@@ -63,12 +61,12 @@ scripts:
 
   - name: Build Android APK
     script: |
-      set -euo pipefail
+      set -e
 
       flutter build apk --release \
         --dart-define=SUPABASE_URL="$SUPABASE_URL" \
         --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
 artifacts:
-  - build/app/outputs/bundle/release/*.aab
-  - build/app/outputs/flutter-apk/*.apk
+  - build/app/outputs/**/*.aab
+  - build/app/outputs/**/*.apk
