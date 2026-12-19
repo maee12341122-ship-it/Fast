@@ -1,3 +1,4 @@
+
 workflows:
   lughz_android:
     name: LUGHZ Android 2.7.0
@@ -12,17 +13,62 @@ workflows:
         - supabase
 
     scripts:
+      - name: Configure Android Local Properties
+        script: |
+          set -eu
+
+          echo "Project directory:"
+          pwd
+
+          test -f pubspec.yaml || {
+            echo "ERROR: pubspec.yaml not found"
+            ls -la
+            exit 1
+          }
+
+          test -f android/settings.gradle || {
+            echo "ERROR: android/settings.gradle not found"
+            exit 1
+          }
+
+          test -f android/gradlew || {
+            echo "ERROR: android/gradlew not found"
+            exit 1
+          }
+
+          if [ -n "${FLUTTER_ROOT:-}" ]; then
+            FLUTTER_SDK="$FLUTTER_ROOT"
+          else
+            FLUTTER_BIN="$(command -v flutter)"
+            FLUTTER_BIN="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$FLUTTER_BIN")"
+            FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
+          fi
+
+          if [ ! -d "$FLUTTER_SDK/packages/flutter_tools/gradle" ]; then
+            echo "ERROR: Flutter SDK was not found at $FLUTTER_SDK"
+            exit 1
+          fi
+
+          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
+
+          ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+          if [ -n "$ANDROID_SDK" ]; then
+            printf 'sdk.dir=%s\n' "$ANDROID_SDK" >> android/local.properties
+          fi
+
+          chmod +x android/gradlew
+
+          echo "Android local.properties configured."
+
       - name: Verify Android Project Structure
         script: |
           set -eu
 
-          pwd
           test -f pubspec.yaml
           test -f android/settings.gradle
           test -f android/app/build.gradle
-          test -f android/gradlew
           test -f android/gradle/wrapper/gradle-wrapper.properties
-          chmod +x android/gradlew
 
           echo "Android project structure verified."
 
@@ -54,11 +100,16 @@ workflows:
           set -u
 
           echo "===== FLUTTER ANALYZE STARTED ====="
+
           flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1
           ANALYZE_EXIT_CODE=$?
 
+          echo "===== ANALYZE RESULT ====="
           echo "Analyze exit code: $ANALYZE_EXIT_CODE"
+
           tail -n 80 analyze.log
+
+          echo "Full report saved to analyze.log"
           echo "===== FLUTTER ANALYZE FINISHED ====="
 
           exit 0
@@ -91,29 +142,50 @@ workflows:
         script: |
           set -eu
 
+          echo "===== PREPARING ARTIFACTS DIRECTORY ====="
+
           mkdir -p ../artifacts
+
           APK_DIR="build/app/outputs/flutter-apk"
           AAB_DIR="build/app/outputs/bundle/release"
 
-          test -d "$APK_DIR" || { echo "ERROR: APK output directory not found."; exit 1; }
-          test -d "$AAB_DIR" || { echo "ERROR: AAB output directory not found."; exit 1; }
+          if [ ! -d "$APK_DIR" ]; then
+            echo "ERROR: APK output directory not found."
+            exit 1
+          fi
+
+          if [ ! -d "$AAB_DIR" ]; then
+            echo "ERROR: AAB output directory not found."
+            exit 1
+          fi
 
           find "$APK_DIR" -type f -name "*.apk" -exec cp {} ../artifacts/ \;
+
           find "$AAB_DIR" -type f -name "*.aab" -exec cp {} ../artifacts/ \;
-          cp analyze.log ../artifacts/analyze.log || true
 
           APK_COUNT=$(find ../artifacts -maxdepth 1 -type f -name "*.apk" | wc -l | tr -d ' ')
           AAB_COUNT=$(find ../artifacts -maxdepth 1 -type f -name "*.aab" | wc -l | tr -d ' ')
 
-          echo "Artifacts dir: $(cd ../artifacts && pwd)"
           echo "APK files found: $APK_COUNT"
           echo "AAB files found: $AAB_COUNT"
+
+          echo "===== COLLECTED FILES ====="
+
           ls -lh ../artifacts
 
-          test "$APK_COUNT" -gt 0 || { echo "ERROR: APK file was not collected."; exit 1; }
-          test "$AAB_COUNT" -gt 0 || { echo "ERROR: AAB file was not collected."; exit 1; }
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "ERROR: APK file was not collected."
+            exit 1
+          fi
+
+          if [ "$AAB_COUNT" -eq 0 ]; then
+            echo "ERROR: AAB file was not collected."
+            exit 1
+          fi
+
+          echo "SUCCESS: Android files are ready for Codemagic artifacts."
 
     artifacts:
       - artifacts/*.apk
       - artifacts/*.aab
-      - artifacts/analyze.log
+      - lughz_game/analyze.log
