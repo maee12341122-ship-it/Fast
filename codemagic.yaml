@@ -98,7 +98,14 @@ workflows:
             exit 1
           }
 
-          echo "Supabase variables are available."
+          python3 - <<'PY'
+import os, sys
+url = os.environ["SUPABASE_URL"].strip()
+if not (url.startswith("https://") or url.startswith("http://")):
+    print("ERROR: SUPABASE_URL must start with https:// or http://", file=sys.stderr)
+    sys.exit(1)
+print("Supabase variables are available and URL scheme is valid.")
+PY
 
       - name: Get Flutter Packages
         script: |
@@ -133,7 +140,16 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"], "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"], "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "")}))' > "$DEFINES_FILE"
+          python3 - <<'PY' > "$DEFINES_FILE"
+import json, os
+
+payload = {
+    "SUPABASE_URL": os.environ["SUPABASE_URL"].strip(),
+    "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),
+    "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "").strip(),
+}
+print(json.dumps(payload))
+PY
 
           flutter build apk --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
@@ -143,7 +159,16 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"], "SUPABASE_PUBLISHABLE_KEY": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""), "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "")}))' > "$DEFINES_FILE"
+          python3 - <<'PY' > "$DEFINES_FILE"
+import json, os
+
+payload = {
+    "SUPABASE_URL": os.environ["SUPABASE_URL"].strip(),
+    "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),
+    "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "").strip(),
+}
+print(json.dumps(payload))
+PY
 
           flutter build appbundle --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
