@@ -1,131 +1,128 @@
 workflows:
-  lughz_android:
-    name: LUGHZ Android 2.7.0
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-    working_directory: lughz_game
+lughz_android:
+name: LUGHZ Android 2.7.0
+max_build_duration: 60
+instance_type: mac_mini_m2
+working_directory: lughz_game
 
-    environment:
-      flutter: stable
-      java: 17
-      groups:
-        - LUGHZ
+environment:
+  flutter: stable
+  java: 17
+  groups:
+    - supabase
 
-    scripts:
-      - name: Configure Android Local Properties
-        script: |
-          set -eu
+scripts:
+  - name: Configure Android Local Properties
+    script: |
+      set -eu
 
-          if [ ! -f pubspec.yaml ] || [ ! -d android ]; then
-            echo "ERROR: This step must run inside lughz_game."
-            pwd
-            ls -la
-            exit 1
-          fi
+      if [ ! -f pubspec.yaml ] || [ ! -d android ]; then
+        echo "ERROR: Flutter project files not found."
+        pwd
+        ls -la
+        exit 1
+      fi
 
-          FLUTTER_BIN="$(command -v flutter)"
-          FLUTTER_BIN="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$FLUTTER_BIN")"
-          FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
+      FLUTTER_BIN="$(command -v flutter)"
+      FLUTTER_BIN="$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$FLUTTER_BIN")"
+      FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
 
-          if [ ! -d "$FLUTTER_SDK/packages/flutter_tools/gradle" ]; then
-            echo "ERROR: Flutter SDK was not found at $FLUTTER_SDK"
-            exit 1
-          fi
+      if [ ! -d "$FLUTTER_SDK/packages/flutter_tools/gradle" ]; then
+        echo "ERROR: Flutter SDK path is invalid: $FLUTTER_SDK"
+        exit 1
+      fi
 
-          mkdir -p android
-          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
+      mkdir -p android
+      printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
 
-          ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          if [ -n "$ANDROID_SDK" ]; then
-            printf 'sdk.dir=%s\n' "$ANDROID_SDK" >> android/local.properties
-          fi
+      ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+      if [ -n "$ANDROID_SDK" ]; then
+        printf 'sdk.dir=%s\n' "$ANDROID_SDK" >> android/local.properties
+      fi
 
-          echo "Android local.properties configured for this build machine."
+      chmod +x android/gradlew
 
-      - name: Verify Flutter Project Structure
-        script: |
-          set -eu
+      echo "Android local properties configured."
 
-          echo "===== PROJECT LOCATION ====="
-          pwd
-          ls -la
+  - name: Verify Flutter Project Structure
+    script: |
+      set -eu
 
-          test -f pubspec.yaml || {
-            echo "ERROR: pubspec.yaml is missing in lughz_game"
-            exit 1
-          }
+      echo "Project directory:"
+      pwd
 
-          test -f android/settings.gradle || {
-            echo "ERROR: android/settings.gradle is missing"
-            exit 1
-          }
+      test -f pubspec.yaml || {
+        echo "ERROR: pubspec.yaml not found"
+        ls -la
+        exit 1
+      }
 
-          test -f android/app/build.gradle || {
-            echo "ERROR: android/app/build.gradle is missing"
-            exit 1
-          }
+      test -f android/settings.gradle || {
+        echo "ERROR: android/settings.gradle not found"
+        exit 1
+      }
 
-          test -f android/gradlew || {
-            echo "ERROR: android/gradlew is missing"
-            exit 1
-          }
+      test -f android/gradlew || {
+        echo "ERROR: android/gradlew not found"
+        exit 1
+      }
 
-          test -f android/gradle/wrapper/gradle-wrapper.properties || {
-            echo "ERROR: Gradle wrapper properties are missing"
-            exit 1
-          }
+      test -f android/gradle/wrapper/gradle-wrapper.properties || {
+        echo "ERROR: Gradle wrapper properties not found"
+        exit 1
+      }
 
-          chmod +x android/gradlew
+      echo "Flutter and Android project checks passed."
 
-          echo "===== ANDROID PROJECT CHECK PASSED ====="
+  - name: Verify Supabase Variables
+    script: |
+      set -eu
 
-      - name: Verify Supabase Variables
-        script: |
-          set -eu
+      test -n "${SUPABASE_URL:-}" || {
+        echo "ERROR: SUPABASE_URL is missing"
+        exit 1
+      }
 
-          if [ -z "${SUPABASE_URL:-}" ]; then
-            echo "ERROR: SUPABASE_URL is missing. Check the LUGHZ environment group."
-            exit 1
-          fi
+      test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+        echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+        exit 1
+      }
 
-          if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing. Check the LUGHZ environment group."
-            exit 1
-          fi
+      echo "Supabase variables found."
 
-          echo "Supabase variables are available."
+  - name: Get Flutter Packages
+    script: |
+      set -eu
+      flutter pub get
 
-      - name: Get Flutter Packages
-        script: |
-          set -eu
-          flutter pub get
+  - name: Analyze Flutter Project
+    script: |
+      set -eu
+      flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Analyze Flutter Project
-        script: |
-          set -eu
-          flutter analyze --no-fatal-infos --no-fatal-warnings
+  - name: Run Flutter Tests
+    script: |
+      set -eu
+      flutter test
 
-      - name: Run Flutter Tests
-        script: |
-          set -eu
-          flutter test
+  - name: Build Android APK
+    script: |
+      set -eu
 
-      - name: Build Android APK
-        script: |
-          set -eu
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
-            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+      flutter build apk --release \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+        --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
 
-      - name: Build Android App Bundle
-        script: |
-          set -eu
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
-            --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+  - name: Build Android App Bundle
+    script: |
+      set -eu
 
-    artifacts:
-      - lughz_game/build/app/outputs/**/*.apk
-      - lughz_game/build/app/outputs/**/*.aab
+      flutter build appbundle --release \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+        --dart-define=ADMOB_REWARDED_UNIT_ID="${ADMOB_REWARDED_UNIT_ID:-}"
+
+artifacts:
+  - build/app/outputs/**/*.apk
+  - build/app/outputs/**/*.aab
