@@ -1,4 +1,3 @@
-
 workflows:
   lughz_android:
     name: LUGHZ Android 2.7.0
@@ -44,10 +43,10 @@ workflows:
             FLUTTER_SDK="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd -P)"
           fi
 
-          if [ ! -d "$FLUTTER_SDK/packages/flutter_tools/gradle" ]; then
+          test -d "$FLUTTER_SDK/packages/flutter_tools/gradle" || {
             echo "ERROR: Flutter SDK was not found at $FLUTTER_SDK"
             exit 1
-          fi
+          }
 
           printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > android/local.properties
 
@@ -63,25 +62,10 @@ workflows:
         script: |
           set -eu
 
-          test -f pubspec.yaml || {
-            echo "ERROR: pubspec.yaml not found"
-            exit 1
-          }
-
-          test -f android/settings.gradle || {
-            echo "ERROR: android/settings.gradle not found"
-            exit 1
-          }
-
-          test -f android/app/build.gradle || {
-            echo "ERROR: android/app/build.gradle not found"
-            exit 1
-          }
-
-          test -f android/gradle/wrapper/gradle-wrapper.properties || {
-            echo "ERROR: Gradle wrapper properties not found"
-            exit 1
-          }
+          test -f pubspec.yaml
+          test -f android/settings.gradle
+          test -f android/app/build.gradle
+          test -f android/gradle/wrapper/gradle-wrapper.properties
 
           echo "Android project structure verified."
 
@@ -90,21 +74,21 @@ workflows:
           set -eu
 
           test -n "${SUPABASE_URL:-}" || {
-            echo "ERROR: SUPABASE_URL is missing. Check the supabase variable group."
+            echo "ERROR: SUPABASE_URL is missing."
             exit 1
           }
 
           test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing. Check the supabase variable group."
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing."
             exit 1
           }
 
-          python3 -c 'import os, sys; u=os.environ["SUPABASE_URL"].strip(); sys.exit(0 if u.startswith(("https://","http://")) else 1)' || {
-            echo "ERROR: SUPABASE_URL must start with https:// or http://."
+          python3 -c 'import os,sys; u=os.environ["SUPABASE_URL"].strip(); sys.exit(0 if u.startswith(("https://","http://")) else 1)' || {
+            echo "ERROR: Invalid SUPABASE_URL"
             exit 1
           }
 
-          echo "Supabase variables are available and URL scheme is valid."
+          echo "Supabase variables verified."
 
       - name: Get Flutter Packages
         script: |
@@ -114,18 +98,15 @@ workflows:
 
       - name: Analyze Flutter Project
         script: |
-          set -u
+          set +e
 
-          echo "===== FLUTTER ANALYZE STARTED ====="
           flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1
           ANALYZE_EXIT_CODE=$?
 
-          echo "===== ANALYZE RESULT ====="
           echo "Analyze exit code: $ANALYZE_EXIT_CODE"
           tail -n 80 analyze.log
-
           echo "Full report saved to analyze.log"
-          echo "===== FLUTTER ANALYZE FINISHED ====="
+
           exit 0
 
       - name: Run Flutter Tests
@@ -140,7 +121,7 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"].strip(), "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(), "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "").strip()}))' > "$DEFINES_FILE"
+          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip()}))' > "$DEFINES_FILE"
 
           flutter build apk --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
@@ -151,7 +132,7 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json, os; print(json.dumps({"SUPABASE_URL": os.environ["SUPABASE_URL"].strip(), "SUPABASE_PUBLISHABLE_KEY": os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(), "ADMOB_REWARDED_UNIT_ID": os.environ.get("ADMOB_REWARDED_UNIT_ID", "").strip()}))' > "$DEFINES_FILE"
+          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip()}))' > "$DEFINES_FILE"
 
           flutter build appbundle --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
@@ -159,84 +140,81 @@ workflows:
         script: |
           set -eu
 
-          echo "===== CHECKING APK ====="
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAB="build/app/outputs/bundle/release/app-release.aab"
 
-          APK_DIR="build/app/outputs/flutter-apk"
-          AAB_DIR="build/app/outputs/bundle/release"
-
-          APK_COUNT=0
-          AAB_COUNT=0
-
-          if [ -d "$APK_DIR" ]; then
-            APK_COUNT=$(find "$APK_DIR" -type f -name "*.apk" | wc -l | tr -d ' ')
-            find "$APK_DIR" -type f -name "*.apk" -print
-          fi
-
-          echo "APK count: $APK_COUNT"
-
-          if [ "$APK_COUNT" -eq 0 ]; then
-            echo "ERROR: No APK file was generated."
+          test -s "$APK" || {
+            echo "ERROR: APK was not generated."
+            find build -type f -name "*.apk" -print || true
             exit 1
-          fi
+          }
 
-          echo "===== CHECKING AAB ====="
-
-          if [ -d "$AAB_DIR" ]; then
-            AAB_COUNT=$(find "$AAB_DIR" -type f -name "*.aab" | wc -l | tr -d ' ')
-            find "$AAB_DIR" -type f -name "*.aab" -print
-          fi
-
-          echo "AAB count: $AAB_COUNT"
-
-          if [ "$AAB_COUNT" -eq 0 ]; then
-            echo "ERROR: No AAB file was generated."
+          test -s "$AAB" || {
+            echo "ERROR: AAB was not generated."
+            find build -type f -name "*.aab" -print || true
             exit 1
-          fi
+          }
 
-          echo "===== ALL ANDROID ARTIFACTS VERIFIED ====="
+          ls -lh "$APK" "$AAB"
+          echo "ALL ANDROID ARTIFACTS VERIFIED"
 
       - name: Prepare Download Artifacts
         script: |
           set -eu
 
-          echo "===== PREPARING DOWNLOAD FILES ====="
+          echo "===== BUILD PATH DIAGNOSTICS ====="
+          echo "PWD: $(pwd)"
+          echo "CM_BUILD_DIR: ${CM_BUILD_DIR:-NOT_SET}"
+          echo "CM_EXPORT_DIR: ${CM_EXPORT_DIR:-NOT_SET}"
 
-          : "${CM_BUILD_DIR:?ERROR: CM_BUILD_DIR is not set}"
+          : "${CM_BUILD_DIR:?CM_BUILD_DIR is missing}"
+          : "${CM_EXPORT_DIR:?CM_EXPORT_DIR is missing}"
 
-          APK_SOURCE="build/app/outputs/flutter-apk/app-release.apk"
-          AAB_SOURCE="build/app/outputs/bundle/release/app-release.aab"
+          APK_SOURCE="$CM_BUILD_DIR/lughz_game/build/app/outputs/flutter-apk/app-release.apk"
+          AAB_SOURCE="$CM_BUILD_DIR/lughz_game/build/app/outputs/bundle/release/app-release.aab"
 
           test -s "$APK_SOURCE" || {
-            echo "ERROR: APK source file is missing or empty."
+            echo "APK NOT FOUND: $APK_SOURCE"
+            find "$CM_BUILD_DIR" -type f -name "*.apk" -print || true
             exit 1
           }
 
           test -s "$AAB_SOURCE" || {
-            echo "ERROR: AAB source file is missing or empty."
+            echo "AAB NOT FOUND: $AAB_SOURCE"
+            find "$CM_BUILD_DIR" -type f -name "*.aab" -print || true
             exit 1
           }
 
           DOWNLOAD_DIR="$CM_BUILD_DIR/downloads"
+          EXPORT_DIR="$CM_EXPORT_DIR/LUGHZ"
 
-          mkdir -p "$DOWNLOAD_DIR"
+          mkdir -p "$DOWNLOAD_DIR" "$EXPORT_DIR"
 
           cp "$APK_SOURCE" "$DOWNLOAD_DIR/app-release.apk"
           cp "$AAB_SOURCE" "$DOWNLOAD_DIR/app-release.aab"
 
-          if [ -s analyze.log ]; then
-            cp analyze.log "$DOWNLOAD_DIR/analyze.log"
+          cp "$APK_SOURCE" "$EXPORT_DIR/app-release.apk"
+          cp "$AAB_SOURCE" "$EXPORT_DIR/app-release.aab"
+
+          if [ -s "$CM_BUILD_DIR/lughz_game/analyze.log" ]; then
+            cp "$CM_BUILD_DIR/lughz_game/analyze.log" "$DOWNLOAD_DIR/analyze.log"
+            cp "$CM_BUILD_DIR/lughz_game/analyze.log" "$EXPORT_DIR/analyze.log"
           fi
 
-          echo "===== DOWNLOADED ARTIFACT FILES ====="
+          echo "===== DOWNLOAD DIRECTORY ====="
+          ls -lah "$DOWNLOAD_DIR"
 
-          ls -lh "$DOWNLOAD_DIR"
+          echo "===== EXPORT DIRECTORY ====="
+          ls -lah "$EXPORT_DIR"
 
           test -s "$DOWNLOAD_DIR/app-release.apk"
           test -s "$DOWNLOAD_DIR/app-release.aab"
+          test -s "$EXPORT_DIR/app-release.apk"
+          test -s "$EXPORT_DIR/app-release.aab"
 
           echo "===== DOWNLOAD FILES READY ====="
 
     artifacts:
-      - downloads/*.apk
-      - downloads/*.aab
-      - downloads/*.log
+      - $CM_BUILD_DIR/downloads/*.apk
+      - $CM_BUILD_DIR/downloads/*.aab
+      - $CM_BUILD_DIR/downloads/*.log
