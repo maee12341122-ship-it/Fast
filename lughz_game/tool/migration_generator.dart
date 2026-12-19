@@ -75,6 +75,9 @@ String buildPhase4Migration() {
   out.writeln(
       '\n-- Keep the journey order identical to the app for the original worlds.');
   for (var i = 0; i < worlds.length; i++) {
+    // Phase 4 owns the original sixteen worlds only; the 17–20 world seeds
+    // live in migration 007 and must not make migration 004 drift.
+    if (worlds[i].id > 16) continue;
     out.writeln(
         'update public.worlds set sort_order = ${i + 1} where id = ${worlds[i].id};');
   }

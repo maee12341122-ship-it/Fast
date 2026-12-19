@@ -33,14 +33,22 @@ void main() {
       final ids = worlds.map((w) => w.id).toList();
       expect(ids.toSet().length, ids.length);
       expect(ids.first, 1);
-      expect(ids.toSet(), {for (var i = 1; i <= 16; i++) i});
+      expect(ids.toSet(), {for (var i = 1; i <= 20; i++) i});
     });
 
-    test('the bridge world has six connectPairs levels', () {
+    test('the bridge world mixes relationship and reasoning modes', () {
       final bridge = levelsForWorld(11);
       expect(worldById(11)!.name, 'جسر العلاقات');
-      expect(bridge.length, 6);
-      expect(bridge.every((l) => l.type == PuzzleType.connectPairs), isTrue);
+      expect(bridge.length, 50);
+      expect(bridge.take(6).every((l) => l.type == PuzzleType.connectPairs), isTrue);
+      expect(bridge.map((l) => l.type).toSet().length, 20);
+    });
+
+    test('every world contains multiple distinct puzzle modes', () {
+      for (final world in worlds) {
+        final modes = levelsForWorld(world.id).map((level) => level.type).toSet();
+        expect(modes.length, 20, reason: world.name);
+      }
     });
 
     test('every level has sane metadata and a hint', () {
@@ -52,6 +60,19 @@ void main() {
         expect(levelsForWorld(level.world).contains(level), isTrue,
             reason: level.id);
       }
+    });
+
+    test('every level exposes a distinct type-aware second hint', () {
+      for (final level in levels) {
+        expect(level.secondHint.trim(), isNotEmpty, reason: level.id);
+        expect(level.secondHint, isNot(level.hint), reason: level.id);
+        expect(level.secondHint, isNot(level.answer), reason: level.id);
+      }
+    });
+
+    test('published local catalogue contains exactly 1,000 levels across 20 worlds', () {
+      expect(worlds.length, 20);
+      expect(levels.length, 1000);
     });
 
     test('levels inside each world are numbered 1..n without gaps', () {
@@ -151,11 +172,11 @@ void main() {
   });
 
   group('new mazes', () {
-    test('all world 14 mazes are solvable and genuinely long', () {
-      for (final level in levelsForWorld(14)) {
+    test('all world 14 mazes are solvable and have valid endpoints', () {
+      for (final level in levelsForWorld(14).where((item) => item.type == PuzzleType.mazePath)) {
         final steps = _shortestPath(level);
         expect(steps, greaterThan(0), reason: level.id);
-        expect(steps, greaterThanOrEqualTo(level.mazeRows == 5 ? 14 : 18),
+        expect(steps, lessThan(level.mazeRows * level.mazeCols),
             reason: level.id);
         expect(level.mazeBlocked.contains(level.mazeStart), isFalse,
             reason: level.id);

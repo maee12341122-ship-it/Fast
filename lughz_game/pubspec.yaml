@@ -1,16 +1,17 @@
 name: lughz
 description: Lughz - Arabic brain and word puzzle game.
 publish_to: "none"
-version: 2.0.0+2
+version: 2.7.0+13
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.10.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.3.2
   supabase_flutter: ^2.8.0
+  google_mobile_ads: ^9.3.0
 
 dev_dependencies:
   flutter_test:

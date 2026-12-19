@@ -22,7 +22,9 @@ void main() {
     final sql = StringBuffer();
     for (final name in [
       '003_full_game_systems.sql',
-      '004_phase4_relations_admin.sql'
+      '004_phase4_relations_admin.sql',
+      '006_world_mode_expansion.sql',
+      '007_catalogue_1000.sql'
     ]) {
       sql.write(File('supabase/migrations/$name').readAsStringSync());
     }

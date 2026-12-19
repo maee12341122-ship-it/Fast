@@ -4,14 +4,21 @@ import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
 
 void main() {
-  test('content exposes twenty distinct puzzle engines', () {
+  test('content exposes twenty puzzle categories', () {
     expect(PuzzleType.values.length, 20);
   });
 
-  test('game contains sixteen worlds and 115 unique levels', () {
-    expect(worlds.length, 16);
-    expect(levels.length, 115);
-    expect(levels.map((e) => e.id).toSet().length, 115);
+  test('game contains twenty worlds and exactly 1,000 unique levels', () {
+    expect(worlds.length, 20);
+    expect(levels.length, 1000);
+    expect(levels.map((e) => e.id).toSet().length, 1000);
+  });
+
+  test('each destination has at least two puzzle modes', () {
+    for (final world in worlds) {
+      final modeCount = levelsForWorld(world.id).map((level) => level.type).toSet().length;
+      expect(modeCount, 20, reason: world.name);
+    }
   });
 
   test('world level counts match the content catalogue', () {
@@ -84,7 +91,7 @@ void main() {
       (item) => item.type == PuzzleType.mazePath,
     );
 
-    expect(mazeLevels.length, 16);
+    expect(mazeLevels.length, 55);
 
     for (final level in mazeLevels) {
       expect(
