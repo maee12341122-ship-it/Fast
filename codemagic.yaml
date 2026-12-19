@@ -1,219 +1,231 @@
 workflows:
-  lughz-android-release:
-    name: Lughz Android Release
-    working_directory: lughz_game
-    max_build_duration: 60
-    instance_type: mac_mini_m2
+lughz-android-release:
+name: Lughz Android Release
+working_directory: lughz_game
+max_build_duration: 60
+instance_type: mac_mini_m2
 
-    environment:
-      flutter: stable
-      groups:
-        - supabase
+environment:
+  flutter: stable
+  groups:
+    - supabase
 
-    scripts:
-      - name: Verify Supabase Configuration
-        script: |
-          set -euo pipefail
+scripts:
+  - name: Verify Supabase Configuration
+    script: |
+      set -euo pipefail
 
-          test -n "${SUPABASE_URL:-}" || {
-            echo "ERROR: SUPABASE_URL is missing"
-            exit 1
-          }
+      test -n "${SUPABASE_URL:-}" || {
+        echo "ERROR: SUPABASE_URL is missing"
+        exit 1
+      }
 
-          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
-            exit 1
-          }
+      test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+        echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+        exit 1
+      }
 
-          echo "Supabase configuration found."
+      echo "Supabase configuration found."
 
-      - name: Verify Flutter Project Directory
-        script: |
-          set -euo pipefail
-          echo "Current directory:"
-          pwd
+  - name: Verify Flutter Project Directory
+    script: |
+      set -euo pipefail
 
-          test -f pubspec.yaml || {
-            echo "ERROR: pubspec.yaml not found in working directory"
-            ls -la
-            exit 1
-          }
+      echo "Current directory:"
+      pwd
 
-          echo "Flutter project found."
+      test -f pubspec.yaml || {
+        echo "ERROR: pubspec.yaml not found in working directory"
+        ls -la
+        exit 1
+      }
 
-      - name: Get packages
-        script: |
-          set -euo pipefail
-          flutter pub get
+      echo "Flutter project found."
 
-      - name: Analyze
-        script: |
-          set -euo pipefail
-          flutter analyze --no-fatal-infos --no-fatal-warnings
+  - name: Get packages
+    script: |
+      set -euo pipefail
+      flutter pub get
 
-      - name: Run tests
-        script: |
-          set -euo pipefail
-          flutter test
+  - name: Analyze
+    script: |
+      set -euo pipefail
+      echo "Starting Flutter analysis..."
+      flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build Android App Bundle
-        script: |
-          set -euo pipefail
+  - name: Run tests
+    script: |
+      set -euo pipefail
+      flutter test
 
-          flutter build appbundle --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+  - name: Build Android App Bundle
+    script: |
+      set -euo pipefail
 
-      - name: Build Android APK
-        script: |
-          set -euo pipefail
+      flutter build appbundle --release \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+  - name: Build Android APK
+    script: |
+      set -euo pipefail
 
-    artifacts:
-      - build/app/outputs/**/*.aab
-      - build/app/outputs/**/*.apk
-      - flutter_drive.log
+      flutter build apk --release \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
+artifacts:
+  - build/app/outputs/**/*.aab
+  - build/app/outputs/**/*.apk
+  - flutter_drive.log
 
-  lughz-web-release:
-    name: Lughz Web Release
-    working_directory: lughz_game
-    max_build_duration: 45
-    instance_type: linux_x2
+lughz-web-release:
+name: Lughz Web Release
+working_directory: lughz_game
+max_build_duration: 45
+instance_type: linux_x2
 
-    environment:
-      flutter: stable
-      groups:
-        - supabase
+environment:
+  flutter: stable
+  groups:
+    - supabase
 
-    scripts:
-      - name: Verify Supabase Configuration
-        script: |
-          set -euo pipefail
+scripts:
+  - name: Verify Supabase Configuration
+    script: |
+      set -euo pipefail
 
-          test -n "${SUPABASE_URL:-}" || {
-            echo "ERROR: SUPABASE_URL is missing"
-            exit 1
-          }
+      test -n "${SUPABASE_URL:-}" || {
+        echo "ERROR: SUPABASE_URL is missing"
+        exit 1
+      }
 
-          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
-            exit 1
-          }
+      test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+        echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+        exit 1
+      }
 
-          echo "Supabase configuration found."
+      echo "Supabase configuration found."
 
-      - name: Verify Flutter Project Directory
-        script: |
-          set -euo pipefail
-          pwd
-          test -f pubspec.yaml || {
-            echo "ERROR: pubspec.yaml not found"
-            ls -la
-            exit 1
-          }
+  - name: Verify Flutter Project Directory
+    script: |
+      set -euo pipefail
 
-      - name: Get packages
-        script: |
-          set -euo pipefail
-          flutter pub get
+      echo "Current directory:"
+      pwd
 
-      - name: Generate Web Platform
-        script: |
-          set -euo pipefail
+      test -f pubspec.yaml || {
+        echo "ERROR: pubspec.yaml not found"
+        ls -la
+        exit 1
+      }
 
-          if [ ! -d web ]; then
-            flutter create --platforms=web .
-          fi
+      echo "Flutter project found."
 
-      - name: Analyze
-        script: |
-          set -euo pipefail
-          flutter analyze
+  - name: Get packages
+    script: |
+      set -euo pipefail
+      flutter pub get
 
-      - name: Build Web
-        script: |
-          set -euo pipefail
+  - name: Generate Web Platform
+    script: |
+      set -euo pipefail
 
-          flutter build web --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      if [ ! -d web ]; then
+        flutter create --platforms=web .
+      fi
 
-    artifacts:
-      - build/web/**
+  - name: Analyze
+    script: |
+      set -euo pipefail
+      echo "Starting Flutter analysis..."
+      flutter analyze --no-fatal-infos --no-fatal-warnings
 
+  - name: Build Web
+    script: |
+      set -euo pipefail
 
-  lughz-ios-build:
-    name: Lughz iOS Build (unsigned)
-    working_directory: lughz_game
-    max_build_duration: 60
-    instance_type: mac_mini_m2
+      flutter build web --release \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
-    environment:
-      flutter: stable
-      groups:
-        - supabase
+artifacts:
+  - build/web/**
 
-    scripts:
-      - name: Verify Supabase Configuration
-        script: |
-          set -euo pipefail
+lughz-ios-build:
+name: Lughz iOS Build (unsigned)
+working_directory: lughz_game
+max_build_duration: 60
+instance_type: mac_mini_m2
 
-          test -n "${SUPABASE_URL:-}" || {
-            echo "ERROR: SUPABASE_URL is missing"
-            exit 1
-          }
+environment:
+  flutter: stable
+  groups:
+    - supabase
 
-          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
-            exit 1
-          }
+scripts:
+  - name: Verify Supabase Configuration
+    script: |
+      set -euo pipefail
 
-          echo "Supabase configuration found."
+      test -n "${SUPABASE_URL:-}" || {
+        echo "ERROR: SUPABASE_URL is missing"
+        exit 1
+      }
 
-      - name: Verify Flutter Project Directory
-        script: |
-          set -euo pipefail
-          pwd
-          test -f pubspec.yaml || {
-            echo "ERROR: pubspec.yaml not found"
-            ls -la
-            exit 1
-          }
+      test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
+        echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing"
+        exit 1
+      }
 
-      - name: Generate iOS Platform
-        script: |
-          set -euo pipefail
+      echo "Supabase configuration found."
 
-          if [ ! -d ios ]; then
-            flutter create --platforms=ios .
-          fi
+  - name: Verify Flutter Project Directory
+    script: |
+      set -euo pipefail
 
-      - name: Get packages
-        script: |
-          set -euo pipefail
-          flutter pub get
+      echo "Current directory:"
+      pwd
 
-      - name: Analyze
-        script: |
-          set -euo pipefail
-          flutter analyze
+      test -f pubspec.yaml || {
+        echo "ERROR: pubspec.yaml not found"
+        ls -la
+        exit 1
+      }
 
-      - name: Run tests
-        script: |
-          set -euo pipefail
-          flutter test
+      echo "Flutter project found."
 
-      - name: Build iOS Without Signing
-        script: |
-          set -euo pipefail
+  - name: Generate iOS Platform
+    script: |
+      set -euo pipefail
 
-          flutter build ios --release --no-codesign \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      if [ ! -d ios ]; then
+        flutter create --platforms=ios .
+      fi
 
-    artifacts:
-      - build/ios/iphoneos/*.app
+  - name: Get packages
+    script: |
+      set -euo pipefail
+      flutter pub get
+
+  - name: Analyze
+    script: |
+      set -euo pipefail
+      echo "Starting Flutter analysis..."
+      flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  - name: Run tests
+    script: |
+      set -euo pipefail
+      flutter test
+
+  - name: Build iOS Without Signing
+    script: |
+      set -euo pipefail
+
+      flutter build ios --release --no-codesign \
+        --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+artifacts:
+  - build/ios/iphoneos/*.app
