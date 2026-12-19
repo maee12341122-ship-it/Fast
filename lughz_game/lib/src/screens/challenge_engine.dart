@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
 import '../services/sync_service.dart';
+import '../services/rewarded_hint_ads.dart';
+import '../services/game_settings_service.dart';
 import '../theme.dart';
 
 class ChallengeEngine extends StatefulWidget {
-  const ChallengeEngine({super.key, required this.level});
+  const ChallengeEngine({super.key, required this.level, this.hardTimeExpired = false});
   final PuzzleLevel level;
+  final bool hardTimeExpired;
   @override
   State<ChallengeEngine> createState() => _ChallengeEngineState();
 }
@@ -23,9 +26,10 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   bool _busy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _hintBusy = false;
   int _mistakes = 0;
 
-  int get _starsEarned => _hintShown || _mistakes >= 3
+  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 3
       ? 1
       : _mistakes > 0
           ? 2
@@ -38,6 +42,16 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     if (widget.level.type == PuzzleType.mazePath) {
       _mazePath.add(widget.level.mazeStart);
     }
+    _restoreHintState();
+  }
+
+  Future<void> _restoreHintState() async {
+    final first = await _progress.hasFirstHint(widget.level.id);
+    final second = await _progress.hasSecondHint(widget.level.id);
+    if (!mounted) return;
+    setState(() {
+      _hintShown = first || second;
+    });
   }
 
   Future<void> _finish() async {
@@ -45,7 +59,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     setState(() => _busy = true);
     await _progress.complete(
       widget.level.id,
-      reward: 5 + widget.level.difficulty,
+      reward: 3 + widget.level.difficulty,
       difficulty: widget.level.difficulty,
       starsEarned: _starsEarned,
       usedHint: _hintShown,
@@ -53,7 +67,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
               widget.level.type == PuzzleType.mazePath)
           ? null
           : widget.level.answer,
-      xpEarned: (5 + widget.level.difficulty) * 2 +
+      xpEarned: (3 + widget.level.difficulty) * 2 +
           widget.level.difficulty * 2 +
           _starsEarned * 2,
     );
@@ -70,6 +84,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
 
   Future<void> _choose(int index) async {
     if (_busy || _won) return;
+    unawaited(GameSettingsService.feedback());
     if (index == widget.level.correctChoice) {
       await _finish();
     } else {
@@ -81,16 +96,50 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   Future<void> _showHint() async {
-    if (_hintShown) {
-      setState(() => _message = widget.level.hint);
-      return;
-    }
-    final paid = await _progress.spendCoins(5);
+    if (_hintBusy || _won) return;
+    unawaited(GameSettingsService.feedback());
+    setState(() => _hintBusy = true);
+    final paid = await _progress.unlockFirstHint(widget.level.id, cost: 12);
     if (!mounted) return;
     setState(() {
-      _hintShown = paid;
-      _message =
-          paid ? widget.level.hint : 'لا تملك عملات كافية للحصول على تلميح.';
+      _hintBusy = false;
+      _hintShown = _hintShown || paid;
+      _message = paid
+          ? widget.level.hint
+          : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
+    });
+  }
+
+  Future<void> _showSecondHint() async {
+    if (_hintBusy || _won) return;
+    unawaited(GameSettingsService.feedback());
+    setState(() => _hintBusy = true);
+    var earned = false;
+    try {
+      final alreadyUnlocked = await _progress.hasSecondHint(widget.level.id);
+      if (alreadyUnlocked) {
+        if (!mounted) return;
+        setState(() {
+          _hintBusy = false;
+          _hintShown = true;
+          _message = widget.level.secondHint;
+        });
+        return;
+      }
+      earned = await RewardedHintAds.showSecondHintReward();
+      if (earned) await _progress.grantRewardedSecondHint(widget.level.id);
+    } catch (_) {
+      earned = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _hintBusy = false;
+      if (earned) {
+        _hintShown = true;
+        _message = widget.level.secondHint;
+      } else {
+        _message = 'لم تكتمل مشاهدة الإعلان أو لم يتوفر إعلان. لم يُفتح التلميح.';
+      }
     });
   }
 
@@ -99,6 +148,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _matched.contains(index) ||
         _flipped.contains(index) ||
         _flipped.length == 2) return;
+    unawaited(GameSettingsService.feedback());
     var completed = false;
     setState(() {
       _flipped.add(index);
@@ -123,6 +173,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
 
   void _tapMazeCell(int index) {
     if (_won || _busy) return;
+    unawaited(GameSettingsService.feedback());
     final level = widget.level;
     if (level.mazeBlocked.contains(index)) {
       setState(() {
@@ -198,38 +249,126 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         else
           _choiceBoard(),
       ])))),
-      if (_message.isNotEmpty)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(_message,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: _won ? LughzTheme.mint : LughzTheme.gold,
-                    fontWeight: FontWeight.bold))),
-      if (_won)
-        FilledButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.celebration),
-            label: const Text('متابعة الرحلة'))
-      else if (memory) ...[
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .96, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: _won
+            ? _successPanel()
+            : _message.isEmpty
+                ? const SizedBox.shrink(key: ValueKey('challenge-empty'))
+                : Container(
+                    key: const ValueKey('challenge-message'),
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: LughzTheme.gold.withOpacity(.09),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: LughzTheme.gold.withOpacity(.22)),
+                    ),
+                    child: Text(_message, textAlign: TextAlign.center,
+                        style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800)),
+                  ),
+      ),
+      if (!_won && memory) ...[
         OutlinedButton(
             onPressed: _flipped.length == 2 ? _hideMismatch : null,
             child: const Text('إخفاء البطاقات غير المتطابقة')),
-        TextButton.icon(
-            onPressed: _showHint,
-            icon: const Icon(Icons.lightbulb_outline),
-            label: const Text('استخدم تلميحاً')),
-      ] else ...[
+        _hintButtons(),
+      ] else if (!_won) ...[
         if (maze)
           OutlinedButton(
               onPressed: _resetMaze, child: const Text('إعادة المسار')),
-        TextButton.icon(
-            onPressed: _showHint,
-            icon: const Icon(Icons.lightbulb_outline),
-            label: const Text('استخدم تلميحاً')),
+        _hintButtons(),
       ],
     ]);
   }
+
+  Widget _successPanel() => Container(
+        key: const ValueKey('challenge-success'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF145A56), Color(0xFF273D65), Color(0xFF292448)],
+          ),
+          border: Border.all(color: LughzTheme.mint.withOpacity(.48)),
+          boxShadow: [BoxShadow(color: LughzTheme.mint.withOpacity(.13), blurRadius: 22, offset: const Offset(0, 7))],
+        ),
+        child: Column(children: [
+          const Text('🏆', style: TextStyle(fontSize: 38)),
+          const SizedBox(height: 5),
+          const Text('أبدعت! أنهيت التحدي', style: TextStyle(color: LughzTheme.mint, fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (i) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Icon(Icons.star_rounded, size: 25, color: i < _starsEarned ? LughzTheme.gold : Colors.white24),
+          ))),
+          const SizedBox(height: 13),
+          _engineAction(
+            label: 'متابعة الرحلة',
+            icon: Icons.rocket_launch_rounded,
+            onTap: () => Navigator.pop(context),
+            prominent: true,
+          ),
+        ]),
+      );
+
+  Widget _engineAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+    bool prominent = false,
+  }) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            height: prominent ? 52 : 44,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: onTap == null
+                  ? const LinearGradient(colors: [LughzTheme.panel2, LughzTheme.panel2])
+                  : const LinearGradient(colors: [LughzTheme.mint, Color(0xFF62B9E6)]),
+              boxShadow: onTap == null ? const [] : [BoxShadow(color: LughzTheme.mint.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 4))],
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: const Color(0xFF102A31), size: 19),
+              const SizedBox(width: 7),
+              Text(label, style: const TextStyle(color: Color(0xFF102A31), fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _hintButtons() => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _engineAction(
+            label: 'التلميح الأول • 12 عملة',
+            icon: Icons.lightbulb_rounded,
+            onTap: _hintBusy ? null : _showHint,
+          ),
+          _engineAction(
+            label: 'التلميح الثاني • إعلان',
+            icon: Icons.ondemand_video_rounded,
+            onTap: _hintBusy ? null : _showSecondHint,
+          ),
+        ],
+      );
 
   Widget _choiceBoard() {
     final options = widget.level.options;
@@ -237,23 +376,43 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       return const Text('بيانات هذا التحدي غير مكتملة.',
           textAlign: TextAlign.center);
     return Column(
-        children: List.generate(
-            options.length,
-            (i) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonal(
-                        onPressed: _busy || _won ? null : () => _choose(i),
-                        style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            backgroundColor: const Color(0xFF2B4350),
-                            foregroundColor: Colors.white),
-                        child: Text(options[i],
-                            style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold)),
-                      )),
-                )));
+      children: List.generate(options.length, (i) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _busy || _won ? null : () => _choose(i),
+            borderRadius: BorderRadius.circular(18),
+            child: Ink(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF34466F), Color(0xFF23364B)],
+                ),
+                border: Border.all(color: Colors.white.withOpacity(.12)),
+                boxShadow: [BoxShadow(color: LughzTheme.violet.withOpacity(.10), blurRadius: 12, offset: const Offset(0, 4))],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 30, height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: LughzTheme.mint.withOpacity(.15), borderRadius: BorderRadius.circular(10)),
+                  child: Text('${i + 1}', style: const TextStyle(color: LughzTheme.mint, fontWeight: FontWeight.w900)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(options[i], textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: Colors.white54),
+              ]),
+            ),
+          ),
+        ),
+      )),
+    );
   }
 
   Widget _memoryBoard() {

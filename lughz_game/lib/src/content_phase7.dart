@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'models.dart';
+
+/// Additional country destinations introduced with the 1,000-stage catalogue.
+const catalogue1000Worlds = <WorldInfo>[
+  WorldInfo(
+    id: 17,
+    name: 'أقواس الأندلس',
+    subtitle: 'ألغاز الفن والعمارة والمنطق في إسبانيا',
+    emoji: '🇪🇸',
+    color: Color(0xFFCB8150),
+    levelCount: 50,
+    unlockAfter: 16,
+    countryCode: 'ES',
+    countryName: 'إسبانيا',
+    themeColorHex: '#CB8150',
+    sortOrder: 17,
+  ),
+  WorldInfo(
+    id: 18,
+    name: 'أصداء الحضارات',
+    subtitle: 'رحلة ألغاز بين التاريخ والعلوم في المكسيك',
+    emoji: '🇲🇽',
+    color: Color(0xFF62A978),
+    levelCount: 50,
+    unlockAfter: 17,
+    countryCode: 'MX',
+    countryName: 'المكسيك',
+    themeColorHex: '#62A978',
+    sortOrder: 18,
+  ),
+  WorldInfo(
+    id: 19,
+    name: 'أسرار الرأس',
+    subtitle: 'تحديات الطبيعة والجغرافيا والاستنتاج في جنوب أفريقيا',
+    emoji: '🇿🇦',
+    color: Color(0xFF63A3A0),
+    levelCount: 50,
+    unlockAfter: 18,
+    countryCode: 'ZA',
+    countryName: 'جنوب أفريقيا',
+    themeColorHex: '#63A3A0',
+    sortOrder: 19,
+  ),
+  WorldInfo(
+    id: 20,
+    name: 'جزر الشفرات',
+    subtitle: 'ألغاز الجزر والبحار والأنماط في إندونيسيا',
+    emoji: '🇮🇩',
+    color: Color(0xFFD66E68),
+    levelCount: 50,
+    unlockAfter: 19,
+    countryCode: 'ID',
+    countryName: 'إندونيسيا',
+    themeColorHex: '#D66E68',
+    sortOrder: 20,
+  ),
+];

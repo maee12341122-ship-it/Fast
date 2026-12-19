@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
-import 'screens/shell_screen.dart';
+import 'screens/intro_screen.dart';
 import 'services/sync_service.dart';
 
 class LughzApp extends StatefulWidget {
@@ -45,7 +45,7 @@ class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: const ShellScreen(),
+      home: const IntroScreen(),
     );
   }
 }

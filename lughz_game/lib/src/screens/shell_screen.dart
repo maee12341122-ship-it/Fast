@@ -7,6 +7,8 @@ import 'missions_screen.dart';
 import 'profile_screen.dart';
 import 'competition_screen.dart';
 import 'admin_screen.dart';
+import 'settings_screen.dart';
+import 'notifications_screen.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
@@ -60,7 +62,82 @@ class _ShellScreenState extends State<ShellScreen> {
               label: 'حسابي'),
         ];
         final current = index >= pages.length ? pages.length - 1 : index;
+        final user = CloudService.currentUser;
         return Scaffold(
+          drawer: Drawer(
+            backgroundColor: LughzTheme.panel,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [LughzTheme.violet, LughzTheme.panel2],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CircleAvatar(
+                          radius: 27,
+                          backgroundColor: Colors.white24,
+                          child: Icon(Icons.psychology_alt_rounded, size: 31, color: Colors.white),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text('لُغز', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
+                        const SizedBox(height: 3),
+                        Text(
+                          user?.email ?? 'تلعب كضيف — تقدمك محفوظ على هذا الجهاز',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      children: [
+                        _drawerDestination(context, icon: Icons.home_rounded, label: 'الرئيسية', destination: 0, selected: current),
+                        _drawerDestination(context, icon: Icons.map_outlined, label: 'الرحلة والعوالم', destination: 1, selected: current),
+                        _drawerDestination(context, icon: Icons.bolt_rounded, label: 'المهام والجوائز', destination: 2, selected: current),
+                        _drawerDestination(context, icon: Icons.groups_rounded, label: 'الأصدقاء والتحديات', destination: 3, selected: current),
+                        ListTile(
+                          leading: const Icon(Icons.notifications_active_rounded, color: LughzTheme.blue),
+                          title: const Text('الإشعارات'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                          },
+                        ),
+                        if (isAdmin)
+                          _drawerDestination(context, icon: Icons.admin_panel_settings_rounded, label: 'لوحة المشرف', destination: 4, selected: current),
+                        _drawerDestination(context, icon: Icons.emoji_events_outlined, label: 'ملفي وإنجازاتي', destination: pages.length - 1, selected: current),
+                        const Divider(height: 24, indent: 18, endIndent: 18),
+                        ListTile(
+                          leading: const Icon(Icons.settings_rounded, color: LughzTheme.gold),
+                          title: const Text('الإعدادات'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text('لُغز • فكّر، اكتشف، وتقدّم', style: TextStyle(color: LughzTheme.muted.withOpacity(.8), fontSize: 11)),
+                  ),
+                ],
+              ),
+            ),
+          ),
           body: SafeArea(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 280),
@@ -81,4 +158,24 @@ class _ShellScreenState extends State<ShellScreen> {
       },
     );
   }
+
+  Widget _drawerDestination(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required int destination,
+    required int selected,
+  }) {
+    return ListTile(
+      selected: selected == destination,
+      selectedTileColor: LughzTheme.mint.withOpacity(.12),
+      leading: Icon(icon, color: selected == destination ? LughzTheme.mint : LughzTheme.muted),
+      title: Text(label, style: TextStyle(fontWeight: selected == destination ? FontWeight.w900 : FontWeight.w600)),
+      onTap: () {
+        Navigator.pop(context);
+        setState(() => index = destination);
+      },
+    );
+  }
+
 }

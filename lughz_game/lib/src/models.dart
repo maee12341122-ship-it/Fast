@@ -126,6 +126,8 @@ class PuzzleLevel {
     this.pairs = const [],
     this.groupItems = const [],
     this.correctIndexes = const [],
+    this.isRemote = false,
+    this.secondHintText,
   });
 
   final String id;
@@ -157,6 +159,46 @@ class PuzzleLevel {
 
   /// multiSelect: indexes inside [groupItems] that belong to the answer set.
   final List<int> correctIndexes;
+  final bool isRemote;
+  final String? secondHintText;
+
+  /// A second, stronger hint for the rewarded-hint slot. It narrows the
+  /// reasoning path without directly exposing the answer. Content authors can
+  /// later override this with a stage-specific hint when the catalogue moves
+  /// to the versioned content format.
+  String get secondHint => secondHintText?.trim().isNotEmpty == true
+      ? secondHintText!.trim()
+      : switch (type) {
+        PuzzleType.pictureWord ||
+        PuzzleType.letterGrid ||
+        PuzzleType.proverb ||
+        PuzzleType.crossword ||
+        PuzzleType.treasure ||
+        PuzzleType.password =>
+          'جرّب تكوين الإجابة على مراحل، واستبعد الحروف التي لا تحتاجها. انتبه إلى ترتيب الحروف لا إلى وجودها فقط.',
+        PuzzleType.numberPattern ||
+        PuzzleType.mathChallenge ||
+        PuzzleType.sequenceChallenge =>
+          'اكتب العلاقة بين كل حدّين متتاليين، ثم اختبر هل تتكرر العملية نفسها أم تتغير وفق قاعدة ثابتة.',
+        PuzzleType.memoryMatch =>
+          'قسّم اللوحة ذهنياً إلى مناطق صغيرة، واحتفظ بموقع كل رمز رأيته قبل الانتقال إلى بطاقة جديدة.',
+        PuzzleType.mazePath =>
+          'تتبّع المسارات الممكنة من النهاية إلى البداية، وتجنب الممر الذي يجبرك على الرجوع إلى نقطة سبق أن زرتها.',
+        PuzzleType.connectPairs =>
+          'ابدأ بالعلاقات التي لا تحتمل أكثر من تفسير، ثم أكمل بقية الأزواج باستخدام الاستبعاد.',
+        PuzzleType.commonLink =>
+          'اختبر كل خيار على العناصر الأربعة جميعاً؛ يجب أن يفسّر الرابط كل عنصر دون استثناء.',
+        PuzzleType.multiSelect =>
+          'قيّم كل عنصر على حدة وفق التعريف، ولا تعتمد على التشابه الظاهري أو الانطباع الأول.',
+        PuzzleType.sequenceOrder =>
+          'حدّد معيار الترتيب أولاً، ثم قارن كل عنصر بالذي يسبقه والذي يليه قبل تثبيت التسلسل.',
+        PuzzleType.visualPattern ||
+        PuzzleType.pictureLogic ||
+        PuzzleType.oddOneOut =>
+          'راقب خاصية واحدة في كل مرة: الشكل أو الاتجاه أو العدد أو اللون، ثم قارن النمط كاملاً.',
+        PuzzleType.quickChoice || PuzzleType.logicRiddle =>
+          'حوّل كل معلومة في السؤال إلى شرط، ثم احذف الخيارات التي تخالف شرطاً واحداً على الأقل.',
+      };
 }
 
 class WorldInfo {
@@ -168,6 +210,11 @@ class WorldInfo {
     required this.color,
     required this.levelCount,
     this.unlockAfter,
+    this.countryCode,
+    this.countryName,
+    this.themeColorHex,
+    this.sortOrder,
+    this.isRemote = false,
   });
 
   final int id;
@@ -180,4 +227,10 @@ class WorldInfo {
   /// World that must be fully completed first. When null the world follows
   /// the world whose id is `id - 1` (the original linear progression).
   final int? unlockAfter;
+  final String? countryCode;
+  final String? countryName;
+  final String? themeColorHex;
+  final int? sortOrder;
+  final bool isRemote;
 }
+

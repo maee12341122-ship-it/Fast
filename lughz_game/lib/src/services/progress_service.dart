@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'in_app_notification_service.dart';
+import 'cloud_service.dart';
 
 class ProgressService {
   static const _completedKey = 'lughz_completed_levels_v1';
@@ -18,6 +20,8 @@ class ProgressService {
   static const _syncedLocalXpKey = 'lughz_synced_local_xp_v1';
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
+  static const _hint1LevelsKey = 'lughz_hint1_unlocked_levels_v1';
+  static const _hint2LevelsKey = 'lughz_hint2_unlocked_levels_v1';
 
   String _dayKey([DateTime? now]) {
     final d = now ?? DateTime.now();
@@ -186,6 +190,36 @@ class ProgressService {
     if (done.length >= 50) earnedAchievements.add('master_50');
     await p.setStringList(_achievementKey, earnedAchievements.toList()..sort());
 
+    if (isNew) {
+      try {
+        final milestone = done.length % 10 == 0;
+        await InAppNotificationService.add(
+          id: 'level-complete:$levelId',
+          title: milestone ? 'إنجاز رائع! أنت تتقدم بسرعة' : 'أحسنت! مرحلة جديدة اكتملت',
+          body: reward > 0
+              ? (milestone
+                  ? 'وصلت إلى ${done.length} مرحلة مكتملة. استمر، مهاراتك تتحسن مع كل لغز! حصلت على $reward عملة.'
+                  : 'أنهيت مرحلة جديدة وحصلت على $reward عملة و$awardedXp نقطة خبرة. خطوتك التالية بانتظارك.')
+              : 'تم اعتماد تقدمك في هذه المرحلة. استمر؛ كل لغز يجعلك أقرب إلى القمة!',
+          icon: milestone ? '🏆' : '✨',
+          action: 'journey',
+          actionLabel: 'تابع الرحلة',
+        );
+        if (milestone) {
+          await InAppNotificationService.add(
+            id: 'milestone:${done.length}',
+            title: 'عشر خطوات إضافية نحو القمة',
+            body: 'إنجاز ${done.length} مرحلة يستحق الاحتفال. افتح الخريطة وشاهد كيف اتسعت رحلتك.',
+            icon: '🌟',
+            action: 'journey',
+            actionLabel: 'شاهد تقدمك',
+          );
+        }
+      } catch (_) {
+        // An optional inbox write must never interrupt saving player progress.
+      }
+    }
+
     if (newToday) {
       dailyIds.add(levelId);
       daily['completedIds'] = dailyIds.toList();
@@ -226,6 +260,98 @@ class ProgressService {
     daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
     await p.setString(_dailyKey, jsonEncode(daily));
     return true;
+  }
+
+  Future<String> _firstHintStorageKey(SharedPreferences prefs) async {
+    final userId = CloudService.currentUser?.id;
+    if (userId == null) return _hint1LevelsKey;
+
+    // Keep each signed-in account's hint entitlements separate. Migrate the
+    // previous device-wide list once so existing players do not lose hints.
+    final scopedKey = '${_hint1LevelsKey}_$userId';
+    if (!prefs.containsKey(scopedKey)) {
+      final legacy = prefs.getStringList(_hint1LevelsKey) ?? <String>[];
+      await prefs.setStringList(scopedKey, legacy);
+    }
+    return scopedKey;
+  }
+
+  Future<void> _recordHintUsage(SharedPreferences prefs) async {
+    await prefs.setInt(_hintKey, (prefs.getInt(_hintKey) ?? 0) + 1);
+    final daily = await dailyState();
+    daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
+    await prefs.setString(_dailyKey, jsonEncode(daily));
+  }
+
+  /// Unlocks the coin hint once per stage. Signed-in players are charged by
+  /// the secure wallet RPC; guests use their local wallet. Reopening a stage
+  /// does not charge again.
+  Future<bool> unlockFirstHint(String levelId, {int cost = 12}) async {
+    if (levelId.trim().isEmpty || cost <= 0) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey = await _firstHintStorageKey(prefs);
+    final unlocked = (prefs.getStringList(storageKey) ?? <String>[]).toSet();
+    if (unlocked.contains(levelId)) return true;
+
+    final user = CloudService.currentUser;
+    if (user != null) {
+      final client = CloudService.client;
+      if (client == null) return false;
+      try {
+        final raw = await client.rpc(
+          'unlock_first_hint_secure',
+          params: {'p_level_id': levelId},
+        );
+        final result = raw is Map
+            ? Map<String, dynamic>.from(raw)
+            : <String, dynamic>{};
+        if (result['ok'] != true) return false;
+        unlocked.add(levelId);
+        await prefs.setStringList(storageKey, unlocked.toList()..sort());
+        final cloudCoins = (result['coins'] as num?)?.toInt();
+        if (cloudCoins != null) await prefs.setInt(_coinsKey, cloudCoins);
+        await _recordHintUsage(prefs);
+        return true;
+      } catch (_) {
+        // A signed-in wallet must never silently fall back to local-only
+        // charging, otherwise its balance could be overwritten on next sync.
+        return false;
+      }
+    }
+
+    if (!await spendCoins(cost)) return false;
+    unlocked.add(levelId);
+    await prefs.setStringList(storageKey, unlocked.toList()..sort());
+    return true;
+  }
+
+  Future<bool> hasFirstHint(String levelId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey = await _firstHintStorageKey(prefs);
+    return (prefs.getStringList(storageKey) ?? const <String>[])
+        .contains(levelId);
+  }
+
+  /// Called only after the rewarded-ad SDK reports onUserEarnedReward.
+  /// The app UI must not call this from an ad-dismissed or load-failed event.
+  Future<bool> grantRewardedSecondHint(String levelId) async {
+    if (levelId.trim().isEmpty) return false;
+    final p = await SharedPreferences.getInstance();
+    final unlocked = (p.getStringList(_hint2LevelsKey) ?? <String>[]).toSet();
+    if (unlocked.contains(levelId)) return true;
+    unlocked.add(levelId);
+    await p.setStringList(_hint2LevelsKey, unlocked.toList()..sort());
+    final daily = await dailyState();
+    daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
+    await p.setString(_dailyKey, jsonEncode(daily));
+    await p.setInt(_hintKey, (p.getInt(_hintKey) ?? 0) + 1);
+    return true;
+  }
+
+  Future<bool> hasSecondHint(String levelId) async {
+    final p = await SharedPreferences.getInstance();
+    return (p.getStringList(_hint2LevelsKey) ?? const <String>[])
+        .contains(levelId);
   }
 
   Future<bool> claimDailyMission(String code,

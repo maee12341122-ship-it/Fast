@@ -91,12 +91,18 @@ class SyncService {
           .select('xp,total_stars')
           .eq('player_id', userId)
           .maybeSingle();
+      final wallet = await client
+          .from('wallets')
+          .select('coins')
+          .eq('player_id', userId)
+          .maybeSingle();
       final ids = progressRows
           .where((row) => row['is_completed'] == true)
           .map<String>((row) => row['level_id'] as String)
           .toList();
       await _progress.mergeCloudState(
         completedIds: ids,
+        cloudCoins: (wallet?['coins'] as num?)?.toInt(),
         cloudXp: (stats?['xp'] as num?)?.toInt(),
         cloudStars: (stats?['total_stars'] as num?)?.toInt(),
       );

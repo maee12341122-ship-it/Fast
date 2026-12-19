@@ -11,7 +11,7 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'صِل كل عنصر بما يرتبط به',
       emoji: '🌉',
       color: Color(0xFF3DDBD9),
-      levelCount: 6,
+      levelCount: 50,
       unlockAfter: 2),
   WorldInfo(
       id: 12,
@@ -19,7 +19,7 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'اكتشف الرابط الخفي بين العناصر',
       emoji: '🧵',
       color: Color(0xFFB794F6),
-      levelCount: 9,
+      levelCount: 50,
       unlockAfter: 4),
   WorldInfo(
       id: 13,
@@ -27,7 +27,7 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'رتّب الأحداث والأعداد والأفكار',
       emoji: '⏳',
       color: Color(0xFF7BE0A5),
-      levelCount: 6,
+      levelCount: 50,
       unlockAfter: 5),
   WorldInfo(
       id: 14,
@@ -35,7 +35,7 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'مسارات أطول وطرق مسدودة أكثر',
       emoji: '🌑',
       color: Color(0xFF8E9BFF),
-      levelCount: 6,
+      levelCount: 50,
       unlockAfter: 8),
   WorldInfo(
       id: 15,
@@ -43,7 +43,7 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'ألغاز لغوية ومعرفية بلا مساعدة مباشرة',
       emoji: '🔡',
       color: Color(0xFFFFA45C),
-      levelCount: 8,
+      levelCount: 50,
       unlockAfter: 3),
   WorldInfo(
       id: 16,
@@ -51,8 +51,9 @@ const phase4Worlds = <WorldInfo>[
       subtitle: 'اختبار المنافسة الكبرى',
       emoji: '👑',
       color: Color(0xFFFFD54F),
-      levelCount: 10,
+      levelCount: 50,
       unlockAfter: 10),
+
 ];
 
 String _id(int world, int number) => 'L${world * 100 + number}';

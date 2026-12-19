@@ -8,28 +8,28 @@ const extraWorlds = <WorldInfo>[
       subtitle: 'حلّل الأدلة واربط النتائج',
       emoji: '🔬',
       color: Color(0xFF55B8E8),
-      levelCount: 10),
+      levelCount: 50),
   WorldInfo(
       id: 8,
       name: 'متاهة المسارات',
       subtitle: 'خطط طريقك وتجاوز العقبات',
       emoji: '🧭',
       color: Color(0xFF9B85F5),
-      levelCount: 10),
+      levelCount: 50),
   WorldInfo(
       id: 9,
       name: 'معرض الصور',
       subtitle: 'العين تلاحظ والعقل يفسّر',
       emoji: '🖼️',
       color: Color(0xFFFF8EAA),
-      levelCount: 10),
+      levelCount: 50),
   WorldInfo(
       id: 10,
       name: 'قمة العباقرة',
       subtitle: 'تحديات مركبة لأصحاب العقول',
       emoji: '🏔️',
       color: Color(0xFFFFC857),
-      levelCount: 10),
+      levelCount: 50),
 ];
 
 PuzzleLevel _choice({

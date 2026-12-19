@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
 import '../services/relation_logic.dart';
 import '../services/sync_service.dart';
+import '../services/rewarded_hint_ads.dart';
+import '../services/game_settings_service.dart';
 import '../theme.dart';
 
 /// Interactive engine for the relation-style puzzle types:
 /// connectPairs, commonLink, multiSelect and sequenceOrder.
 class RelationEngine extends StatefulWidget {
-  const RelationEngine({super.key, required this.level});
+  const RelationEngine({super.key, required this.level, this.hardTimeExpired = false});
   final PuzzleLevel level;
+  final bool hardTimeExpired;
 
   /// Types handled by this engine.
   static const handledTypes = <PuzzleType>{
@@ -42,6 +44,7 @@ class _RelationEngineState extends State<RelationEngine> {
   bool _busy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _hintBusy = false;
   int _mistakes = 0;
 
   // connectPairs.
@@ -56,7 +59,7 @@ class _RelationEngineState extends State<RelationEngine> {
   final List<int> _placed = [];
 
   PuzzleLevel get _level => widget.level;
-  int get _starsEarned => _hintShown || _mistakes >= 3
+  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 3
       ? 1
       : _mistakes > 0
           ? 2
@@ -68,6 +71,16 @@ class _RelationEngineState extends State<RelationEngine> {
     _rightOrder = deterministicOrder(_level.pairs.length, '${_level.id}:right');
     _displayOrder =
         deterministicOrder(_level.groupItems.length, '${_level.id}:items');
+    _restoreHintState();
+  }
+
+  Future<void> _restoreHintState() async {
+    final first = await _progress.hasFirstHint(_level.id);
+    final second = await _progress.hasSecondHint(_level.id);
+    if (!mounted) return;
+    setState(() {
+      _hintShown = first || second;
+    });
   }
 
   Future<void> _finish() async {
@@ -76,13 +89,13 @@ class _RelationEngineState extends State<RelationEngine> {
     final level = _level;
     await _progress.complete(
       level.id,
-      reward: 5 + level.difficulty,
+      reward: 3 + level.difficulty,
       difficulty: level.difficulty,
       starsEarned: _starsEarned,
       usedHint: _hintShown,
       answer: serverAnswerFor(level),
       xpEarned:
-          (5 + level.difficulty) * 2 + level.difficulty * 2 + _starsEarned * 2,
+          (3 + level.difficulty) * 2 + level.difficulty * 2 + _starsEarned * 2,
     );
     try {
       await SyncService().syncPending();
@@ -95,7 +108,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _won = true;
       _message = 'ممتاز! حللت التحدي بنجاح.';
     });
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(GameSettingsService.feedback());
   }
 
   void _mistake(String message) {
@@ -103,19 +116,54 @@ class _RelationEngineState extends State<RelationEngine> {
       _mistakes++;
       _message = message;
     });
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(GameSettingsService.feedback());
   }
 
   Future<void> _showHint() async {
-    if (_hintShown) {
-      setState(() => _message = _level.hint);
-      return;
-    }
-    final paid = await _progress.spendCoins(5);
+    if (_hintBusy || _won) return;
+    unawaited(GameSettingsService.feedback());
+    setState(() => _hintBusy = true);
+    final paid = await _progress.unlockFirstHint(_level.id, cost: 12);
     if (!mounted) return;
     setState(() {
-      _hintShown = paid;
-      _message = paid ? _level.hint : 'لا تملك عملات كافية للحصول على تلميح.';
+      _hintBusy = false;
+      _hintShown = _hintShown || paid;
+      _message = paid
+          ? _level.hint
+          : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
+    });
+  }
+
+  Future<void> _showSecondHint() async {
+    if (_hintBusy || _won) return;
+    unawaited(GameSettingsService.feedback());
+    setState(() => _hintBusy = true);
+    var earned = false;
+    try {
+      final alreadyUnlocked = await _progress.hasSecondHint(_level.id);
+      if (alreadyUnlocked) {
+        if (!mounted) return;
+        setState(() {
+          _hintBusy = false;
+          _hintShown = true;
+          _message = _level.secondHint;
+        });
+        return;
+      }
+      earned = await RewardedHintAds.showSecondHintReward();
+      if (earned) await _progress.grantRewardedSecondHint(_level.id);
+    } catch (_) {
+      earned = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _hintBusy = false;
+      if (earned) {
+        _hintShown = true;
+        _message = _level.secondHint;
+      } else {
+        _message = 'لم تكتمل مشاهدة الإعلان أو لم يتوفر إعلان. لم يُفتح التلميح.';
+      }
     });
   }
 
@@ -140,7 +188,7 @@ class _RelationEngineState extends State<RelationEngine> {
         _selectedLeft = null;
         _selectedRight = null;
       });
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(GameSettingsService.feedback());
       if (_matched.length == _level.pairs.length) unawaited(_finish());
     } else {
       setState(() {
@@ -438,74 +486,184 @@ class _RelationEngineState extends State<RelationEngine> {
             textAlign: TextAlign.center),
       };
 
+  Widget _successPanel() => Container(
+        key: const ValueKey('relation-success'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF145A56), Color(0xFF273D65), Color(0xFF292448)],
+          ),
+          border: Border.all(color: LughzTheme.mint.withOpacity(.48)),
+          boxShadow: [BoxShadow(color: LughzTheme.mint.withOpacity(.13), blurRadius: 22, offset: const Offset(0, 7))],
+        ),
+        child: Column(children: [
+          const Text('🏆', style: TextStyle(fontSize: 38)),
+          const SizedBox(height: 5),
+          const Text('أبدعت! أنهيت اللغز', style: TextStyle(color: LughzTheme.mint, fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (i) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Icon(Icons.star_rounded, size: 25, color: i < _starsEarned ? LughzTheme.gold : Colors.white24),
+          ))),
+          const SizedBox(height: 13),
+          _relationAction(
+            label: 'متابعة الرحلة',
+            icon: Icons.rocket_launch_rounded,
+            onTap: () => Navigator.pop(context),
+            prominent: true,
+          ),
+        ]),
+      );
+
+  Widget _relationAction({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+    bool prominent = false,
+  }) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            height: prominent ? 52 : 44,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: onTap == null
+                  ? const LinearGradient(colors: [LughzTheme.panel2, LughzTheme.panel2])
+                  : const LinearGradient(colors: [LughzTheme.mint, Color(0xFF62B9E6)]),
+              boxShadow: onTap == null ? const [] : [BoxShadow(color: LughzTheme.mint.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 4))],
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: const Color(0xFF102A31), size: 19),
+              const SizedBox(width: 7),
+              Text(label, style: const TextStyle(color: Color(0xFF102A31), fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final type = _level.type;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Chip(label: Text(type.label), avatar: Text(type.icon)),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: LughzTheme.violet.withOpacity(.18),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: LughzTheme.violet.withOpacity(.35)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(type.icon), const SizedBox(width: 7),
+            Text(type.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+          ]),
+        ),
         const Spacer(),
         Text('الصعوبة ${_level.difficulty}/5',
-            style: const TextStyle(color: LughzTheme.muted)),
+            style: const TextStyle(color: LughzTheme.muted, fontWeight: FontWeight.w800)),
       ]),
       Expanded(
         child: Center(
           child: SingleChildScrollView(
             child: Column(children: [
-              Text(_level.emoji, style: const TextStyle(fontSize: 60)),
-              const SizedBox(height: 10),
-              Text(_level.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),
-              Text(_level.clue,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Colors.white70, fontSize: 16, height: 1.6)),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(21),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(25),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF344A78), Color(0xFF222B4B), Color(0xFF17434B)],
+                  ),
+                  border: Border.all(color: LughzTheme.mint.withOpacity(.28)),
+                  boxShadow: [BoxShadow(color: LughzTheme.violet.withOpacity(.12), blurRadius: 19, offset: const Offset(0, 7))],
+                ),
+                child: Column(children: [
+                  Text(_level.emoji, style: const TextStyle(fontSize: 60)),
+                  const SizedBox(height: 10),
+                  Text(_level.title, textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  Text(_level.clue, textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.6)),
+                ]),
+              ),
               const SizedBox(height: 20),
               _board(),
             ]),
           ),
         ),
       ),
-      if (_message.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12, top: 6),
-          child: Text(
-            _message,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                color: _won ? LughzTheme.mint : LughzTheme.gold,
-                fontWeight: FontWeight.bold),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .96, end: 1).animate(animation),
+            child: child,
           ),
         ),
-      if (_won)
-        FilledButton.icon(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.celebration),
-          label: const Text('متابعة الرحلة'),
-        )
-      else ...[
+        child: _won
+            ? _successPanel()
+            : _message.isEmpty
+                ? const SizedBox.shrink(key: ValueKey('relation-empty'))
+                : Container(
+                    key: const ValueKey('relation-message'),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: LughzTheme.gold.withOpacity(.09),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: LughzTheme.gold.withOpacity(.22)),
+                    ),
+                    child: Text(_message, textAlign: TextAlign.center,
+                        style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800)),
+                  ),
+      ),
+      if (!_won) ...[
         if (type == PuzzleType.multiSelect)
-          FilledButton(
-            onPressed: _busy || _selected.isEmpty ? null : _checkSelection,
-            child: const Text('تحقق من اختياراتك'),
+          _relationAction(
+            label: 'تحقق من اختياراتك',
+            icon: Icons.check_circle_rounded,
+            onTap: _busy || _selected.isEmpty ? null : _checkSelection,
+            prominent: true,
           ),
         if (type == PuzzleType.sequenceOrder)
-          OutlinedButton(
+          OutlinedButton.icon(
             onPressed: _placed.isEmpty || _busy
                 ? null
                 : () => setState(() {
                       _placed.clear();
                       _message = '';
                     }),
-            child: const Text('مسح الترتيب'),
+            icon: const Icon(Icons.restart_alt_rounded),
+            label: const Text('مسح الترتيب'),
           ),
-        TextButton.icon(
-          onPressed: _showHint,
-          icon: const Icon(Icons.lightbulb_outline),
-          label: const Text('استخدم تلميحاً'),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _relationAction(
+              label: 'التلميح الأول • 12 عملة',
+              icon: Icons.lightbulb_rounded,
+              onTap: _hintBusy ? null : _showHint,
+            ),
+            _relationAction(
+              label: 'التلميح الثاني • إعلان',
+              icon: Icons.ondemand_video_rounded,
+              onTap: _hintBusy ? null : _showSecondHint,
+            ),
+          ],
         ),
       ],
     ]);

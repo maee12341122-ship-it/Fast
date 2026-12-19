@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../content.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
+import 'profile_screen.dart';
+import 'live_match_screen.dart';
 
 class CompetitionScreen extends StatefulWidget {
   const CompetitionScreen({super.key});
@@ -16,6 +19,7 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
   List<Map<String, dynamic>> events = [];
   List<Map<String, dynamic>> challenges = [];
   List<Map<String, dynamic>> friends = [];
+  List<Map<String, dynamic>> friendsLeaderboard = [];
   bool loading = false;
   String message = '';
 
@@ -37,7 +41,7 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       if (mounted)
         setState(() {
           message =
-              'سجّل الدخول وأكمل إعداد Supabase وترحيلات قاعدة البيانات لتفعيل الأنظمة التنافسية. اللعب الفردي والأوفلاين متاحان.';
+              'سجّل الدخول لحفظ نتائجك ومنافسة اللاعبين عالمياً. يمكنك مواصلة اللعب الفردي دون حساب.';
         });
       return;
     }
@@ -79,6 +83,23 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
         final item = Map<String, dynamic>.from(row as Map);
         combinedFriends[item['id'].toString()] = item;
       }
+      // Build a friends-only leaderboard from accepted relationships. The
+      // existing leaderboard view remains the sole source of ranking scores.
+      final friendIds = <String>{uid};
+      for (final relation in combinedFriends.values) {
+        if (relation['status'] != 'accepted') continue;
+        final otherId = relation['requester_id'] == uid
+            ? relation['addressee_id']
+            : relation['requester_id'];
+        if (otherId is String && otherId.isNotEmpty) friendIds.add(otherId);
+      }
+      final friendRows = await client
+          .from('leaderboard_global')
+          .select()
+          .inFilter('player_id', friendIds.toList())
+          .order('xp', ascending: false)
+          .order('completed_levels', ascending: false)
+          .limit(50);
       if (!mounted) return;
       setState(() {
         leaderboard = (results[0] as List)
@@ -92,9 +113,12 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
             .toList();
         challenges = combinedChallenges.values.toList();
         friends = combinedFriends.values.toList();
+        friendsLeaderboard = friendRows
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
       });
     } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تحميل بيانات المنافسات: $e');
+      if (mounted) setState(() => message = 'تعذر تحميل المنافسات حالياً. تحقق من الاتصال وحاول مجدداً.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -135,6 +159,14 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       return;
     }
     try {
+      final friendship = await client.from('friendships').select('id')
+          .eq('status', 'accepted').or(
+            'and(requester_id.eq.$uid,addressee_id.eq.$target),and(requester_id.eq.$target,addressee_id.eq.$uid)')
+          .limit(1);
+      if ((friendship as List).isEmpty) {
+        if (mounted) setState(() => message = 'أرسل طلب صداقة وانتظر قبوله قبل إرسال تحدٍ مباشر.');
+        return;
+      }
       await client.from('player_challenges').insert({
         'challenger_id': uid,
         'opponent_id': target,
@@ -143,14 +175,38 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       });
       if (!mounted) return;
       setState(() {
-        message =
-            'تم إرسال دعوة التحدي. قبول الدعوة لا يعني بدء مباراة متزامنة بعد.';
+        message = 'تم إرسال دعوة المباراة المباشرة. بعد قبولها سيظهر زر بدء المباراة.';
         _opponentId.clear();
       });
       await load();
     } catch (e) {
       if (mounted)
         setState(() => message = 'تعذر إرسال الدعوة. تحقق من UUID والاتصال.');
+    }
+  }
+
+  Future<void> openLiveMatch(String challengeId) async {
+    final client = CloudService.client;
+    if (client == null) return;
+    setState(() { loading = true; message = ''; });
+    try {
+      final result = await client.rpc('start_live_friend_match', params: {
+        'p_challenge_id': challengeId,
+      });
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (data['ok'] != true) {
+        if (mounted) setState(() => message = 'تعذر بدء المباراة: ${data['code'] ?? 'unknown'}');
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(
+        builder: (_) => LiveMatchScreen(matchData: data),
+      ));
+      await load();
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر الاتصال بخدمة المباريات المباشرة. تأكد من تطبيق Migration 009.');
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
@@ -175,7 +231,7 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       }
       await load();
     } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تحديث الطلب: $e');
+      if (mounted) setState(() => message = 'تعذر تحديث الطلب. تحقق من حالة الحساب والاتصال.');
     }
   }
 
@@ -200,14 +256,59 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                         color: LughzTheme.gold, fontSize: 12, height: 1.5))),
           if (user == null) ...[
             const SizedBox(height: 14),
-            const Card(
-                child: ListTile(
-                    leading: Icon(Icons.lock_outline),
-                    title: Text('المنافسات تحتاج حساباً'),
-                    subtitle: Text(
-                        'سجّل الدخول من صفحة الملف الشخصي بعد إعداد Supabase.'))),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(children: [
+                  const Icon(Icons.emoji_events_outlined, size: 58, color: LughzTheme.gold),
+                  const SizedBox(height: 10),
+                  const Text('المنافسة تبدأ بحساب مجاني', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 7),
+                  const Text('أنشئ حساباً لحفظ نتائجك، وظهور اسمك في الترتيب العالمي، وإرسال تحديات للأصدقاء. لا تحتاج إلى حساب للعب المراحل الفردية.', textAlign: TextAlign.center, style: TextStyle(color: LughzTheme.muted, height: 1.6)),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())), icon: const Icon(Icons.login), label: const Text('إنشاء حساب أو تسجيل الدخول')),
+                ]),
+              ),
+            ),
           ] else ...[
             const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: LughzTheme.mint.withOpacity(.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.badge_outlined, color: LughzTheme.mint),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('معرّف اللاعب', style: TextStyle(fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 3),
+                      Text(user.id, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: LughzTheme.muted, fontSize: 10)),
+                    ],
+                  )),
+                  IconButton(
+                    tooltip: 'نسخ معرّف اللاعب',
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: user.id));
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('تم نسخ معرّف اللاعب. شاركه مع أصدقائك لإضافتك.')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy_rounded, color: LughzTheme.gold),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 6),
             _sectionTitle('الترتيب العالمي', Icons.emoji_events),
             if (leaderboard.isEmpty)
               const Card(
@@ -234,7 +335,25 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                 ));
               }),
             const SizedBox(height: 12),
-            _sectionTitle('إضافة صديق أو إرسال تحدٍ', Icons.group_add),
+            _sectionTitle('ترتيب الأصدقاء', Icons.people_alt),
+            if (friendsLeaderboard.isEmpty)
+              const Card(
+                  child: ListTile(
+                      title: Text('لا يوجد ترتيب للأصدقاء بعد'),
+                      subtitle: Text('أرسل طلبات صداقة وانتظر قبولها لعرض ترتيبكم هنا.')))
+            else
+              ...friendsLeaderboard.asMap().entries.map((entry) {
+                final row = entry.value;
+                return Card(
+                    child: ListTile(
+                  leading: CircleAvatar(child: Text('${entry.key + 1}')),
+                  title: Text('${row['display_name'] ?? 'لاعب'}'),
+                  subtitle: Text('${row['completed_levels'] ?? 0} مرحلة • ${row['total_stars'] ?? 0} نجمة'),
+                  trailing: Text('${row['xp'] ?? 0} XP',
+                      style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900)),
+                ));
+              }),
+            _sectionTitle('الأصدقاء والتحديات 1 ضد 1', Icons.group_add),
             Card(
                 child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -242,8 +361,8 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                       TextField(
                         controller: _opponentId,
                         decoration: const InputDecoration(
-                            labelText: 'UUID اللاعب',
-                            hintText: 'أدخل معرف حساب اللاعب'),
+                            labelText: 'معرّف حساب الصديق (UUID)',
+                            hintText: 'الصق المعرّف الذي أرسله لك صديقك'),
                       ),
                       const SizedBox(height: 8),
                       Row(children: [
@@ -255,7 +374,7 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                         Expanded(
                             child: FilledButton(
                                 onPressed: sendChallenge,
-                                child: const Text('تحدّاه'))),
+                                child: const Text('إرسال تحدٍ'))),
                       ]),
                     ]))),
             _sectionTitle('طلبات الصداقة', Icons.people_alt_outlined),
@@ -312,7 +431,12 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                               icon: const Icon(Icons.close,
                                   color: LughzTheme.coral))
                         ])
-                      : null,
+                      : c['status'] == 'accepted'
+                          ? IconButton(
+                              tooltip: 'بدء مباراة مباشرة',
+                              onPressed: () => openLiveMatch(c['id'].toString()),
+                              icon: const Icon(Icons.bolt_rounded, color: LughzTheme.gold))
+                          : null,
                 ));
               }),
             _sectionTitle('المواسم والفعاليات', Icons.calendar_month),

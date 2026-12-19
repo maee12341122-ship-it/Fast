@@ -69,19 +69,24 @@ class LughzTheme {
           backgroundColor: violet,
           foregroundColor: Colors.white,
           disabledBackgroundColor: panel2,
+          shadowColor: violet.withOpacity(.24),
+          elevation: 2,
           minimumSize: const Size(0, 52),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: Colors.white.withOpacity(.08)),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: .1),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: mint,
-          side: const BorderSide(color: mint),
+          side: BorderSide(color: mint.withOpacity(.7), width: 1.2),
           minimumSize: const Size(0, 50),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -91,6 +96,24 @@ class LughzTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         labelStyle:
             const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: panel,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(17),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.10)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(17),
+          borderSide: BorderSide(color: Colors.white.withOpacity(.10)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(17),
+          borderSide: const BorderSide(color: mint, width: 1.5),
+        ),
+        hintStyle: const TextStyle(color: muted, fontSize: 12),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: mint,

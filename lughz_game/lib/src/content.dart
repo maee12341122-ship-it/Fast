@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'content_extra.dart';
 import 'content_v3.dart';
+import 'content_phase6.dart';
+import 'content_phase7.dart';
+import 'generated_catalogue_1000.dart';
 
 final _baseWorlds = <WorldInfo>[
   WorldInfo(
@@ -11,44 +14,45 @@ final _baseWorlds = <WorldInfo>[
       subtitle: 'اكتشف قوة ملاحظتك',
       emoji: '🌱',
       color: Color(0xFF5CC9A7),
-      levelCount: 4),
+      levelCount: 50),
   WorldInfo(
       id: 2,
       name: 'حديقة الأسرار',
       subtitle: 'كل تفصيلة تقود إلى حل',
       emoji: '🌿',
       color: Color(0xFF83B7A0),
-      levelCount: 4),
+      levelCount: 50),
   WorldInfo(
       id: 3,
       name: 'سوق الحكايات',
       subtitle: 'لغة وأمثال وأشياء',
       emoji: '🏺',
       color: Color(0xFFFFBE69),
-      levelCount: 4),
+      levelCount: 50),
   WorldInfo(
       id: 4,
       name: 'مرصد النجوم',
       subtitle: 'فكر خارج المألوف',
       emoji: '🌌',
       color: Color(0xFF9E9BEE),
-      levelCount: 4),
+      levelCount: 50),
   WorldInfo(
       id: 5,
       name: 'دهليز العباقرة',
       subtitle: 'تحديات مركبة',
       emoji: '🧠',
       color: Color(0xFFFF9186),
-      levelCount: 4),
+      levelCount: 50),
   WorldInfo(
       id: 6,
       name: 'خزنة النور',
       subtitle: 'الاختبار الكبير',
       emoji: '🏆',
       color: Color(0xFFFFD36B),
-      levelCount: 10),
+      levelCount: 50),
   ...extraWorlds,
   ...phase4Worlds,
+  ...catalogue1000Worlds,
 ];
 
 /// Order of the journey map. New worlds branch off earlier ones (see
@@ -69,7 +73,11 @@ const _worldDisplayOrder = <int>[
   14,
   9,
   10,
-  16
+  16,
+  17,
+  18,
+  19,
+  20
 ];
 
 final worlds = <WorldInfo>[
@@ -83,6 +91,44 @@ WorldInfo? worldById(int id) {
   }
   return null;
 }
+
+/// The map uses country destinations as its progression theme. The land
+/// artwork is illustrative rather than a geographically accurate border map.
+const _worldCountries = <int, ({String code, String name, String flag})>{
+  1: (code: 'SA', name: 'السعودية', flag: '🇸🇦'),
+  2: (code: 'EG', name: 'مصر', flag: '🇪🇬'),
+  3: (code: 'MA', name: 'المغرب', flag: '🇲🇦'),
+  4: (code: 'JP', name: 'اليابان', flag: '🇯🇵'),
+  5: (code: 'IT', name: 'إيطاليا', flag: '🇮🇹'),
+  6: (code: 'FR', name: 'فرنسا', flag: '🇫🇷'),
+  7: (code: 'DE', name: 'ألمانيا', flag: '🇩🇪'),
+  8: (code: 'TR', name: 'تركيا', flag: '🇹🇷'),
+  9: (code: 'AU', name: 'أستراليا', flag: '🇦🇺'),
+  10: (code: 'US', name: 'الولايات المتحدة', flag: '🇺🇸'),
+  11: (code: 'IN', name: 'الهند', flag: '🇮🇳'),
+  12: (code: 'BR', name: 'البرازيل', flag: '🇧🇷'),
+  13: (code: 'GR', name: 'اليونان', flag: '🇬🇷'),
+  14: (code: 'CA', name: 'كندا', flag: '🇨🇦'),
+  15: (code: 'GB', name: 'المملكة المتحدة', flag: '🇬🇧'),
+  16: (code: 'AE', name: 'الإمارات', flag: '🇦🇪'),
+  17: (code: 'ES', name: 'إسبانيا', flag: '🇪🇸'),
+  18: (code: 'MX', name: 'المكسيك', flag: '🇲🇽'),
+  19: (code: 'ZA', name: 'جنوب أفريقيا', flag: '🇿🇦'),
+  20: (code: 'ID', name: 'إندونيسيا', flag: '🇮🇩'),
+};
+
+String countryNameForWorld(WorldInfo world) =>
+    world.countryName?.trim().isNotEmpty == true
+        ? world.countryName!.trim()
+        : (_worldCountries[world.id]?.name ?? world.name);
+
+String countryCodeForWorld(WorldInfo world) =>
+    world.countryCode?.trim().isNotEmpty == true
+        ? world.countryCode!.trim().toUpperCase()
+        : (_worldCountries[world.id]?.code ?? '');
+
+String countryFlagForWorld(WorldInfo world) =>
+    _worldCountries[world.id]?.flag ?? '🌍';
 
 final levels = <PuzzleLevel>[
   const PuzzleLevel(
@@ -458,6 +504,8 @@ final levels = <PuzzleLevel>[
       correctChoice: 2),
   ...extraLevels,
   ...phase4Levels,
+  ...phase6Levels,
+  ...generatedCatalogueLevels,
 ];
 
 List<PuzzleLevel> levelsForWorld(int worldId) =>
@@ -497,10 +545,13 @@ bool isWorldUnlocked(int worldId, Set<String> completedIds) {
 /// Levels within an open world are unlocked in sequence.
 bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   if (!isWorldUnlocked(level.world, completedIds)) return false;
-  if (level.number <= 1) return true;
-  final previous = levels.where(
-      (item) => item.world == level.world && item.number == level.number - 1);
-  return previous.isNotEmpty && completedIds.contains(previous.first.id);
+  final previous = levels
+      .where((item) => item.world == level.world && item.number < level.number)
+      .toList()
+    ..sort((a, b) => b.number.compareTo(a.number));
+  // Use the nearest existing lower-numbered stage instead of requiring a
+  // perfectly gapless sequence. This lets admins insert stages at any index.
+  return previous.isEmpty || completedIds.contains(previous.first.id);
 }
 
 /// First level that is not completed yet and can be played right now.

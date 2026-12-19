@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
+
 import '../content.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/remote_content_service.dart';
 import '../theme.dart';
+import 'world_atlas_widget.dart';
 import 'world_detail_screen.dart';
 
+/// Full atlas view. The home screen uses the same interactive map in compact
+/// form so players can reach any unlocked destination without changing tabs.
 class JourneyScreen extends StatefulWidget {
   const JourneyScreen({super.key});
+
   @override
   State<JourneyScreen> createState() => _JourneyScreenState();
 }
 
 class _JourneyScreenState extends State<JourneyScreen> {
-  final service = ProgressService();
+  final ProgressService service = ProgressService();
   Set<String> completed = {};
+  bool loading = true;
 
   @override
   void initState() {
@@ -22,94 +29,136 @@ class _JourneyScreenState extends State<JourneyScreen> {
   }
 
   Future<void> load() async {
-    final v = await service.completed();
-    if (mounted) setState(() => completed = v);
+    setState(() => loading = true);
+    await RemoteContentService.refresh(force: true);
+    final value = await service.completed();
+    if (!mounted) return;
+    setState(() {
+      completed = value;
+      loading = false;
+    });
   }
 
-  String _lockedReason(WorldInfo world) {
-    final prerequisite = prerequisiteWorldId(world.id);
-    final name = prerequisite == null ? null : worldById(prerequisite)?.name;
-    return name == null ? 'عالم مقفل' : 'يُفتح بعد إكمال: $name';
+  Future<void> _openWorld(WorldInfo world) async {
+    if (!isWorldUnlocked(world.id, completed)) {
+      final prerequisite = prerequisiteWorldId(world.id);
+      final requiredWorld = prerequisite == null ? null : worldById(prerequisite);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(requiredWorld == null
+              ? 'هذه الوجهة لم تُفتح بعد.'
+              : 'أكمل ${countryNameForWorld(requiredWorld)} أولاً لفتح هذه الوجهة.'),
+        ),
+      );
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => WorldDetailScreen(world: world)),
+    );
+    await load();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text('خريطة الرحلة',
-            style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        const Text('كل عالم يكشف طريقة جديدة للتفكير.',
-            style: TextStyle(color: LughzTheme.muted)),
-        const SizedBox(height: 24),
-        ...worlds.map((w) {
-          final done = levelsForWorld(w.id)
-              .where((l) => completed.contains(l.id))
-              .length;
-          final locked = !isWorldUnlocked(w.id, completed);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: InkWell(
-              onTap: locked
-                  ? null
-                  : () async {
-                      await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => WorldDetailScreen(world: w)));
-                      load();
-                    },
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: LughzTheme.panel,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: w.color.withOpacity(.3)),
-                ),
-                child: Row(children: [
-                  Container(
-                      width: 66,
-                      height: 66,
-                      decoration: BoxDecoration(
-                          color: w.color.withOpacity(.15),
-                          shape: BoxShape.circle),
-                      child: Center(
-                          child: Text(w.emoji,
-                              style: const TextStyle(fontSize: 32)))),
-                  const SizedBox(width: 15),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(w.name,
-                            style: const TextStyle(
-                                fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text(locked ? _lockedReason(w) : w.subtitle,
-                            style: TextStyle(
-                                color:
-                                    locked ? LughzTheme.gold : LughzTheme.muted,
-                                fontSize: 12)),
-                        const SizedBox(height: 10),
-                        LinearProgressIndicator(
-                            value: done / w.levelCount,
-                            color: w.color,
-                            backgroundColor: Colors.white10),
-                      ])),
-                  const SizedBox(width: 12),
-                  Icon(
-                      locked
-                          ? Icons.lock_outline
-                          : Icons.arrow_forward_ios_rounded,
-                      size: 17,
-                      color: locked ? LughzTheme.muted : w.color),
-                ]),
-              ),
+    final doneWorlds = worlds.where((world) => levelsForWorld(world.id)
+        .any((level) => completed.contains(level.id))).length;
+    final openWorlds = worlds
+        .where((world) => isWorldUnlocked(world.id, completed))
+        .length;
+    final percent = levels.isEmpty ? 0.0 : completed.length / levels.length;
+
+    return RefreshIndicator(
+      onRefresh: load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(15, 16, 15, 28),
+        children: [
+          Row(children: [
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('أطلس لُغز', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
+              SizedBox(height: 4),
+              Text('افتح الوجهات واكتشف عوالم الألغاز', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
+            ])),
+            if (loading)
+              const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+            else
+              IconButton(onPressed: load, icon: const Icon(Icons.refresh_rounded, color: LughzTheme.mint), tooltip: 'تحديث التقدم'),
+          ]),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: LughzTheme.panel,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: Colors.white.withOpacity(.07)),
             ),
-          );
-        }),
-      ],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(child: Text('تقدم رحلتك', style: TextStyle(fontWeight: FontWeight.w900))),
+                Text('${(percent * 100).round()}%', style: const TextStyle(color: LughzTheme.mint, fontWeight: FontWeight.w900)),
+              ]),
+              const SizedBox(height: 9),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(value: percent.clamp(0.0, 1.0), minHeight: 8, backgroundColor: Colors.white10, color: LughzTheme.mint),
+              ),
+              const SizedBox(height: 10),
+              Row(children: [
+                _summary('${completed.length}/${levels.length}', 'مراحل'),
+                const SizedBox(width: 14),
+                _summary('$doneWorlds/20', 'دول زرتها'),
+                const SizedBox(width: 14),
+                _summary('$openWorlds/20', 'وجهات مفتوحة'),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          WorldAtlasWidget(
+            completedIds: completed,
+            onWorldTap: _openWorld,
+            height: 620,
+          ),
+          const SizedBox(height: 14),
+          const Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 14,
+            runSpacing: 8,
+            children: [
+              _LegendDot(color: LughzTheme.mint, label: 'متاح'),
+              _LegendDot(color: LughzTheme.violet, label: 'بدأتها'),
+              _LegendDot(color: LughzTheme.gold, label: 'مكتمل'),
+              _LegendDot(color: Colors.white54, label: 'مقفل'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'ملاحظة: العلامات موضوعة وفق مواقع تقريبية للدول، بينما أشكال القارات فنية توضيحية وليست حدوداً سياسية دقيقة.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: LughzTheme.muted, fontSize: 11, height: 1.5),
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _summary(String value, String label) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900, fontSize: 14)),
+          Text(label, style: const TextStyle(color: LughzTheme.muted, fontSize: 10)),
+        ]),
+      );
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: LughzTheme.muted, fontSize: 11)),
+      ]);
 }

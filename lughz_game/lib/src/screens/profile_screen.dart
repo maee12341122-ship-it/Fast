@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
 import '../services/sync_service.dart';
+import '../services/rewarded_hint_ads.dart';
 import '../theme.dart';
-import 'admin_login_screen.dart';
+import 'admin_screen.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -27,15 +31,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool awaitingCode = false;
   bool busy = false;
   String status = '';
+  StreamSubscription<dynamic>? _authSubscription;
+  bool _verifyingEmailCode = false;
+  bool _syncInFlight = false;
 
   @override
   void initState() {
     super.initState();
     load();
+    final client = CloudService.client;
+    if (client != null) {
+      _authSubscription = client.auth.onAuthStateChange.listen((state) async {
+        if (state.session == null) return;
+        await CloudService.refreshAdminStatus();
+        final shouldSync = state.event == AuthChangeEvent.signedIn ||
+            state.event == AuthChangeEvent.initialSession ||
+            state.event == AuthChangeEvent.userUpdated;
+        if (!_verifyingEmailCode && shouldSync) {
+          await _syncPendingSafely();
+        }
+        await load();
+      });
+    }
+    if (CloudService.currentUser != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await _syncPendingSafely();
+        await load();
+      });
+    }
+  }
+
+  Future<int> _syncPendingSafely() async {
+    if (_syncInFlight || CloudService.currentUser == null) return 0;
+    _syncInFlight = true;
+    try {
+      return await SyncService().syncPending();
+    } catch (_) {
+      // Login remains valid when cloud progress sync is temporarily unavailable.
+      return 0;
+    } finally {
+      _syncInFlight = false;
+    }
   }
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     _email.dispose();
     _otp.dispose();
     _displayName.dispose();
@@ -87,7 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _sendCode() async {
     if (!CloudService.configured) {
       setState(() => status =
-          'الاتصال السحابي غير مهيأ. اللعب الأوفلاين متاح بالكامل للمراحل الموجودة.');
+          'تسجيل الحساب غير متاح حالياً. يمكنك مواصلة اللعب وحفظ تقدمك على هذا الجهاز.');
       return;
     }
     if (!_email.text.contains('@')) {
@@ -104,10 +146,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         awaitingCode = true;
         status =
-            'أرسلنا رمز تحقق إلى بريدك. افحص صندوق الوارد والرسائل غير المرغوبة.';
+            'أرسلنا رمز تحقق إلى بريدك. استخدم البريد المرتبط بحسابك السابق لاستعادة تقدمك، أو أكمل إنشاء حساب جديد.';
       });
     } catch (e) {
-      if (mounted) setState(() => status = 'تعذر إرسال الرمز: $e');
+      if (mounted) setState(() => status = 'تعذر إرسال رمز التحقق. راجع البريد الإلكتروني والاتصال وحاول مجدداً.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -122,18 +164,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       busy = true;
       status = '';
     });
+    _verifyingEmailCode = true;
     try {
       await CloudService.verifyEmailCode(_email.text, _otp.text);
-      final sent = await SyncService().syncPending();
+      final admin = await CloudService.refreshAdminStatus();
+      final sent = await _syncPendingSafely();
       if (!mounted) return;
       setState(() {
-        status = 'تم تسجيل الدخول. تمت مزامنة $sent مرحلة معلقة.';
+        status = admin
+            ? 'أهلاً بك. تم التعرّف على صلاحية المشرف. تمت مزامنة $sent مرحلة.'
+            : 'تم تسجيل الدخول. تمت مزامنة $sent مرحلة معلقة.';
         awaitingCode = false;
       });
       await load();
     } catch (e) {
-      if (mounted) setState(() => status = 'تعذر التحقق من الرمز: $e');
+      if (mounted) setState(() => status = 'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.');
     } finally {
+      _verifyingEmailCode = false;
       if (mounted) setState(() => busy = false);
     }
   }
@@ -153,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => status =
             'اكتملت محاولة المزامنة. تم إرسال $count عملية جديدة ومعالجة العمليات المقبولة.');
     } catch (e) {
-      if (mounted) setState(() => status = 'تعذرت المزامنة: $e');
+      if (mounted) setState(() => status = 'تعذرت مزامنة التقدم حالياً. احتفظ باللعب على هذا الجهاز وحاول لاحقاً.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -175,7 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 360,
                     child: rows.isEmpty
                         ? const Text(
-                            'لا توجد بيانات ترتيب حالياً. تأكد من تنفيذ ترحيل Supabase وتسجيل الدخول.')
+                            'لا توجد نتائج منشورة حالياً. جرّب مجدداً بعد إكمال بعض المراحل.')
                         : ListView.separated(
                             shrinkWrap: true,
                             itemCount: rows.length,
@@ -197,7 +244,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ));
     } catch (e) {
-      if (mounted) setState(() => status = 'الترتيب غير متاح حالياً: $e');
+      if (mounted) setState(() => status = 'الترتيب العالمي غير متاح حالياً. حاول مجدداً بعد قليل.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -222,7 +269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .update({'display_name': value}).eq('id', user.id);
       if (mounted) setState(() => status = 'تم تحديث اسم اللاعب.');
     } catch (e) {
-      if (mounted) setState(() => status = 'تعذر تحديث الاسم: $e');
+      if (mounted) setState(() => status = 'تعذر حفظ الاسم حالياً. حاول مجدداً.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -304,8 +351,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Expanded(
                         child: Text(
                             CloudService.configured
-                                ? 'Supabase مهيأ'
-                                : 'وضع أوفلاين - لم يتم تمرير مفاتيح Supabase',
+                                ? (user == null ? 'اللعب متاح — سجّل للمزامنة' : 'حسابك متصل')
+                                : 'اللعب على هذا الجهاز',
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold))),
                   ]),
@@ -369,17 +416,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               prefixIcon: Icon(Icons.verified_user_outlined))),
                     ],
                     const SizedBox(height: 10),
-                    FilledButton(
+                    FilledButton.icon(
                         onPressed: busy || !CloudService.configured
                             ? null
                             : awaitingCode
                                 ? _verifyCode
                                 : _sendCode,
-                        child: Text(busy
+                        icon: Icon(awaitingCode ? Icons.verified_user_outlined : Icons.email_outlined),
+                        label: Text(busy
                             ? 'جارٍ التنفيذ...'
                             : awaitingCode
-                                ? 'تأكيد الرمز ومزامنة التقدم'
-                                : 'إرسال رمز الدخول')),
+                                ? 'تأكيد الرمز واستعادة التقدم'
+                                : 'استعادة حسابي / إنشاء حساب')),
+                    const SizedBox(height: 8),
+                    if (awaitingCode)
+                      TextButton(
+                        onPressed: busy ? null : _sendCode,
+                        child: const Text('إعادة إرسال رمز التحقق'),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'استعادة التقدم: سجّل بالبريد نفسه الذي استخدمته سابقاً. بعد التحقق نحاول مزامنة تقدم هذا الجهاز ودمجه مع تقدم حسابك.',
+                        style: TextStyle(color: LughzTheme.muted, fontSize: 11, height: 1.5),
+                      ),
+                    ),
                   ],
                   if (status.isNotEmpty) ...[
                     const SizedBox(height: 10),
@@ -415,16 +476,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const Text('إعدادات ومعلومات',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           Card(
-              child: ListTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined,
-                color: LughzTheme.gold),
-            title: const Text('دخول المشرف'),
-            subtitle:
-                const Text('لإدارة المواسم والفعاليات. للحسابات المخولة فقط.'),
-            trailing: const Icon(Icons.chevron_left),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const AdminLoginScreen())),
-          )),
+            child: ListTile(
+              leading: const Icon(Icons.settings_rounded, color: LughzTheme.gold),
+              title: const Text('إعدادات اللعبة'),
+              subtitle: const Text('الصوت والاهتزاز وشرح المراحل والخصوصية.'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ),
+            ),
+          ),
+          Card(
+            child: FutureBuilder<bool>(
+              future: RewardedHintAds.privacyOptionsRequired,
+              builder: (context, snapshot) {
+                if (snapshot.data != true) return const SizedBox.shrink();
+                return ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined,
+                      color: LughzTheme.mint),
+                  title: const Text('خيارات خصوصية الإعلانات'),
+                  subtitle: const Text(
+                      'راجع أو غيّر اختيارات الموافقة على الإعلانات.'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: RewardedHintAds.showPrivacyOptions,
+                );
+              },
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: CloudService.adminNotifier,
+            builder: (context, isAdmin, _) => isAdmin
+                ? Card(
+                    color: LughzTheme.gold.withValues(alpha: .10),
+                    child: ListTile(
+                      leading: const Icon(Icons.verified_user, color: LughzTheme.gold),
+                      title: const Text('حساب مشرف معتمد', style: TextStyle(fontWeight: FontWeight.w900)),
+                      subtitle: const Text('تم التحقق من بريدك وصلاحية الإدارة.'),
+                      trailing: const Icon(Icons.admin_panel_settings, color: LughzTheme.gold),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           const Card(
               child: ListTile(
                   leading: Icon(Icons.wifi_off),
@@ -436,13 +530,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   leading: Icon(Icons.shield_outlined),
                   title: Text('حماية النتائج'),
                   subtitle: Text(
-                      'الخادم يتحقق من الإجابات والمكافآت عند تنفيذ ترحيلات الأمان في Supabase.'))),
+                      'تُراجع الإجابات والمكافآت عبر خدمة آمنة لحماية تقدم اللاعبين.'))),
           const Card(
               child: ListTile(
                   leading: Icon(Icons.info_outline),
                   title: Text('عن لُغز'),
                   subtitle:
-                      Text('لعبة ألغاز وذكاء عربية - الإصدار التطويري 2.0'))),
+                      Text('لعبة ألغاز وذكاء تجمع المعرفة والمنطق والملاحظة.'))),
         ],
       ),
     );

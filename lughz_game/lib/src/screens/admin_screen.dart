@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
+import 'admin_content_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -45,7 +46,7 @@ class _AdminScreenState extends State<AdminScreen> {
         setState(() {
           loading = false;
           message =
-              'سجّل الدخول أولاً. صلاحية الإدارة تُمنح من لوحة Supabase فقط.';
+              'سجّل الدخول أولاً باستخدام البريد المعتمد لدى إدارة اللعبة.';
         });
       return;
     }
@@ -166,7 +167,7 @@ class _AdminScreenState extends State<AdminScreen> {
         await load();
       }
     } catch (e) {
-      if (mounted) setState(() => message = 'تعذر النشر: $e');
+      if (mounted) setState(() => message = 'تعذر نشر المحتوى. راجع البيانات والاتصال وحاول مجدداً.');
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -192,7 +193,7 @@ class _AdminScreenState extends State<AdminScreen> {
         await load();
       }
     } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تغيير حالة النشر: $e');
+      if (mounted) setState(() => message = 'تعذر تحديث حالة النشر. حاول مجدداً.');
     }
   }
 
@@ -263,6 +264,18 @@ class _AdminScreenState extends State<AdminScreen> {
                 statTile('مراحل مكتملة', 'completions', Icons.flag),
               ]),
           const SizedBox(height: 16),
+          Card(
+            child: Column(children: [
+              ListTile(
+                leading: const CircleAvatar(backgroundColor: Color(0x223DD9C5), child: Icon(Icons.public, color: LughzTheme.mint)),
+                title: const Text('إدارة العوالم والمراحل', style: TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: const Text('إضافة وتعديل ونشر المحتوى مباشرة دون تحديث التطبيق.'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminContentScreen())),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 10),
           Card(
               child: Padding(
                   padding: const EdgeInsets.all(16),

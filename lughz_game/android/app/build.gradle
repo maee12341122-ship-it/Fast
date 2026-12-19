@@ -13,7 +13,8 @@ def releaseSigningConfigured = [
 
 android {
     namespace "com.lughz.game"
-    compileSdk flutter.compileSdkVersion
+    // Google Mobile Ads Flutter 9.x uses the current GMA Android SDK.
+    compileSdk 36
     ndkVersion flutter.ndkVersion
 
     compileOptions {
@@ -26,9 +27,14 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders = [
+            ADMOB_APP_ID: (System.getenv("ADMOB_APP_ID") ?: "")
+        ]
         applicationId "com.lughz.game"
-        minSdk flutter.minSdkVersion
-        targetSdk flutter.targetSdkVersion
+        // GMA SDK 25.x requires Android API 24 or newer.
+        minSdk 24
+        // New Play submissions/updates require Android 16 (API 36) as of 31 Aug 2026.
+        targetSdk 36
         versionCode flutter.versionCode
         versionName flutter.versionName
     }

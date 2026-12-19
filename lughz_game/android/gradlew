@@ -1,9 +1,9 @@
-
 #!/usr/bin/env sh
 
 set -eu
 
 GRADLE_VERSION="9.3.1"
+EXPECTED_GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
 GRADLE_USER_HOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
 
 INSTALL_DIR="$GRADLE_USER_HOME/manual/gradle-$GRADLE_VERSION"
@@ -11,22 +11,32 @@ GRADLE_BIN="$INSTALL_DIR/bin/gradle"
 
 if [ ! -x "$GRADLE_BIN" ]; then
     echo "Downloading Gradle $GRADLE_VERSION..."
-
     mkdir -p "$GRADLE_USER_HOME/manual"
-
     TEMP_DIR="$(mktemp -d)"
-    trap 'rm -rf "$TEMP_DIR"' EXIT
+    trap 'rm -rf "$TEMP_DIR"' EXIT HUP INT TERM
 
-    curl -fL \
+    curl -fL --retry 3 \
       "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
       -o "$TEMP_DIR/gradle.zip"
 
-    unzip -q "$TEMP_DIR/gradle.zip" -d "$TEMP_DIR"
+    if command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL_SHA256="$(sha256sum "$TEMP_DIR/gradle.zip" | awk '{print $1}')"
+    elif command -v shasum >/dev/null 2>&1; then
+        ACTUAL_SHA256="$(shasum -a 256 "$TEMP_DIR/gradle.zip" | awk '{print $1}')"
+    else
+        echo "A SHA-256 utility (sha256sum or shasum) is required to verify Gradle." >&2
+        exit 1
+    fi
 
+    if [ "$ACTUAL_SHA256" != "$EXPECTED_GRADLE_SHA256" ]; then
+        echo "Gradle archive checksum mismatch; refusing to run it." >&2
+        exit 1
+    fi
+
+    unzip -q "$TEMP_DIR/gradle.zip" -d "$TEMP_DIR"
+    rm -rf "$INSTALL_DIR"
     mv "$TEMP_DIR/gradle-$GRADLE_VERSION" "$INSTALL_DIR"
 fi
 
-echo "Using Gradle version:"
 "$GRADLE_BIN" --version
-
 exec "$GRADLE_BIN" "$@"
