@@ -132,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'تسجيل الحساب غير متاح حالياً. يمكنك مواصلة اللعب وحفظ تقدمك على هذا الجهاز.');
       return;
     }
-    if (!_email.text.contains('@')) {
+    if (!CloudService.isValidEmail(_email.text)) {
       setState(() => status = 'أدخل بريداً إلكترونياً صحيحاً.');
       return;
     }
@@ -149,15 +149,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'أرسلنا رمز تحقق إلى بريدك. استخدم البريد المرتبط بحسابك السابق لاستعادة تقدمك، أو أكمل إنشاء حساب جديد.';
       });
     } catch (e) {
-      if (mounted) setState(() => status = 'تعذر إرسال رمز التحقق. راجع البريد الإلكتروني والاتصال وحاول مجدداً.');
+      if (mounted) {
+        setState(() => status =
+            'تعذر إرسال رمز التحقق: ${CloudService.authErrorForUi(e)}');
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   Future<void> _verifyCode() async {
-    if (_otp.text.trim().length < 6) {
-      setState(() => status = 'أدخل رمز التحقق المكوّن من 6 أرقام.');
+    if (!RegExp(r'^\d{6,8}$').hasMatch(_otp.text.trim())) {
+      setState(() => status = 'أدخل رمز التحقق المكوّن من 6 إلى 8 أرقام.');
       return;
     }
     setState(() {
@@ -178,7 +181,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       await load();
     } catch (e) {
-      if (mounted) setState(() => status = 'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.');
+      if (mounted) {
+        setState(() => status =
+            'تعذر التحقق من الرمز: ${CloudService.authErrorForUi(e)}');
+      }
     } finally {
       _verifyingEmailCode = false;
       if (mounted) setState(() => busy = false);
@@ -402,6 +408,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     TextField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
                         decoration: const InputDecoration(
                             labelText: 'البريد الإلكتروني',
                             prefixIcon: Icon(Icons.email_outlined))),
@@ -410,6 +418,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       TextField(
                           controller: _otp,
                           keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           maxLength: 8,
                           decoration: const InputDecoration(
                               labelText: 'رمز التحقق',
@@ -458,20 +468,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const Text('إنجازاتك',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 9),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _achievement('أول خطوة', 'حل أول مرحلة', '🚀',
-                achievementIds.contains('first_step')),
-            _achievement('مستكشف', 'أكمل 10 مراحل', '🧭',
-                achievementIds.contains('explorer_10')),
-            _achievement('جامع النجوم', 'اجمع 15 نجمة', '⭐',
-                achievementIds.contains('star_collector')),
-            _achievement('تركيز', 'حل مرحلة دون تلميح', '🎯',
-                achievementIds.contains('no_hint')),
-            _achievement('مواظب', 'حافظ على سلسلة 3 أيام', '🔥',
-                achievementIds.contains('streak_3')),
-            _achievement('عبقري', 'أكمل 50 مرحلة', '🧠',
-                achievementIds.contains('master_50')),
-          ]),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 330 ? 2 : 1;
+              final gap = 10.0;
+              final itemWidth = columns == 2
+                  ? (constraints.maxWidth - gap) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  _achievement('أول خطوة', 'حل أول مرحلة', '🚀',
+                      achievementIds.contains('first_step'), itemWidth),
+                  _achievement('مستكشف', 'أكمل 10 مراحل', '🧭',
+                      achievementIds.contains('explorer_10'), itemWidth),
+                  _achievement('جامع النجوم', 'اجمع 15 نجمة', '⭐',
+                      achievementIds.contains('star_collector'), itemWidth),
+                  _achievement('تركيز', 'حل مرحلة دون تلميح', '🎯',
+                      achievementIds.contains('no_hint'), itemWidth),
+                  _achievement('مواظب', 'حافظ على سلسلة 3 أيام', '🔥',
+                      achievementIds.contains('streak_3'), itemWidth),
+                  _achievement('عبقري', 'أكمل 50 مرحلة', '🧠',
+                      achievementIds.contains('master_50'), itemWidth),
+                ],
+              );
+            },
+          ),
           const SizedBox(height: 18),
           const Text('إعدادات ومعلومات',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -556,33 +579,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ]));
 
   Widget _achievement(
-          String title, String description, String emoji, bool unlocked) =>
-      Container(
-        width: 150,
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color:
-              unlocked ? LughzTheme.violet.withOpacity(.16) : LughzTheme.panel,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color:
-                  unlocked ? LughzTheme.gold.withOpacity(.5) : Colors.white10),
-        ),
-        child: Row(children: [
-          Text(unlocked ? emoji : '🔒', style: const TextStyle(fontSize: 24)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Column(
+    String title,
+    String description,
+    String emoji,
+    bool unlocked,
+    double width,
+  ) =>
+      SizedBox(
+        width: width,
+        height: 94,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          decoration: BoxDecoration(
+            color: unlocked
+                ? LughzTheme.violet.withValues(alpha: .16)
+                : LughzTheme.panel,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: unlocked
+                  ? LughzTheme.gold.withValues(alpha: .5)
+                  : Colors.white10,
+            ),
+          ),
+          child: Row(
+            children: [
+              Text(unlocked ? emoji : '🔒',
+                  textScaler: const TextScaler.linear(1),
+                  style: const TextStyle(fontSize: 23)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                Text(title,
-                    style: TextStyle(
+                    Text(
+                      title,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: const TextScaler.linear(1),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
                         fontWeight: FontWeight.w900,
-                        color: unlocked ? Colors.white : LughzTheme.muted)),
-                Text(description,
-                    style:
-                        const TextStyle(fontSize: 10, color: LughzTheme.muted)),
-              ])),
-        ]),
+                        color: unlocked ? Colors.white : LughzTheme.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: const TextScaler.linear(1),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        height: 1.25,
+                        color: LughzTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       );
 }
