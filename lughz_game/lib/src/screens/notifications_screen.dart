@@ -40,6 +40,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     final local = await InAppNotificationService.all();
+    await InAppNotificationService.unreadCount();
     if (!mounted) return;
     setState(() => localNotifications = local);
 
