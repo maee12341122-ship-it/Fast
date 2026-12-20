@@ -30,11 +30,11 @@ void main() {
   });
 
   test('Hard time budget tightens with authored stage difficulty', () {
-    expect(HardModeClock.secondsForDifficulty(1), 180);
-    expect(HardModeClock.secondsForDifficulty(2), 165);
-    expect(HardModeClock.secondsForDifficulty(3), 150);
-    expect(HardModeClock.secondsForDifficulty(4), 135);
-    expect(HardModeClock.secondsForDifficulty(5), 120);
+    expect(HardModeClock.secondsForDifficulty(1), 150);
+    expect(HardModeClock.secondsForDifficulty(2), 130);
+    expect(HardModeClock.secondsForDifficulty(3), 110);
+    expect(HardModeClock.secondsForDifficulty(4), 90);
+    expect(HardModeClock.secondsForDifficulty(5), 75);
   });
 
   test('changing Hard preference does not alter saved stage progress', () async {

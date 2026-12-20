@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
+import 'package:lughz/src/generated_catalogue_1000.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/relation_logic.dart';
 
@@ -73,6 +74,15 @@ void main() {
         expect(level.secondHint, isNot(level.hint), reason: level.id);
         expect(levelsForWorld(level.world).contains(level), isTrue,
             reason: level.id);
+      }
+    });
+
+    test('generated questions are direct and do not repeat country branding', () {
+      final generated = generatedCatalogueLevels;
+      for (final level in generated) {
+        expect(level.clue.length, lessThanOrEqualTo(120), reason: level.id);
+        expect(level.clue, isNot(contains('رحلة السعودية')), reason: level.id);
+        expect(level.title, isNot(contains('السعودية')), reason: level.id);
       }
     });
 
