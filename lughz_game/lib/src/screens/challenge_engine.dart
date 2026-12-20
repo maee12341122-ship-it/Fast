@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/level_rules.dart';
 import '../services/sync_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/game_settings_service.dart';
@@ -28,8 +29,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   bool _hintShown = false;
   bool _hintBusy = false;
   int _mistakes = 0;
+  bool get _attemptsExhausted => _mistakes >= LevelRules.maxMistakes;
 
-  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 3
+  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= LevelRules.maxMistakes
       ? 1
       : _mistakes > 0
           ? 2
@@ -52,6 +54,28 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     setState(() {
       _hintShown = first || second;
     });
+  }
+
+  Future<void> _registerMistake(String message) async {
+    if (_attemptsExhausted || _won || _busy) return;
+    setState(() {
+      _mistakes++;
+      _message = _mistakes >= LevelRules.maxMistakes
+          ? 'انتهت المحاولات.'
+          : '$message تبقّى ${LevelRules.remainingAttempts(_mistakes)} من ${LevelRules.maxMistakes} محاولات.';
+    });
+    if (_attemptsExhausted && mounted) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('انتهت المحاولات'),
+          content: const Text('استخدمت 3 محاولات. أعد المرحلة وحاول من جديد.'),
+          actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('العودة للمراحل'))],
+        ),
+      );
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   Future<void> _finish() async {
@@ -83,15 +107,12 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   Future<void> _choose(int index) async {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptsExhausted) return;
     unawaited(GameSettingsService.feedback());
     if (index == widget.level.correctChoice) {
       await _finish();
     } else {
-      setState(() {
-        _mistakes++;
-        _message = 'ليست هذه الإجابة. حلّل اللغز وحاول مجدداً.';
-      });
+      await _registerMistake('إجابة غير صحيحة.');
     }
   }
 
@@ -144,7 +165,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   void _flip(int index) {
-    if (_won ||
+    if (_won || _attemptsExhausted ||
         _matched.contains(index) ||
         _flipped.contains(index) ||
         _flipped.length == 2) return;
@@ -157,11 +178,11 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _matched.addAll(_flipped);
         _flipped.clear();
         completed = _matched.length == _deck.length;
-      } else if (_flipped.length == 2) {
-        _mistakes++;
-        _message = 'تذكر موضعي البطاقتين ثم أخفهما.';
       }
     });
+    if (_flipped.length == 2 && !completed && !_matched.contains(_flipped.first)) {
+      unawaited(_registerMistake('حاول تذكّر موضعي البطاقتين.'));
+    }
     if (completed) unawaited(_finish());
   }
 
@@ -172,14 +193,11 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   void _tapMazeCell(int index) {
-    if (_won || _busy) return;
+    if (_won || _busy || _attemptsExhausted) return;
     unawaited(GameSettingsService.feedback());
     final level = widget.level;
     if (level.mazeBlocked.contains(index)) {
-      setState(() {
-        _mistakes++;
-        _message = 'هذا الطريق مغلق. ارجع خطوة أو أعد المحاولة.';
-      });
+      unawaited(_registerMistake('هذا الطريق مغلق.'));
       return;
     }
     if (_mazePath.length > 1 && index == _mazePath[_mazePath.length - 2]) {
@@ -198,10 +216,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     final adjacent =
         (currentRow - nextRow).abs() + (currentCol - nextCol).abs() == 1;
     if (!adjacent) {
-      setState(() {
-        _mistakes++;
-        _message = 'تحرك إلى خانة مجاورة فقط.';
-      });
+      unawaited(_registerMistake('تحرك إلى خانة مجاورة فقط.'));
       return;
     }
     setState(() {
@@ -241,7 +256,10 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
             textAlign: TextAlign.center,
             style: const TextStyle(
                 color: Colors.white70, fontSize: 16, height: 1.6)),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        Text('المحاولات المتبقية: ${LevelRules.remainingAttempts(_mistakes)}',
+            style: const TextStyle(color: LughzTheme.gold, fontSize: 12, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 20),
         if (memory)
           _memoryBoard()
         else if (maze)

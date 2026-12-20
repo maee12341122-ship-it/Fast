@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/level_rules.dart';
 import '../services/relation_logic.dart';
 import '../services/sync_service.dart';
 import '../services/rewarded_hint_ads.dart';
@@ -46,6 +47,7 @@ class _RelationEngineState extends State<RelationEngine> {
   bool _hintShown = false;
   bool _hintBusy = false;
   int _mistakes = 0;
+  bool get _attemptsExhausted => _mistakes >= LevelRules.maxMistakes;
 
   // connectPairs.
   late final List<int> _rightOrder;
@@ -59,7 +61,7 @@ class _RelationEngineState extends State<RelationEngine> {
   final List<int> _placed = [];
 
   PuzzleLevel get _level => widget.level;
-  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 3
+  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= LevelRules.maxMistakes
       ? 1
       : _mistakes > 0
           ? 2
@@ -112,11 +114,29 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   void _mistake(String message) {
+    if (_attemptsExhausted || _won || _busy) return;
     setState(() {
       _mistakes++;
-      _message = message;
+      _message = _attemptsExhausted
+          ? 'انتهت المحاولات.'
+          : '$message تبقّى ${LevelRules.remainingAttempts(_mistakes)} من ${LevelRules.maxMistakes} محاولات.';
     });
     unawaited(GameSettingsService.feedback());
+    if (_attemptsExhausted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('انتهت المحاولات'),
+            content: const Text('استخدمت 3 محاولات. أعد المرحلة وحاول من جديد.'),
+            actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('العودة للمراحل'))],
+          ),
+        );
+        if (mounted) Navigator.pop(context);
+      });
+    }
   }
 
   Future<void> _showHint() async {
@@ -170,7 +190,7 @@ class _RelationEngineState extends State<RelationEngine> {
   // ---------------------------------------------------------------- pairs
 
   void _tapPair(int pairIndex, bool isLeft) {
-    if (_busy || _won || _matched.contains(pairIndex)) return;
+    if (_busy || _won || _attemptsExhausted || _matched.contains(pairIndex)) return;
     setState(() {
       _message = '';
       if (isLeft) {
@@ -269,7 +289,7 @@ class _RelationEngineState extends State<RelationEngine> {
   // --------------------------------------------------------- common link
 
   Future<void> _chooseOption(int index) async {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptsExhausted) return;
     if (index == _level.correctChoice) {
       await _finish();
     } else {
@@ -338,7 +358,7 @@ class _RelationEngineState extends State<RelationEngine> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.tonal(
-              onPressed: _busy || _won ? null : () => _chooseOption(i),
+              onPressed: _busy || _won || _attemptsExhausted ? null : () => _chooseOption(i),
               style: FilledButton.styleFrom(
                 padding:
                     const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
@@ -358,7 +378,7 @@ class _RelationEngineState extends State<RelationEngine> {
   // ---------------------------------------------------------- multi select
 
   void _toggleItem(int index) {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptsExhausted) return;
     setState(() {
       _message = '';
       if (!_selected.remove(index)) _selected.add(index);
@@ -403,7 +423,7 @@ class _RelationEngineState extends State<RelationEngine> {
   // -------------------------------------------------------- sequence order
 
   void _placeItem(int index) {
-    if (_busy || _won || _placed.contains(index)) return;
+    if (_busy || _won || _attemptsExhausted || _placed.contains(index)) return;
     setState(() {
       _message = '';
       _placed.add(index);
@@ -417,7 +437,7 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   void _removePlaced(int position) {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptsExhausted) return;
     setState(() {
       _message = '';
       _placed.removeAt(position);
@@ -594,6 +614,9 @@ class _RelationEngineState extends State<RelationEngine> {
                   const SizedBox(height: 8),
                   Text(_level.clue, textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.6)),
+                  const SizedBox(height: 8),
+                  Text('المحاولات المتبقية: ${LevelRules.remainingAttempts(_mistakes)}',
+                      style: const TextStyle(color: LughzTheme.gold, fontSize: 12, fontWeight: FontWeight.w800)),
                 ]),
               ),
               const SizedBox(height: 20),

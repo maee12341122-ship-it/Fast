@@ -413,6 +413,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         decoration: const InputDecoration(
                             labelText: 'البريد الإلكتروني',
                             prefixIcon: Icon(Icons.email_outlined))),
+                    if (!CloudService.configured) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        CloudService.configurationError,
+                        style: const TextStyle(
+                          color: LughzTheme.gold,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
                     if (awaitingCode) ...[
                       const SizedBox(height: 10),
                       TextField(

@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showAboutDialog(
       context: context,
       applicationName: 'لُغز',
-      applicationVersion: '2.7.0',
+      applicationVersion: '2.8.1',
       applicationLegalese: 'لعبة ألغاز عربية للتفكير والملاحظة والمنطق.',
       children: const [
         SizedBox(height: 8),
@@ -102,8 +102,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   valueListenable: GameSettingsService.hardModeEnabled,
                   builder: (context, value, _) => SwitchListTile.adaptive(
                     secondary: const Icon(Icons.timer_outlined, color: LughzTheme.coral),
-                    title: const Text('مستوى التحدي الصعب'),
-                    subtitle: const Text('مؤقت من دقيقتين إلى ثلاث دقائق حسب صعوبة المرحلة. انتهاء الوقت لا يمنعك من الحل، لكنه يلغي نجمة السرعة.'),
+                    title: const Text('مؤقت المراحل'),
+                    subtitle: const Text('من 75 إلى 150 ثانية حسب الصعوبة. عند انتهاء الوقت تنتهي المحاولة وتعود إلى المراحل.'),
                     value: value,
                     onChanged: GameSettingsService.setHardMode,
                   ),

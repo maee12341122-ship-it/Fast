@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/game_settings_service.dart';
+import '../services/level_rules.dart';
 import '../theme.dart';
 
-/// A fair optional pressure clock for the selected Hard difficulty profile.
-/// Expiry does not discard progress or block a player from solving the stage;
-/// it only removes the perfect-speed star bonus.
+/// Optional stage timer. Expiry is handled by PuzzleScreen as a failed run.
 class HardModeClock extends StatefulWidget {
   const HardModeClock({
     super.key,
@@ -21,13 +20,8 @@ class HardModeClock extends StatefulWidget {
   final VoidCallback onExpired;
   final bool running;
 
-  static int secondsForDifficulty(int difficulty) => switch (difficulty) {
-        1 => 180,
-        2 => 165,
-        3 => 150,
-        4 => 135,
-        _ => 120,
-      };
+  static int secondsForDifficulty(int difficulty) =>
+      LevelRules.secondsForDifficulty(difficulty);
 
   @override
   State<HardModeClock> createState() => _HardModeClockState();
@@ -145,7 +139,7 @@ class _HardModeClockState extends State<HardModeClock>
             Icon(Icons.timer_outlined, size: 18, color: color),
             const SizedBox(width: 7),
             const Expanded(
-              child: Text('تحدي صعب',
+              child: Text('الوقت المتبقي',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
             ),
             Text('$minutes:$seconds',
@@ -168,7 +162,7 @@ class _HardModeClockState extends State<HardModeClock>
             const Padding(
               padding: EdgeInsets.only(top: 7),
               child: Text(
-                'انتهى وقت التحدي. أكمل الحل، لكن لن تحصل على نجمة السرعة.',
+                'انتهى الوقت. أعد المرحلة وحاول مجدداً.',
                 style: TextStyle(color: LughzTheme.coral, fontSize: 11),
               ),
             ),

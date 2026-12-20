@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/level_rules.dart';
 import '../services/answer_normalizer.dart';
 import '../services/sync_service.dart';
 import '../services/rewarded_hint_ads.dart';
@@ -11,7 +12,6 @@ import '../theme.dart';
 import 'challenge_engine.dart';
 import 'relation_engine.dart';
 import 'hard_mode_clock.dart';
-import 'puzzle_guide.dart';
 
 class PuzzleScreen extends StatefulWidget {
   const PuzzleScreen({super.key, required this.level});
@@ -32,7 +32,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   int failedAttempts = 0;
   bool hardTimeExpired = false;
 
-  int get _starsEarned => hardTimeExpired || hintShown || failedAttempts >= 3
+  int get _starsEarned => hardTimeExpired || hintShown || failedAttempts >= LevelRules.maxMistakes
       ? 1
       : failedAttempts > 0
           ? 2
@@ -48,11 +48,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   Future<void> _showGuidedTutorial() async {
     final l = widget.level;
-    final isIntroLevel = l.world == 1 && (l.number == 1 || l.number == 2);
-    if (!isIntroLevel) {
-      await PuzzleGuide.showFirstVisit(context, l.type);
-      return;
-    }
+    if (l.world != 1 || (l.number != 1 && l.number != 2)) return;
     if (await FirstRunService.tutorialWasSeen(l.world, l.number) || !mounted) return;
 
     final steps = l.number == 1
@@ -176,13 +172,36 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           busy = false;
         });
     } else {
-      if (mounted)
+      if (mounted) {
         setState(() {
           failedAttempts++;
-          feedback = 'ليست الإجابة المطلوبة، جرّب ترتيبًا آخر.';
+          feedback = 'إجابة غير صحيحة. تبقّى ${LevelRules.remainingAttempts(failedAttempts)} من ${LevelRules.maxMistakes} محاولات.';
           busy = false;
         });
+        if (failedAttempts >= LevelRules.maxMistakes) {
+          await _showAttemptsEnded();
+        }
+      }
     }
+  }
+
+  Future<void> _showAttemptsEnded() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('انتهت المحاولات'),
+        content: const Text('استخدمت 3 محاولات. أعد المرحلة وحاول من جديد.'),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('العودة للمراحل'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) Navigator.pop(context);
   }
 
   Future<void> showHint() async {
@@ -263,26 +282,19 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       child: Scaffold(
         appBar: AppBar(
         title: Text('العالم ${l.world}  •  المرحلة ${l.number}'),
-        actions: [
-          IconButton(
-            tooltip: 'شرح هذا النمط',
-            onPressed: () => PuzzleGuide.show(context, l.type),
-            icon: const Icon(Icons.help_outline_rounded),
-          ),
-          if (!isEngineChallenge) ...[
-            IconButton(
-              onPressed: hintBusy ? null : showHint,
-              icon: const Icon(Icons.lightbulb_outline),
-              tooltip: 'التلميح الأول • 12 عملة مرة واحدة',
-            ),
-            IconButton(
-              onPressed: hintBusy ? null : showSecondHint,
-              icon: const Icon(Icons.ondemand_video_outlined),
-              tooltip: 'التلميح الثاني • إعلان مكافأة',
-            ),
-          ],
-          const SizedBox(width: 4),
-        ],
+        actions: isEngineChallenge
+            ? const []
+            : [
+                IconButton(
+                    onPressed: hintBusy ? null : showHint,
+                    icon: const Icon(Icons.lightbulb_outline),
+                    tooltip: 'التلميح الأول • 12 عملة مرة واحدة'),
+                IconButton(
+                    onPressed: hintBusy ? null : showSecondHint,
+                    icon: const Icon(Icons.ondemand_video_outlined),
+                    tooltip: 'التلميح الثاني • إعلان مكافأة'),
+                const SizedBox(width: 4),
+              ],
       ),
       body: SafeArea(
         child: Column(
@@ -291,9 +303,23 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               level: l,
               running: !won,
               onExpired: () {
-                if (mounted) setState(() {
+                if (!mounted || won) return;
+                setState(() {
                   hardTimeExpired = true;
-                  feedback = 'انتهى وقت التحدي؛ أكمل الحل دون نجمة السرعة.';
+                  feedback = 'انتهى وقت المرحلة.';
+                });
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  if (!mounted || won) return;
+                  await showDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('انتهى الوقت'),
+                      content: const Text('انتهى وقت المرحلة. أعد المحاولة وكن أسرع.'),
+                      actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('العودة للمراحل'))],
+                    ),
+                  );
+                  if (mounted) Navigator.pop(context);
                 });
               },
             ),
@@ -312,8 +338,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                               label: Text(l.type.label),
                               avatar: Text(l.type.icon)),
                           const Spacer(),
-                          Text('الصعوبة ${l.difficulty}/5',
-                              style: const TextStyle(color: LughzTheme.muted)),
+                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text('الصعوبة ${l.difficulty}/5',
+                                style: const TextStyle(color: LughzTheme.muted)),
+                            if (!isEngineChallenge && !isRelationChallenge)
+                              Text('المحاولات ${LevelRules.remainingAttempts(failedAttempts)}/3',
+                                  style: const TextStyle(color: LughzTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                          ]),
                         ]),
                         const SizedBox(height: 14),
                         Expanded(
