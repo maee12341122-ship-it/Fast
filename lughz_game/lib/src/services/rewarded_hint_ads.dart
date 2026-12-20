@@ -1,17 +1,17 @@
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Rewarded video gateway for the second hint. A reward is granted only from
-/// AdMob's onUserEarnedReward callback, never from close/load callbacks.
+/// Rewarded video gateway for the second hint.
+///
+/// A reward is granted only through AdMob's onUserEarnedReward callback.
 class RewardedHintAds {
   RewardedHintAds._();
 
-  // No test or placeholder unit is shipped as a fallback. Configure the
-  // real rewarded unit through ADMOB_REWARDED_UNIT_ID for release builds.
-  static const _androidUnit = String.fromEnvironment(
+  static const String _androidUnit = String.fromEnvironment(
     'ADMOB_REWARDED_UNIT_ID',
     defaultValue: '',
   );
@@ -20,127 +20,214 @@ class RewardedHintAds {
   static bool _canRequestAds = false;
   static bool _initializing = false;
 
-  static bool get canRequestAds => _androidUnit.isNotEmpty && _initialized && _canRequestAds;
+  static bool get canRequestAds =>
+      _androidUnit.isNotEmpty && _initialized && _canRequestAds;
 
+  static bool get _isAndroid =>
+      !kIsWeb && Platform.isAndroid;
+
+  /// Initializes consent and Mobile Ads without blocking gameplay.
   static Future<void> initialize() async {
-    if (kIsWeb || !Platform.isAndroid || _androidUnit.isEmpty) return;
+    if (!_isAndroid || _androidUnit.isEmpty) return;
     if (_initialized || _initializing) return;
+
     _initializing = true;
+
     try {
       final done = Completer<void>();
+
       ConsentInformation.instance.requestConsentInfoUpdate(
-         ConsentRequestParameters(),
+        ConsentRequestParameters(),
         () {
           unawaited(_finishConsentFlow(done));
         },
         (FormError error) {
-          // Consent update may fail offline. A valid cached consent can still
-          // permit requests; otherwise ads remain unavailable.
-          unawaited(_initializeIfPermitted().whenComplete(() {
-            if (!done.isCompleted) done.complete();
-          }));
+          debugPrint('Ad consent update failed: ${error.message}');
+
+          unawaited(() async {
+            try {
+              await _initializeIfPermitted();
+            } finally {
+              if (!done.isCompleted) done.complete();
+            }
+          }());
         },
       );
-      await done.future.timeout(const Duration(seconds: 25), onTimeout: () async {
+
+      try {
+        await done.future.timeout(
+          const Duration(seconds: 25),
+        );
+      } on TimeoutException {
+        debugPrint('Ad consent initialization timed out.');
         await _initializeIfPermitted();
-      });
-    } catch (_) {
+      }
+    } catch (e, stack) {
+      debugPrint('RewardedHintAds.initialize error: $e');
+      debugPrintStack(stackTrace: stack);
       _canRequestAds = false;
     } finally {
       _initializing = false;
     }
   }
 
-  static Future<void> _finishConsentFlow(Completer<void> done) async {
+  static Future<void> _finishConsentFlow(
+    Completer<void> done,
+  ) async {
     try {
-      await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
-    } catch (_) {
-      // A failed form must not block offline gameplay.
+      await ConsentForm.loadAndShowConsentFormIfRequired(
+        (_) {},
+      );
+    } catch (e) {
+      debugPrint('Consent form error: $e');
     }
-    await _initializeIfPermitted();
-    if (!done.isCompleted) done.complete();
+
+    try {
+      await _initializeIfPermitted();
+    } finally {
+      if (!done.isCompleted) {
+        done.complete();
+      }
+    }
   }
 
   static Future<void> _initializeIfPermitted() async {
     try {
-      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+      _canRequestAds =
+          await ConsentInformation.instance.canRequestAds();
+
       if (_canRequestAds && !_initialized) {
         await MobileAds.instance.initialize();
         _initialized = true;
       }
-    } catch (_) {
+    } catch (e, stack) {
+      debugPrint('Mobile Ads initialization error: $e');
+      debugPrintStack(stackTrace: stack);
       _canRequestAds = false;
     }
   }
 
-  /// Returns true only when the user actually earns the reward.
+  /// Returns true only if the user actually earns the reward.
   static Future<bool> showSecondHintReward() async {
-    if (kIsWeb || !Platform.isAndroid || !canRequestAds) return false;
+    if (!_isAndroid || !canRequestAds) {
+      return false;
+    }
+
     final result = Completer<bool>();
     var rewardEarned = false;
 
     try {
       RewardedAd.load(
-      adUnitId: _androidUnit,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          ad.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (ad) {
+        adUnitId: _androidUnit,
+        request: const AdRequest(),
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            ad.fullScreenContentCallback =
+                FullScreenContentCallback(
+              onAdDismissedFullScreenContent: (ad) {
+                ad.dispose();
+
+                if (!result.isCompleted) {
+                  result.complete(rewardEarned);
+                }
+              },
+              onAdFailedToShowFullScreenContent: (ad, error) {
+                debugPrint(
+                  'Rewarded ad display failed: ${error.message}',
+                );
+
+                ad.dispose();
+
+                if (!result.isCompleted) {
+                  result.complete(false);
+                }
+              },
+            );
+
+            try {
+              ad.show(
+                onUserEarnedReward: (adWithoutView, reward) {
+                  rewardEarned = true;
+
+                  if (!result.isCompleted) {
+                    result.complete(true);
+                  }
+                },
+              );
+            } catch (e) {
+              debugPrint('Rewarded ad show error: $e');
               ad.dispose();
-              if (!result.isCompleted) result.complete(rewardEarned);
-            },
-            onAdFailedToShowFullScreenContent: (ad, error) {
-              ad.dispose();
-              if (!result.isCompleted) result.complete(false);
-            },
-          );
-          try {
-            ad.show(onUserEarnedReward: (adWithoutView, reward) {
-              rewardEarned = true;
-              if (!result.isCompleted) result.complete(true);
-            });
-          } catch (_) {
-            ad.dispose();
-            if (!result.isCompleted) result.complete(false);
-          }
-        },
-        onAdFailedToLoad: (error) {
-          if (!result.isCompleted) result.complete(false);
-        },
-      ),
+
+              if (!result.isCompleted) {
+                result.complete(false);
+              }
+            }
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint(
+              'Rewarded ad loading failed: ${error.message}',
+            );
+
+            if (!result.isCompleted) {
+              result.complete(false);
+            }
+          },
+        ),
       );
-    } catch (_) {
-      if (!result.isCompleted) result.complete(false);
+    } catch (e) {
+      debugPrint('Rewarded ad request error: $e');
+
+      if (!result.isCompleted) {
+        result.complete(false);
+      }
     }
 
     try {
-      return await result.future.timeout(const Duration(seconds: 75),
-          onTimeout: () => false);
-    } catch (_) {
+      return await result.future.timeout(
+        const Duration(seconds: 75),
+        onTimeout: () {
+          debugPrint('Rewarded ad request timed out.');
+          return false;
+        },
+      );
+    } catch (e) {
+      debugPrint('Rewarded ad result error: $e');
       return false;
     }
   }
 
-  /// Entry point to expose in Settings when UMP says a privacy options form is
-  /// required. The settings screen can call this without depending on ad state.
+  /// Checks whether the privacy options form is required.
   static Future<bool> get privacyOptionsRequired async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (!_isAndroid) return false;
+
     try {
-      return await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+      final status = await ConsentInformation.instance
+          .getPrivacyOptionsRequirementStatus();
+
+      return status ==
           PrivacyOptionsRequirementStatus.required;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Privacy options status error: $e');
       return false;
     }
   }
 
+  /// Displays the privacy options form.
   static Future<void> showPrivacyOptions() async {
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (!_isAndroid) return;
+
     try {
-      await ConsentForm.showPrivacyOptionsForm((_) {});
+      await ConsentForm.showPrivacyOptionsForm((error) {
+        if (error != null) {
+          debugPrint(
+            'Privacy options form error: ${error.message}',
+          );
+        }
+      });
+
       await _initializeIfPermitted();
-    } catch (_) {
-      // Keep gameplay functional if a privacy form is temporarily unavailable.
+    } catch (e) {
+      debugPrint('Show privacy options error: $e');
     }
   }
 }
