@@ -565,7 +565,7 @@ int? prerequisiteWorldId(int worldId) {
   final world = worldById(worldId);
   if (world == null) return null;
   if (world.unlockAfter != null) return world.unlockAfter;
-  return worldId <= worlds.first.id ? null : worldId - 1;
+  return worlds.isEmpty || worldId <= worlds.first.id ? null : worldId - 1;
 }
 
 /// A world opens only after every level in its prerequisite world is complete.
@@ -597,5 +597,32 @@ PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
       }
     }
   }
-  return levels.last;
+  // Never throw on an empty / fully completed catalogue (that produced the
+  // grey error screen on the home tab).
+  if (levels.isNotEmpty) return levels.last;
+  return _fallbackLevel;
 }
+
+const fallbackWorld = WorldInfo(
+  id: 1,
+  name: 'بوابة البدايات',
+  subtitle: 'اكتشف قوة ملاحظتك',
+  emoji: '🌱',
+  color: Color(0xFF5CC9A7),
+  levelCount: 50,
+);
+
+/// Used only if the catalogue is momentarily empty, so screens never crash.
+const _fallbackLevel = PuzzleLevel(
+  id: 'L001',
+  world: 1,
+  number: 1,
+  type: PuzzleType.pictureWord,
+  difficulty: 1,
+  title: 'فاكهة الشمس',
+  clue: 'فاكهة صفراء يحبها القرود',
+  emoji: '🍌',
+  letters: ['م', 'و', 'ز', 'ت', 'ب'],
+  answer: 'موز',
+  hint: 'تبدأ بحرف الميم',
+);
