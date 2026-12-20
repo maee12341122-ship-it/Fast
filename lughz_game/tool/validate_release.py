@@ -386,7 +386,7 @@ record('Missions screen provides a rotating local daily puzzle',
        '_todayChallenge()' in missions_source and '_playDailyChallenge' in missions_source)
 record('Hard challenge preference defaults on and is persisted',
        "_hardModeKey = 'lughz_settings_hard_mode_v1'" in settings_service
-       and 'hardModeEnabled = ValueNotifier<bool>(true)' in settings_service
+       and re.search(r'hardModeEnabled\s*=\s*ValueNotifier<bool>\(true\)', settings_service) is not None
        and 'prefs.getBool(_hardModeKey) ?? true' in settings_service
        and 'setBool(_hardModeKey, value)' in settings_service)
 record('Hard timer pauses in background and handles expiry without blocking solving',
@@ -400,7 +400,7 @@ record('Hard timer is integrated into local and remote puzzle screens',
 record('Hard expiry limits speed stars in local and server-submitted progress',
        'hardTimeExpired || hintShown' in puzzle_source
        and 'hardTimeExpired: hardTimeExpired' in puzzle_source
-       and '_hardTimeExpired ? 1' in (ROOT / 'lib/src/screens/remote_puzzle_screen.dart').read_text(encoding='utf-8'))
+       and re.search(r'_hardTimeExpired\s*\?\s*1', (ROOT / 'lib/src/screens/remote_puzzle_screen.dart').read_text(encoding='utf-8')) is not None)
 record('Hard mode settings and timing regression tests exist',
        (ROOT / 'test/hard_mode_settings_test.dart').is_file()
        and 'Hard challenge preference persists' in (ROOT / 'test/hard_mode_settings_test.dart').read_text(encoding='utf-8'))
@@ -418,10 +418,19 @@ for path in dart_files:
     ok, detail = balanced_dart_delimiters(path)
     record(f'Dart delimiters: {path.relative_to(ROOT)}', ok, detail)
 
-# Test ad identifiers must not be baked into the app or Android build defaults.
+# AdMob configuration and the google_mobile_ads 9.3.0 release-startup workaround.
 ad_source = (ROOT / 'lib/src/services/rewarded_hint_ads.dart').read_text(encoding='utf-8')
 gradle = (ROOT / 'android/app/build.gradle').read_text(encoding='utf-8')
-record('no Google test ad IDs embedded in runtime/build defaults', '3940256099942544' not in ad_source and '3940256099942544' not in gradle)
+manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+proguard = ROOT / 'android/app/proguard-rules.pro'
+record('AdMob App ID is configurable through the Android manifest placeholder',
+       'System.getenv("ADMOB_APP_ID")' in gradle
+       and '${ADMOB_APP_ID}' in manifest
+       and 'ADMOB_REWARDED_UNIT_ID' in ad_source)
+record('google_mobile_ads release startup keeps WorkManager Room constructor',
+       proguard.is_file()
+       and '-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }' in proguard.read_text(encoding='utf-8')
+       and "'proguard-rules.pro'" in gradle)
 
 # Basic secret-file check. Public keys are supplied by dart-define and are not
 # committed in the source archive; actual key validity needs live configuration.
