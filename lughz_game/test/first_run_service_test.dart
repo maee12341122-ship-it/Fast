@@ -52,11 +52,22 @@ void main() {
     expect(await progress.xp(), 480);
   });
 
-  test('replay action resets only the two guided stages', () async {
+  test('engine tutorials are stored independently per puzzle mode', () async {
+    expect(await FirstRunService.modeTutorialWasSeen('memory_match'), isFalse);
+    await FirstRunService.markModeTutorialSeen('memory_match');
+    expect(await FirstRunService.modeTutorialWasSeen('memory_match'), isTrue);
+    expect(await FirstRunService.modeTutorialWasSeen('maze_path'), isFalse);
+  });
+
+  test('replay action resets onboarding and every engine tutorial', () async {
     await FirstRunService.markTutorialSeen(1, 1);
     await FirstRunService.markTutorialSeen(1, 2);
-    await FirstRunService.replayFirstTwoTutorials();
+    await FirstRunService.markModeTutorialSeen('memory_match');
+    await FirstRunService.markModeTutorialSeen('maze_path');
+    await FirstRunService.replayAllTutorials();
     expect(await FirstRunService.tutorialWasSeen(1, 1), isFalse);
     expect(await FirstRunService.tutorialWasSeen(1, 2), isFalse);
+    expect(await FirstRunService.modeTutorialWasSeen('memory_match'), isFalse);
+    expect(await FirstRunService.modeTutorialWasSeen('maze_path'), isFalse);
   });
 }
