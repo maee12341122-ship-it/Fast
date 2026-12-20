@@ -1,12 +1,16 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'game_settings_service.dart';
 
 /// Local, in-app notification inbox. It works for guest players and does not
 /// introduce a new Supabase table or change the existing cloud schema.
 class InAppNotificationService {
   static const _storageKey = 'lughz_in_app_notifications_v1';
   static const maxItems = 50;
+  static final ValueNotifier<int> unreadCountNotifier = ValueNotifier<int>(0);
 
   static Future<List<Map<String, dynamic>>> all() async {
     final prefs = await SharedPreferences.getInstance();
@@ -27,7 +31,9 @@ class InAppNotificationService {
 
   static Future<int> unreadCount() async {
     final items = await all();
-    return items.where((item) => item['read'] != true).length;
+    final count = items.where((item) => item['read'] != true).length;
+    unreadCountNotifier.value = count;
+    return count;
   }
 
   static Future<void> add({
@@ -56,6 +62,8 @@ class InAppNotificationService {
       items.removeRange(maxItems, items.length);
     }
     await prefs.setString(_storageKey, jsonEncode(items));
+    unreadCountNotifier.value = items.where((item) => item['read'] != true).length;
+    await GameSettingsService.notificationFeedback();
   }
 
   static Future<void> markRead(String id) async {
@@ -65,6 +73,7 @@ class InAppNotificationService {
       if (item['id'] == id) item['read'] = true;
     }
     await prefs.setString(_storageKey, jsonEncode(items));
+    unreadCountNotifier.value = items.where((item) => item['read'] != true).length;
   }
 
   static Future<void> markAllRead() async {
@@ -74,5 +83,6 @@ class InAppNotificationService {
       item['read'] = true;
     }
     await prefs.setString(_storageKey, jsonEncode(items));
+    unreadCountNotifier.value = 0;
   }
 }
