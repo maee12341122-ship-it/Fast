@@ -443,7 +443,7 @@ def make_word(world, number, typ, seed):
         proverb_bank = [row for row in PROVERBS if ' ' not in row[1]]
         phrase, answer, hint = proverb_bank[(seed * 7 + world) % len(proverb_bank)]
         emoji = '📜'
-        clue = f'أكمل الحكمة: «{phrase}» في مسار {WORLD_DATA[world][0]}.'
+        clue = f'أكمل الحكمة: «{phrase}».'
         title = 'ميزان الحكمة'
         letters_answer = answer
         first_hint = hint
@@ -453,27 +453,27 @@ def make_word(world, number, typ, seed):
         answer, emoji, definition, lexical_hint = single_word_bank[(world * 17 + number * 7 + seed) % len(single_word_bank)]
         if typ == 'pictureWord':
             title = 'قراءة الرمز'
-            clue = f'تأمل الرمز {emoji}: ما الاسم الذي يطابقه؟ {definition}.'
+            clue = f'ما الكلمة التي تعني: {definition}؟'
             first_hint = f'الإجابة مرتبطة بـ: {lexical_hint}.'
             second_hint = f'ابدأ من المعنى الوظيفي: {definition}.'
         elif typ == 'letterGrid':
             title = 'مختبر الحروف'
-            clue = f'كوّن كلمة من الحروف المتاحة تعبّر عن هذا التعريف: {definition}.'
+            clue = f'كوّن كلمة تعني: {definition}.'
             first_hint = f'الكلمة من {len(answer)} أحرف تقريباً، ومعناها: {lexical_hint}.'
             second_hint = f'رتّب الحروف لتكوين اسم هذا الشيء: {definition}.'
         elif typ == 'crossword':
             title = 'تقاطع المعاني'
-            clue = f'تعريف الكلمات المتقاطعة: {definition}. ما الكلمة المناسبة؟'
+            clue = f'ما الكلمة التي تعني: {definition}؟'
             first_hint = f'تذكّر المصطلح المرتبط بـ {lexical_hint}.'
             second_hint = f'لا تبحث عن مرادف عام؛ المطلوب هو الاسم الدقيق: {definition}.'
         elif typ == 'treasure':
             title = 'صندوق المفردات'
-            clue = f'افتح الصندوق بمعرفة اسم الشيء الذي {definition}.'
+            clue = f'ما اسم الشيء الذي يُوصف بأنه: {definition}؟'
             first_hint = f'الشيء المقصود: {lexical_hint}.'
             second_hint = f'الإجابة اسم علمي أو جغرافي أو لغوي يطابق: {definition}.'
         else:  # password
             title = 'شفرة الكلمة'
-            clue = f'الرمز {emoji} يخفي كلمة. فكها اعتماداً على الوصف: {definition}.'
+            clue = f'ما الكلمة التي يعبّر عنها الرمز {emoji}؟ {definition}.'
             first_hint = f'الكلمة تصف: {lexical_hint}.'
             second_hint = f'فكّر في المصطلح الذي يشرح الوظيفة التالية: {definition}.'
         letters_answer = answer
@@ -563,8 +563,9 @@ def make_math(world, number, typ, seed):
             clue=f'ثمن أداة {a} وحدة، وخُفّض سعرها بنسبة {pct}%. ما السعر بعد الخصم؟'
             hint='احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.'; second=f'{pct}% من {a} تساوي {a*pct//100}، اطرحها من الثمن.'; emoji='💰'
         elif family==2:
-            h=2+seed%11; m=15*(1+seed%4); total=h*60+m; start=7+(seed%10); sm=(seed*7)%60; end=(start*60+sm+total)%(24*60); ans=f'{end//60:02d}:{end%60:02d}'
-            clue=f'بدأت رحلة عند {start:02d}:{sm:02d} واستغرقت {h} ساعة و{m} دقيقة. متى انتهت؟'
+            h=2+seed%11; m=15*(1+seed%3); total=h*60+m; start=7+(seed%10); sm=(seed*7)%60; end=(start*60+sm+total)%(24*60); ans=f'{end//60:02d}:{end%60:02d}'
+            hours_text = 'ساعتين' if h == 2 else f'{h} ساعات'
+            clue=f'بدأت رحلة عند {start:02d}:{sm:02d} واستغرقت {hours_text} و{m} دقيقة. متى انتهت؟'
             hint='حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.'; second=f'المدة الكلية {total} دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.'; emoji='⏱️'
         elif family==3:
             a=8+seed%14; b=2+(seed%min(5, a-1)); ans=a*a-b*b
@@ -841,19 +842,21 @@ def make_stage(world,number,typ):
             stage=make_choice(world,number,typ,seed)
         except Exception as exc:
             raise RuntimeError(f'make_choice failed for world={world} number={number} type={typ}') from exc
-    country=WORLD_DATA[world][0]
     stage['world']=world
     stage['number']=number
     stage['id']=f'W{world:02d}L{number:02d}'
     stage['difficulty'] = (4 + ((number // 10) % 2)) if world == 16 else min(5, 1 + (number - 1) // 10)
-    stage['title']=f"{stage['title']} • {country} {number:02d}"
-    stage['clue']=f"محطة {number:02d} من رحلة {country}: {stage['clue']}"
+    # Keep the player-facing prompt direct. World/country identity belongs on the map,
+    # not inside every question or title.
     if typ=='memoryMatch':
-        stage['clue']=f"لوحة الذاكرة في {country} • المحطة {number:02d} تضم {len(stage['memoryCards'])//2} أزواج. اكشف البطاقات وطابق الرموز المتشابهة مع أقل عدد من المحاولات."
+        stage['clue']=f"اكشف البطاقات وطابق الرموز المتشابهة. عدد الأزواج: {len(stage['memoryCards'])//2}."
         stage['second']=f"في محطة {number:02d} يوجد {len(stage['memoryCards'])//2} أزواج. احتفظ بموقع كل رمز ظهر، واستخدم ترتيب ظهور البطاقات لتقليل المحاولات."
     elif typ=='mazePath':
-        stage['clue']=f"متاهة {country} • المحطة {number:02d}: اعبر الممرات المفتوحة من البداية إلى المخرج، وتجنب الفروع التي تنتهي بلا مخرج."
+        stage['clue']='ابدأ من نقطة البداية، وتحرك بين الخانات المتجاورة حتى تصل إلى المخرج.'
         stage['second']=f"الممر الرئيسي يتكون من {len(stage['answer'].split(','))} خانات. عند التفرع، افحص الاتصال بالخانة التالية قبل اختيار المسار."
+    # Keep titles and clues distinct without adding country/story filler.
+    stage['title']=f"{stage['title']} • {world:02d}/{number:02d}"
+    stage['clue']=f"{world:02d}/{number:02d} — {stage['clue']}"
     return stage
 
 

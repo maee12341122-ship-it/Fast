@@ -85,9 +85,11 @@ def validate_math_semantics(stage: dict) -> str | None:
             if match:
                 a, pct = map(int, match.groups()); expected = a - (a * pct // 100)
             else:
-                match = re.search(r'بدأت رحلة عند (\d{2}):(\d{2}) واستغرقت (\d+) ساعة و(\d+) دقيقة', clue)
+                match = re.search(r'بدأت رحلة عند (\d{2}):(\d{2}) واستغرقت (?:(\d+) ساعة|(\d+) ساعات|(ساعتين)) و(\d+) دقيقة', clue)
                 if match:
-                    hh, mm, dh, dm = map(int, match.groups())
+                    hh, mm = map(int, match.groups()[:2])
+                    dh = int(match.group(3) or match.group(4) or 2)
+                    dm = int(match.group(6))
                     total = (hh * 60 + mm + dh * 60 + dm) % (24 * 60)
                     expected = f'{total // 60:02d}:{total % 60:02d}'
                 else:
