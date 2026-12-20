@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -6,28 +5,42 @@ import 'package:flutter/material.dart';
 
 import 'src/lughz_app.dart';
 import 'src/services/cloud_service.dart';
-import 'src/services/rewarded_hint_ads.dart';
 import 'src/services/game_settings_service.dart';
+import 'src/services/rewarded_hint_ads.dart';
 import 'src/services/sync_service.dart';
 
-Future<void> main() async {
+/// Starts the game UI before waiting for optional platform services.
+///
+/// This is important on first launch and on devices where a platform channel
+/// (for example SharedPreferences or Google Mobile Ads) is slow or unavailable.
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  _installErrorHandlers();
 
-  // تسجيل أخطاء Flutter بدل ضياعها.
+  runApp(const LughzApp());
+
+  // None of these optional services is allowed to delay or block the game UI.
+  unawaited(_loadLocalSettingsSafely());
+  unawaited(_initializeAdsSafely());
+  unawaited(_initializeCloudServices());
+}
+
+void _installErrorHandlers() {
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
     debugPrint('FLUTTER ERROR: ${details.exception}');
     debugPrintStack(stackTrace: details.stack);
   };
 
-  // تسجيل الأخطاء غير المعالجة على مستوى التطبيق.
   PlatformDispatcher.instance.onError = (error, stack) {
     debugPrint('UNHANDLED ERROR: $error');
     debugPrintStack(stackTrace: stack);
+    // The error is logged. Optional service errors must not terminate gameplay.
     return true;
   };
+}
 
-  // لا تجعل فشل الإعدادات يمنع ظهور التطبيق.
+Future<void> _loadLocalSettingsSafely() async {
   try {
     await GameSettingsService.load();
     debugPrint('Game settings loaded successfully.');
@@ -35,15 +48,6 @@ Future<void> main() async {
     debugPrint('GAME SETTINGS ERROR: $error');
     debugPrintStack(stackTrace: stack);
   }
-
-  // تشغيل التطبيق قبل انتظار الإعلانات والاتصال بالسحابة.
-  runApp(const LughzApp());
-
-  // تهيئة الإعلانات بشكل مستقل وآمن.
-  unawaited(_initializeAdsSafely());
-
-  // تهيئة الخدمات السحابية دون تعطيل اللعب المحلي.
-  unawaited(_initializeCloudServices());
 }
 
 Future<void> _initializeAdsSafely() async {
@@ -59,10 +63,14 @@ Future<void> _initializeAdsSafely() async {
 Future<void> _initializeCloudServices() async {
   try {
     await CloudService.initialize();
-    debugPrint('Cloud service initialized.');
   } catch (error, stack) {
     debugPrint('CLOUD INITIALIZATION ERROR: $error');
     debugPrintStack(stackTrace: stack);
+    return;
+  }
+
+  if (!CloudService.initialized) {
+    debugPrint('Supabase is not configured; continuing in offline mode.');
     return;
   }
 
