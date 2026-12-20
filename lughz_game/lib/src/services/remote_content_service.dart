@@ -9,10 +9,53 @@ import 'cloud_service.dart';
 class RemoteContentService {
   static bool _loading = false;
   static DateTime? _lastLoaded;
-  static final List<WorldInfo> _bundledWorlds = List<WorldInfo>.unmodifiable(worlds);
-  static final List<PuzzleLevel> _bundledLevels = List<PuzzleLevel>.unmodifiable(levels);
+  static List<WorldInfo>? _worldsSnapshot;
+  static List<PuzzleLevel>? _levelsSnapshot;
+
+  /// Freezes the packaged (offline) catalogue.
+  ///
+  /// IMPORTANT: this must run BEFORE the shared `worlds` / `levels` lists are
+  /// ever modified. The previous implementation used lazy `static final`
+  /// snapshots that were first evaluated in the middle of a cascade
+  /// (`worlds..clear()..addAll(_bundledWorlds)`), i.e. after the list had been
+  /// cleared. The "backup" was therefore empty, which wiped every world and
+  /// level once Supabase answered: empty map, no playable levels and a grey
+  /// error screen (`worlds.first` / `levels.last` on an empty list).
+  static void captureBundledCatalogue() {
+    if (_worldsSnapshot == null && worlds.isNotEmpty) {
+      _worldsSnapshot = List<WorldInfo>.unmodifiable(List<WorldInfo>.of(worlds));
+    }
+    if (_levelsSnapshot == null && levels.isNotEmpty) {
+      _levelsSnapshot = List<PuzzleLevel>.unmodifiable(List<PuzzleLevel>.of(levels));
+    }
+  }
+
+  static List<WorldInfo> get _bundledWorlds {
+    captureBundledCatalogue();
+    return _worldsSnapshot ?? const <WorldInfo>[];
+  }
+
+  static List<PuzzleLevel> get _bundledLevels {
+    captureBundledCatalogue();
+    return _levelsSnapshot ?? const <PuzzleLevel>[];
+  }
+
+  /// Puts the packaged catalogue back (never leaves the game without content).
+  static void _restoreBundled() {
+    final bundledWorlds = List<WorldInfo>.of(_bundledWorlds);
+    final bundledLevels = List<PuzzleLevel>.of(_bundledLevels);
+    if (bundledWorlds.isEmpty || bundledLevels.isEmpty) return;
+    worlds
+      ..clear()
+      ..addAll(bundledWorlds);
+    levels
+      ..clear()
+      ..addAll(bundledLevels);
+  }
 
   static Future<int> refresh({bool force = false}) async {
+    // Take the offline backup before anything can touch the shared lists.
+    captureBundledCatalogue();
     final client = CloudService.client;
     if (client == null || _loading) return 0;
     if (!force && _lastLoaded != null &&
@@ -36,30 +79,29 @@ class RemoteContentService {
           .eq('is_published', true)
           .order('sort_order');
 
-      // Reset only the in-memory catalogue. Local progress is stored separately
-      // by stable level ID, so no player history is removed by a content refresh.
-      // A published manifest is authoritative for hides/archives; an empty fresh
-      // database keeps the bundled offline catalogue available.
-      worlds
-        ..clear()
-        ..addAll(_bundledWorlds.where((world) =>
-            !hasCatalog || visibleWorldIds.contains(world.id)));
-      levels
-        ..clear()
-        ..addAll(_bundledLevels.where((level) =>
-            !hasCatalog || visibleLevelIds.contains(level.id)));
+      // Build the new catalogue in private lists and swap it in only when it
+      // is complete. A failure half-way therefore never leaves a partial or
+      // empty catalogue behind. Local progress is stored by stable level ID.
+      final nextWorlds = <WorldInfo>[
+        ..._bundledWorlds.where(
+            (world) => !hasCatalog || visibleWorldIds.contains(world.id)),
+      ];
+      final nextLevels = <PuzzleLevel>[
+        ..._bundledLevels.where(
+            (level) => !hasCatalog || visibleLevelIds.contains(level.id)),
+      ];
 
       for (final raw in worldRows) {
         final row = Map<String, dynamic>.from(raw as Map);
         final id = (row['id'] as num).toInt();
         visibleWorldIds.add(id);
-        final existingIndex = worlds.indexWhere((w) => w.id == id);
+        final existingIndex = nextWorlds.indexWhere((w) => w.id == id);
         final managed = row['is_live_managed'] == true;
         // DB seed rows do not override the original offline catalogue. A world
         // becomes live-managed only after it is saved from the admin editor.
         if (existingIndex >= 0 && !managed) continue;
         final color = _parseColor(row['theme_color'] as String?);
-        final old = existingIndex >= 0 ? worlds[existingIndex] : null;
+        final old = existingIndex >= 0 ? nextWorlds[existingIndex] : null;
         final incoming = WorldInfo(
           id: id,
           name: row['title'] as String? ?? 'عالم $id',
@@ -75,9 +117,9 @@ class RemoteContentService {
           isRemote: true,
         );
         if (existingIndex >= 0) {
-          worlds[existingIndex] = incoming;
+          nextWorlds[existingIndex] = incoming;
         } else {
-          worlds.add(incoming);
+          nextWorlds.add(incoming);
           added++;
         }
       }
@@ -94,7 +136,7 @@ class RemoteContentService {
         final worldId = (row['world_id'] as num).toInt();
         if (!visibleWorldIds.contains(worldId)) continue;
         final id = row['id'] as String;
-        final existingIndex = levels.indexWhere((level) => level.id == id);
+        final existingIndex = nextLevels.indexWhere((level) => level.id == id);
         final managed = row['is_live_managed'] == true;
         // Existing packaged levels are intentionally untouched until an admin
         // explicitly saves them. Newly created DB-only stages are additive.
@@ -148,19 +190,19 @@ class RemoteContentService {
           secondHintText: row['hint_second'] as String? ?? '',
         );
         if (existingIndex >= 0) {
-          levels[existingIndex] = remote;
+          nextLevels[existingIndex] = remote;
         } else {
-          levels.add(remote);
+          nextLevels.add(remote);
           added++;
         }
       }
 
       // Refresh counts after adding/editing live levels and preserve the map's
       // handcrafted route ordering unless the admin explicitly changes order.
-      for (var i = 0; i < worlds.length; i++) {
-        final world = worlds[i];
-        final count = levels.where((level) => level.world == world.id).length;
-        worlds[i] = WorldInfo(
+      for (var i = 0; i < nextWorlds.length; i++) {
+        final world = nextWorlds[i];
+        final count = nextLevels.where((level) => level.world == world.id).length;
+        nextWorlds[i] = WorldInfo(
           id: world.id,
           name: world.name,
           subtitle: world.subtitle,
@@ -175,25 +217,31 @@ class RemoteContentService {
           isRemote: world.isRemote,
         );
       }
-      worlds.sort((a, b) {
+      nextWorlds.sort((a, b) {
         final aOrder = a.sortOrder ?? _bundledDisplayOrder(a.id);
         final bOrder = b.sortOrder ?? _bundledDisplayOrder(b.id);
         return aOrder.compareTo(bOrder);
       });
-      levels.sort((a, b) {
+      nextLevels.sort((a, b) {
         final world = a.world.compareTo(b.world);
         return world != 0 ? world : a.number.compareTo(b.number);
       });
+      // Never publish an empty catalogue: fall back to the packaged game.
+      if (nextWorlds.isEmpty || nextLevels.isEmpty) {
+        _restoreBundled();
+        return added;
+      }
+      worlds
+        ..clear()
+        ..addAll(nextWorlds);
+      levels
+        ..clear()
+        ..addAll(nextLevels);
       _lastLoaded = DateTime.now();
     } catch (_) {
       // Failed refresh restores the downloadable offline game, never a partial
       // cloud catalogue or a blank screen.
-      worlds
-        ..clear()
-        ..addAll(_bundledWorlds);
-      levels
-        ..clear()
-        ..addAll(_bundledLevels);
+      _restoreBundled();
     } finally {
       _loading = false;
     }
