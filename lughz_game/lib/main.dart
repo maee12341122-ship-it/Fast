@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'src/lughz_app.dart';
 import 'src/services/cloud_service.dart';
 import 'src/services/game_settings_service.dart';
+import 'src/services/remote_content_service.dart';
 import 'src/services/rewarded_hint_ads.dart';
 import 'src/services/sync_service.dart';
 
@@ -17,6 +18,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
 
+  // Freeze the packaged catalogue before anything (cloud refresh, CMS) can
+  // modify the shared worlds/levels lists. See RemoteContentService.
+  RemoteContentService.captureBundledCatalogue();
+
   runApp(const LughzApp());
 
   // None of these optional services is allowed to delay or block the game UI.
@@ -26,6 +31,11 @@ void main() {
 }
 
 void _installErrorHandlers() {
+  // A failing widget used to show Flutter's anonymous grey box in release
+  // builds. Show a readable message instead so the player can keep navigating.
+  ErrorWidget.builder = (FlutterErrorDetails details) =>
+      _FriendlyErrorWidget(details: details);
+
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
     debugPrint('FLUTTER ERROR: ${details.exception}');
@@ -86,5 +96,64 @@ Future<void> _initializeCloudServices() async {
   } catch (error, stack) {
     debugPrint('SYNC ERROR: $error');
     debugPrintStack(stackTrace: stack);
+  }
+}
+
+class _FriendlyErrorWidget extends StatelessWidget {
+  const _FriendlyErrorWidget({required this.details});
+  final FlutterErrorDetails details;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        color: const Color(0xFF111329),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.extension_off_rounded,
+                color: Color(0xFFFFC857), size: 42),
+            const SizedBox(height: 12),
+            const Text(
+              'تعذر عرض هذا الجزء',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                decoration: TextDecoration.none,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'انتقل إلى قسم آخر ثم عد إليه، أو أعد فتح اللعبة.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFFB5B9D2),
+                fontSize: 13,
+                decoration: TextDecoration.none,
+              ),
+            ),
+            if (kDebugMode) ...[
+              const SizedBox(height: 10),
+              Text(
+                details.exceptionAsString(),
+                maxLines: 6,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFFF6685),
+                  fontSize: 11,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
