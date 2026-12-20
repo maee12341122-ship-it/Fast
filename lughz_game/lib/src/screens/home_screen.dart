@@ -44,7 +44,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showFirstRunPrompt() async {
-    final shouldShow = await FirstRunService.shouldShowWelcomePrompt();
+    bool shouldShow;
+    try {
+      shouldShow = await FirstRunService.shouldShowWelcomePrompt();
+    } catch (error, stack) {
+      debugPrint('WELCOME PROMPT STORAGE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      return;
+    }
     if (!shouldShow || !mounted) return;
     final restore = await showDialog<bool>(
       context: context,
@@ -74,7 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (restore == null || !mounted) return;
-    await FirstRunService.markWelcomePromptSeen();
+    try {
+      await FirstRunService.markWelcomePromptSeen();
+    } catch (error, stack) {
+      debugPrint('WELCOME PROMPT SAVE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
     if (restore == true && mounted) {
       await Navigator.push(
         context,
@@ -86,28 +98,38 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> refresh() async {
     if (mounted) setState(() => loading = true);
-    final values = await Future.wait<dynamic>([
-      progress.completed(),
-      progress.coins(),
-      progress.xp(),
-      progress.stars(),
-      progress.streak(),
-      progress.achievements(),
-      progress.dailyState(),
-      InAppNotificationService.unreadCount(),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      completed = values[0] as Set<String>;
-      coins = values[1] as int;
-      xp = values[2] as int;
-      stars = values[3] as int;
-      streak = values[4] as int;
-      achievements = (values[5] as Set<String>).length;
-      daily = values[6] as Map<String, dynamic>;
-      unreadNotifications = values[7] as int;
-      loading = false;
-    });
+
+    try {
+      final values = await Future.wait<dynamic>([
+        progress.completed(),
+        progress.coins(),
+        progress.xp(),
+        progress.stars(),
+        progress.streak(),
+        progress.achievements(),
+        progress.dailyState(),
+        InAppNotificationService.unreadCount(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        completed = values[0] as Set<String>;
+        coins = values[1] as int;
+        xp = values[2] as int;
+        stars = values[3] as int;
+        streak = values[4] as int;
+        achievements = (values[5] as Set<String>).length;
+        daily = values[6] as Map<String, dynamic>;
+        unreadNotifications = values[7] as int;
+        loading = false;
+      });
+    } catch (error, stack) {
+      // A damaged/temporarily unavailable local preference must not make the
+      // first screen unusable. Keep safe defaults and let the player continue.
+      debugPrint('HOME PROGRESS LOAD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (!mounted) return;
+      setState(() => loading = false);
+    }
   }
 
   Future<void> _openWorld(WorldInfo world) async {
