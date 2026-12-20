@@ -1,25 +1,89 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CloudService {
-  static const _url = String.fromEnvironment('SUPABASE_URL');
-  static const _key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  static const String _rawUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String _rawKey =
+      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
-  static bool get configured => _url.startsWith('https://') && _key.isNotEmpty;
+  static String get _url => _rawUrl.trim();
+  static String get _key => _rawKey.trim();
+
+  /// Only a public client key may be embedded in a Flutter application.
+  /// New keys start with `sb_publishable_`; legacy anon keys are JWTs whose
+  /// payload contains role=anon. Secret/service_role keys are rejected.
+  static bool isSupportedPublicKey(String value) {
+    final key = value.trim();
+    if (key.isEmpty ||
+        key.startsWith('sb_secret_') ||
+        key.startsWith('service_role_')) {
+      return false;
+    }
+
+    if (key.startsWith('sb_publishable_')) {
+      return key.length > 'sb_publishable_'.length + 8;
+    }
+
+    final parts = key.split('.');
+    if (parts.length != 3 || parts.any((part) => part.isEmpty)) {
+      return false;
+    }
+
+    try {
+      final payloadBytes = base64Url.decode(base64Url.normalize(parts[1]));
+      final payload = jsonDecode(utf8.decode(payloadBytes));
+      return payload is Map && payload['role'] == 'anon';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool isValidProjectUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  static bool get configured =>
+      isValidProjectUrl(_url) && isSupportedPublicKey(_key);
   static bool get initialized => configured && _initialized;
   static bool _initialized = false;
+
+  static String get configurationError {
+    if (_url.isEmpty) {
+      return 'رابط Supabase غير موجود في إعدادات البناء. راجع SUPABASE_URL داخل مجموعة LUGHZ في Codemagic.';
+    }
+    if (!isValidProjectUrl(_url)) {
+      return 'رابط Supabase غير صحيح. استخدم Project URL الذي يبدأ بـ https من المشروع نفسه.';
+    }
+    if (_key.isEmpty) {
+      return 'مفتاح Supabase غير موجود. أضف SUPABASE_PUBLISHABLE_KEY إلى مجموعة LUGHZ في Codemagic.';
+    }
+    if (_key.startsWith('sb_secret_') || _key.startsWith('service_role_')) {
+      return 'هذا مفتاح سري غير مسموح داخل تطبيق الهاتف. استخدم Publishable key أو anon key العام فقط.';
+    }
+    if (!isSupportedPublicKey(_key)) {
+      return 'صيغة مفتاح Supabase غير معروفة. استخدم sb_publishable_ أو مفتاح anon القديم من المشروع نفسه.';
+    }
+    return '';
+  }
+
   static SupabaseClient? get client =>
       initialized ? Supabase.instance.client : null;
   static User? get currentUser => client?.auth.currentUser;
 
-  /// True when the signed-in account is recognised as an admin by the server
-  /// (its confirmed email is on the admin allow-list, or it is in admin_users).
-  /// The server is the only authority; this value just drives the interface.
+  /// Server-recognised administrator status; the server remains authoritative.
   static final ValueNotifier<bool> adminNotifier = ValueNotifier<bool>(false);
   static bool get isAdmin => adminNotifier.value;
 
   static Future<void> initialize() async {
-    if (!configured || _initialized) return;
+    if (_initialized) return;
+    if (!configured) throw StateError(configurationError);
+
     await Supabase.initialize(url: _url, publishableKey: _key);
     _initialized = true;
     client!.auth.onAuthStateChange.listen((state) {
@@ -33,8 +97,8 @@ class CloudService {
     });
   }
 
-  /// Asks the server whether the current account is an admin.
-  /// Never throws: any failure simply means "not an admin".
+  /// Asks the server whether the current account is an administrator.
+  /// Any failure simply means that the interface must not show admin tools.
   static Future<bool> refreshAdminStatus() async {
     final c = client;
     if (c == null || c.auth.currentUser == null) {
@@ -60,17 +124,20 @@ class CloudService {
         caseSensitive: false,
       ).hasMatch(normalizeEmail(email));
 
-  /// Sends the passwordless email. Supabase decides whether this is a
-  /// confirmation email or a passwordless sign-in according to account state.
   static Future<void> sendEmailCode(String email) async {
     final c = client;
     if (c == null) {
-      throw StateError('الاتصال السحابي غير مُعد. يمكنك اللعب أوفلاين.');
+      throw StateError(
+        configured
+            ? 'تعذر تهيئة الاتصال السحابي.'
+            : configurationError,
+      );
     }
     final normalizedEmail = normalizeEmail(email);
     if (!isValidEmail(normalizedEmail)) {
       throw const FormatException('أدخل عنوان بريد إلكتروني صحيحاً.');
     }
+
     await c.auth.signInWithOtp(
       email: normalizedEmail,
       shouldCreateUser: true,
@@ -79,7 +146,9 @@ class CloudService {
 
   static Future<void> verifyEmailCode(String email, String token) async {
     final c = client;
-    if (c == null) throw StateError('الاتصال السحابي غير مُعد.');
+    if (c == null) {
+      throw StateError(configured ? 'تعذر تهيئة الاتصال السحابي.' : configurationError);
+    }
     final normalizedEmail = normalizeEmail(email);
     final normalizedToken = token.trim();
     if (!isValidEmail(normalizedEmail)) {
@@ -88,6 +157,7 @@ class CloudService {
     if (!RegExp(r'^\d{6,8}$').hasMatch(normalizedToken)) {
       throw const FormatException('رمز التحقق يجب أن يتكون من 6 إلى 8 أرقام.');
     }
+
     await c.auth.verifyOTP(
       email: normalizedEmail,
       token: normalizedToken,
@@ -95,14 +165,19 @@ class CloudService {
     );
   }
 
-  /// Converts Auth and network errors into a useful message without hiding the
-  /// original Supabase response needed to diagnose delivery problems.
+  /// Converts errors into actionable Arabic messages while retaining the
+  /// server detail. This distinguishes an invalid API key from SMTP failures.
   static String authErrorForUi(Object error) {
     final raw = error is AuthException ? error.message : error.toString();
     final message = raw.trim();
     final lower = message.toLowerCase();
 
     if (error is FormatException) return error.message;
+    if (lower.contains('invalid api key') ||
+        lower.contains('invalid apikey') ||
+        lower.contains('bad api key')) {
+      return 'مفتاح Supabase غير صالح أو لا يخص رابط المشروع الحالي. راجع SUPABASE_URL وSUPABASE_PUBLISHABLE_KEY في مجموعة LUGHZ، وتأكد أنهما من مشروع Supabase نفسه وأن المفتاح عام وليس secret أو service_role. أعد بناء التطبيق بعد التصحيح. التفاصيل: $message';
+    }
     if (lower.contains('rate limit') || lower.contains('too many')) {
       return 'تم تجاوز عدد محاولات الإرسال. انتظر قليلاً ثم أعد المحاولة. ($message)';
     }
@@ -110,7 +185,7 @@ class CloudService {
         lower.contains('error sending') ||
         lower.contains('email provider') ||
         lower.contains('sending confirmation')) {
-      return 'خدمة البريد في Supabase رفضت الإرسال. افحص إعداد SMTP وقالب البريد في لوحة Supabase. التفاصيل: $message';
+      return 'خدمة البريد في Supabase رفضت الإرسال. بعد إصلاح المفتاح افحص إعداد SMTP وقالب البريد. التفاصيل: $message';
     }
     if (lower.contains('signup') && lower.contains('disabled')) {
       return 'إنشاء الحسابات بالبريد معطّل في إعدادات Supabase. التفاصيل: $message';
