@@ -23,12 +23,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _replayTutorials() async {
     setState(() => _resettingTutorial = true);
-    await FirstRunService.replayFirstTwoTutorials();
+    await FirstRunService.replayAllTutorials();
     if (!mounted) return;
     setState(() => _resettingTutorial = false);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('تمت إعادة تفعيل شرح المرحلتين الأولى والثانية. افتحهما من خريطة الرحلة.'),
+        content: Text('تمت إعادة تفعيل شروح أنماط الألغاز العشرين. سيظهر كل شرح عند تجربة نمطه مجدداً.'),
       ),
     );
   }
@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showAboutDialog(
       context: context,
       applicationName: 'لُغز',
-      applicationVersion: '2.7.0',
+      applicationVersion: '2.8.0',
       applicationLegalese: 'لعبة ألغاز عربية للتفكير والملاحظة والمنطق.',
       children: const [
         SizedBox(height: 8),
@@ -132,8 +132,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.school_outlined, color: LughzTheme.gold),
-                  title: const Text('إعادة شرح أول مرحلتين'),
-                  subtitle: const Text('اعرض تعليمات اللعب التفاعلية مرة أخرى.'),
+                  title: const Text('إعادة جميع شروح الألغاز'),
+                  subtitle: const Text('أعد تفعيل شرح أنماط الألغاز العشرين والمرحلتين التمهيديتين.'),
                   trailing: _resettingTutorial
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.refresh),
