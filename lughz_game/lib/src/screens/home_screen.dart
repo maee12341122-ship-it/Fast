@@ -6,8 +6,6 @@ import '../services/first_run_service.dart';
 import '../services/progress_service.dart';
 import '../services/in_app_notification_service.dart';
 import '../theme.dart';
-import 'competition_screen.dart';
-import 'hard_mode_clock.dart';
 import 'profile_screen.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
@@ -28,11 +26,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Set<String> completed = {};
   int coins = 30;
-  int xp = 0;
-  int stars = 0;
-  int streak = 0;
-  int achievements = 0;
-  Map<String, dynamic> daily = {};
   bool loading = true;
 
   @override
@@ -88,22 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final values = await Future.wait<dynamic>([
       progress.completed(),
       progress.coins(),
-      progress.xp(),
-      progress.stars(),
-      progress.streak(),
-      progress.achievements(),
-      progress.dailyState(),
       InAppNotificationService.unreadCount(),
     ]);
     if (!mounted) return;
     setState(() {
       completed = values[0] as Set<String>;
       coins = values[1] as int;
-      xp = values[2] as int;
-      stars = values[3] as int;
-      streak = values[4] as int;
-      achievements = (values[5] as Set<String>).length;
-      daily = values[6] as Map<String, dynamic>;
       loading = false;
     });
   }
@@ -137,40 +120,6 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => next.isRemote
             ? RemotePuzzleScreen(level: next)
             : PuzzleScreen(level: next),
-      ),
-    );
-    await refresh();
-  }
-
-  PuzzleLevel _todayChallenge() {
-    final eligible = levels
-        .where((level) => !level.isRemote && isLevelUnlocked(level, completed))
-        .toList()
-      ..sort((a, b) => a.id.compareTo(b.id));
-    final pool = eligible.isEmpty
-        ? levels.where((level) => !level.isRemote).toList()
-        : eligible;
-    final dayNumber = DateTime.now().difference(DateTime(2020, 1, 1)).inDays;
-    return pool[dayNumber % pool.length];
-  }
-
-  Future<void> _playDailyChallenge() async {
-    final level = _todayChallenge();
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => PuzzleScreen(level: level)),
-    );
-    await refresh();
-  }
-
-  Future<void> _openCompetition() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('ساحة التنافس')),
-          body: const CompetitionScreen(),
-        ),
       ),
     );
     await refresh();
@@ -443,59 +392,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       );
 
-  Widget _statsGrid(int unlockedWorlds) => GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 9,
-        crossAxisSpacing: 9,
-        childAspectRatio: 2.25,
-        children: [
-          _statCard(Icons.bolt_rounded, '$xp', 'نقاط الخبرة', LughzTheme.gold),
-          _statCard(Icons.star_rounded, '$stars', 'النجوم', LughzTheme.mint),
-          _statCard(Icons.local_fire_department_rounded, '$streak', 'أيام متتالية', LughzTheme.coral),
-          _statCard(Icons.flag_rounded, '$unlockedWorlds/20', 'عوالم مفتوحة', LughzTheme.violet),
-        ],
-      );
-
-  Widget _statCard(IconData icon, String value, String label, Color color) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: LughzTheme.panel,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withOpacity(.20)),
-        ),
-        child: Row(children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withOpacity(.13),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 19),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: LughzTheme.muted, fontSize: 10)),
-              ],
-            ),
-          ),
-        ]),
-      );
-
   Widget _sectionHeading(String title, String subtitle, {Widget? trailing}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 11),
@@ -532,187 +428,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 5),
         Text(label, style: const TextStyle(color: LughzTheme.muted, fontSize: 10)),
       ]);
-
-  Widget _visitedDestinations() {
-    final visited = worlds.where((world) => levelsForWorld(world.id)
-        .any((level) => completed.contains(level.id))).toList();
-    if (visited.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: LughzTheme.panel,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: const Row(children: [
-          Icon(Icons.explore_outlined, color: LughzTheme.gold),
-          SizedBox(width: 10),
-          Expanded(child: Text('أول دولة تنتظرك! أكمل مرحلة لتظهر هنا وجهاتك التي زرتها.', style: TextStyle(color: LughzTheme.muted, fontSize: 12, height: 1.5))),
-        ]),
-      );
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _sectionHeading('الدول التي زرتها', 'سجل رحلتك يظهر هنا مباشرة'),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: visited.map((world) => ActionChip(
-          avatar: Text(countryFlagForWorld(world)),
-          label: Text(countryNameForWorld(world)),
-          onPressed: () => _openWorld(world),
-          backgroundColor: LughzTheme.panel,
-          side: BorderSide(color: world.color.withOpacity(.35)),
-        )).toList(),
-      ),
-    ]);
-  }
-
-  Widget _achievementQuickCard() => InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const ProfileScreen()),
-        ),
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: LughzTheme.panel,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: LughzTheme.gold.withOpacity(.2)),
-          ),
-          child: Row(children: [
-            const Icon(Icons.military_tech_rounded, color: LughzTheme.gold, size: 25),
-            const SizedBox(width: 10),
-            const Expanded(child: Text('إنجازاتك وأوسمتك', style: TextStyle(fontWeight: FontWeight.w800))),
-            Text('$achievements', style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900, fontSize: 17)),
-            const SizedBox(width: 5),
-            const Icon(Icons.chevron_left_rounded, color: LughzTheme.muted),
-          ]),
-        ),
-      );
-
-  Widget _dailyChallengeCard(int solved) => Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          color: LughzTheme.panel,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: LughzTheme.gold.withOpacity(.22)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.today_rounded, color: LughzTheme.gold),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('تحدي اليوم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
-            _pill('$solved/3', LughzTheme.gold),
-          ]),
-          const SizedBox(height: 7),
-          const Text('حل ثلاث مراحل اليوم، واجمع نقاط الخبرة والعملات، وحافظ على سلسلة انتصاراتك.',
-              style: TextStyle(color: LughzTheme.muted, fontSize: 12, height: 1.5)),
-          const SizedBox(height: 11),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: LinearProgressIndicator(
-              value: (solved / 3).clamp(0, 1).toDouble(),
-              minHeight: 6,
-              backgroundColor: Colors.white10,
-              color: LughzTheme.gold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _playDailyChallenge,
-              icon: const Icon(Icons.bolt_rounded),
-              label: const Text('ابدأ تحدي اليوم'),
-            ),
-          ),
-        ]),
-      );
-
-  Widget _competitionCard() => InkWell(
-        onTap: _openCompetition,
-        borderRadius: BorderRadius.circular(22),
-        child: Ink(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF45376E), Color(0xFF242B4C)],
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-            ),
-            border: Border.all(color: LughzTheme.violet.withOpacity(.42)),
-          ),
-          child: Row(children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: LughzTheme.gold.withOpacity(.14),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(Icons.emoji_events_rounded, color: LughzTheme.gold, size: 27),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ساحة المنافسة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-              SizedBox(height: 4),
-              Text('الترتيب العالمي • الأصدقاء • المواسم والتحديات', style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
-            ])),
-            const Icon(Icons.chevron_left_rounded, color: Colors.white70),
-          ]),
-        ),
-      );
-
-  Widget _modeGrid() => Wrap(
-        spacing: 7,
-        runSpacing: 7,
-        children: PuzzleType.values.map((type) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: LughzTheme.panel,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Colors.white.withOpacity(.06)),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(type.icon, style: const TextStyle(fontSize: 15)),
-            const SizedBox(width: 6),
-            Text(type.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-          ]),
-        )).toList(),
-      );
-
-  Widget _nextDestinationCard(PuzzleLevel next, WorldInfo world) => InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: _playNext,
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: LughzTheme.panel,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: world.color.withOpacity(.35)),
-          ),
-          child: Row(children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: world.color.withOpacity(.15),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              alignment: Alignment.center,
-              child: Text(countryFlagForWorld(world), style: const TextStyle(fontSize: 29)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${countryNameForWorld(world)} • ${world.name}', style: const TextStyle(fontWeight: FontWeight.w900)),
-              const SizedBox(height: 4),
-              Text('المرحلة ${next.number} • ${next.type.label} • الصعوبة ${next.difficulty}/5', style: const TextStyle(color: LughzTheme.muted, fontSize: 11)),
-            ])),
-            const Icon(Icons.play_circle_fill_rounded, size: 32, color: LughzTheme.mint),
-          ]),
-        ),
-      );
 
   Widget _pill(String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
