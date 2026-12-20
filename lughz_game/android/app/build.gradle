@@ -6,7 +6,10 @@ plugins {
 }
 
 def releaseSigningConfigured = [
-    "CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD"
+    "CM_KEYSTORE_PATH",
+    "CM_KEYSTORE_PASSWORD",
+    "CM_KEY_ALIAS",
+    "CM_KEY_PASSWORD"
 ].every { key ->
     def value = System.getenv(key)
     value != null && !value.trim().isEmpty()
@@ -15,7 +18,6 @@ def releaseSigningConfigured = [
 android {
     namespace "com.lughz.game"
 
-    // Google Mobile Ads Flutter 9.x uses the current GMA Android SDK.
     compileSdk 36
     ndkVersion flutter.ndkVersion
 
@@ -29,25 +31,29 @@ android {
     }
 
     defaultConfig {
+        // Read AdMob App ID from Codemagic environment.
+        def admobAppId = System.getenv("ADMOB_APP_ID")?.trim()
+
+        // Use Google's official test App ID if no value is supplied.
+        if (admobAppId == null || admobAppId.isEmpty()) {
+            admobAppId = "ca-app-pub-3940256099942544~3347511713"
+        }
+
         manifestPlaceholders = [
             applicationName: "android.app.Application",
-            ADMOB_APP_ID: (System.getenv("ADMOB_APP_ID") ?: "")
+            ADMOB_APP_ID: admobAppId
         ]
 
         applicationId "com.lughz.game"
 
-        // GMA SDK 25.x requires Android API 24 or newer.
         minSdk 24
-
-        // Android API 36 target.
         targetSdk 36
 
         versionCode flutter.versionCode
         versionName flutter.versionName
     }
 
-    // Use the private Codemagic keystore for store releases.
-    // Debug signing remains a local fallback only.
+    // Release signing configuration.
     if (releaseSigningConfigured) {
         signingConfigs {
             release {
@@ -61,7 +67,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig (
+            signingConfig(
                 releaseSigningConfigured
                     ? signingConfigs.release
                     : signingConfigs.debug
