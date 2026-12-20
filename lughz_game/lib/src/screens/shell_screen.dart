@@ -64,6 +64,7 @@ class _ShellScreenState extends State<ShellScreen> {
         final current = index >= pages.length ? pages.length - 1 : index;
         final user = CloudService.currentUser;
         return Scaffold(
+          backgroundColor: LughzTheme.ink,
           drawer: Drawer(
             backgroundColor: LughzTheme.panel,
             child: SafeArea(
@@ -138,12 +139,13 @@ class _ShellScreenState extends State<ShellScreen> {
               ),
             ),
           ),
-          body: SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              child: KeyedSubtree(
-                key: ValueKey('${isAdmin ? 'admin' : 'player'}-$current'),
-                child: pages[current],
+          body: ColoredBox(
+            color: LughzTheme.ink,
+            child: SafeArea(
+              child: IndexedStack(
+                index: current,
+                sizing: StackFit.expand,
+                children: pages,
               ),
             ),
           ),
