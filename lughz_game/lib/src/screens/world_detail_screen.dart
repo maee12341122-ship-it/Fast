@@ -4,253 +4,237 @@ import '../models.dart';
 import '../services/progress_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
-import 'remote_puzzle_screen.dart';
 
 class WorldDetailScreen extends StatefulWidget {
   const WorldDetailScreen({super.key, required this.world});
   final WorldInfo world;
+
   @override
   State<WorldDetailScreen> createState() => _WorldDetailScreenState();
 }
 
 class _WorldDetailScreenState extends State<WorldDetailScreen> {
-  final service = ProgressService();
-  Set<String> completed = {};
-  PuzzleType? filter;
+  final _progress = ProgressService();
+  Set<String> _completed = <String>{};
+  Map<String, int> _levelStars = <String, int>{};
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    load();
+    _load();
   }
 
-  Future<void> load() async {
-    final c = await service.completed();
-    if (mounted) setState(() => completed = c);
+  Future<void> _load() async {
+    final values = await Future.wait<Object?>([
+      _progress.completed(),
+      _progress.levelStars(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _completed = values[0] as Set<String>;
+      _levelStars = values[1] as Map<String, int>;
+      _loading = false;
+    });
+  }
+
+  Future<void> _openLevel(PuzzleLevel level) async {
+    if (!isLevelUnlocked(level, _completed)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('هذه المرحلة مغلقة. أكمل المرحلة السابقة أولاً.')),
+      );
+      return;
+    }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PuzzleScreen(level: level)));
+    await _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final allItems = levelsForWorld(widget.world.id).toList()
-      ..sort((a, b) => a.number.compareTo(b.number));
-    final typeCounts = <PuzzleType, int>{};
-    for (final item in allItems) {
-      typeCounts[item.type] = (typeCounts[item.type] ?? 0) + 1;
-    }
-    final items = filter == null
-        ? allItems
-        : allItems.where((level) => level.type == filter).toList();
-    final done = allItems.where((e) => completed.contains(e.id)).length;
-    final progress = allItems.isEmpty ? 0.0 : done / allItems.length;
+    final world = widget.world;
+    final items = levelsForWorld(world.id);
+    final done = items.where((level) => _completed.contains(level.id)).length;
+    final ratio = (done / items.length).clamp(0.0, 1.0).toDouble();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(countryNameForWorld(widget.world)),
-        actions: [
-          IconButton(onPressed: load, icon: const Icon(Icons.refresh), tooltip: 'تحديث التقدم'),
-        ],
+        title: Text('${world.flag} ${world.country}'),
+        actions: [IconButton(onPressed: _load, tooltip: 'تحديث التقدم', icon: const Icon(Icons.refresh_rounded))],
       ),
       body: RefreshIndicator(
-        onRefresh: load,
+        onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(17, 8, 17, 28),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
           children: [
-            _worldHero(done: done, total: allItems.length, progress: progress),
-            const SizedBox(height: 18),
+            _WorldHero(world: world, done: done, ratio: ratio),
+            const SizedBox(height: 21),
             Row(children: [
-              const Expanded(child: Text('مسارات التفكير', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-              Text('${typeCounts.length} أنماط', style: const TextStyle(color: LughzTheme.mint, fontWeight: FontWeight.w800)),
+              const Expanded(child: Text('مسار المغامرة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+              Text('${items.length} بوابات', style: const TextStyle(color: LughzTheme.muted, fontSize: 11)),
             ]),
-            const SizedBox(height: 10),
-            if (typeCounts.isEmpty)
-              const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('ستظهر المسارات هنا بعد نشر مراحل هذا العالم.')))
-            else
-              SizedBox(
-                height: 112,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: typeCounts.length + 1,
-                  separatorBuilder: (_, __) => const SizedBox(width: 9),
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return _ModeCard(
-                        title: 'كل الأنماط',
-                        icon: '✨',
-                        count: allItems.length,
-                        selected: filter == null,
-                        color: LughzTheme.gold,
-                        onTap: () => setState(() => filter = null),
-                      );
-                    }
-                    final type = typeCounts.keys.elementAt(index - 1);
-                    return _ModeCard(
-                      title: type.label,
-                      icon: type.icon,
-                      count: typeCounts[type]!,
-                      selected: filter == type,
-                      color: widget.world.color,
-                      onTap: () => setState(() => filter = filter == type ? null : type),
-                    );
-                  },
-                ),
-              ),
-            const SizedBox(height: 18),
-            Row(children: [
-              const Expanded(child: Text('مراحل العالم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-              Text('${items.where((e) => completed.contains(e.id)).length}/${items.length}', style: const TextStyle(color: LughzTheme.muted, fontWeight: FontWeight.w700)),
-            ]),
-            const SizedBox(height: 10),
-            if (items.isEmpty)
-              const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('لا توجد مراحل ضمن هذا النمط بعد.')))
-            else
-              ...items.map((level) {
-                final isDone = completed.contains(level.id);
-                final unlocked = isLevelUnlocked(level, completed);
-                return _LevelTile(
-                  level: level,
-                  completed: isDone,
-                  unlocked: unlocked,
-                  accent: widget.world.color,
-                  onTap: !unlocked ? null : () async {
-                    await Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => level.isRemote
-                          ? RemotePuzzleScreen(level: level)
-                          : PuzzleScreen(level: level),
-                    ));
-                    await load();
-                  },
-                );
-              }),
+            const SizedBox(height: 5),
+            const Text('كل بوابة تختبر مهارة مختلفة. افتحها بالترتيب واجمع النجوم.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
             const SizedBox(height: 16),
-            Card(
-              color: LughzTheme.panel2.withValues(alpha: .55),
-              child: const Padding(
-                padding: EdgeInsets.all(15),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.tips_and_updates_outlined, color: LughzTheme.gold),
-                  SizedBox(width: 10),
-                  Expanded(child: Text('كل عالم يجمع أكثر من أسلوب للتفكير. بدّل بين الأنماط عندما تحتاج إلى تحدٍ مختلف، وحافظ على نجومك لفتح المسارات التالية.', style: TextStyle(color: Colors.white70, height: 1.55))),
+            if (_loading)
+              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+            else
+              ...items.asMap().entries.map((entry) => _LevelRouteNode(
+                level: entry.value,
+                world: world,
+                completed: _completed.contains(entry.value.id),
+                unlocked: isLevelUnlocked(entry.value, _completed),
+                stars: _levelStars[entry.value.id] ?? 0,
+                boss: entry.key == items.length - 1,
+                last: entry.key == items.length - 1,
+                onTap: () => _openLevel(entry.value),
+              )),
+            const SizedBox(height: 10),
+            if (done == items.length)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: LughzTheme.gold.withOpacity(.12), borderRadius: BorderRadius.circular(22), border: Border.all(color: LughzTheme.gold.withOpacity(.35))),
+                child: const Row(children: [
+                  Text('🏆', style: TextStyle(fontSize: 30)),
+                  SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('تم فتح هذه الوجهة بالكامل!', style: TextStyle(fontWeight: FontWeight.w900)),
+                    Text('أحسنت. الطريق إلى القارة التالية أصبح أقرب.', style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
+                  ])),
                 ]),
               ),
-            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _worldHero({required int done, required int total, required double progress}) {
+class _WorldHero extends StatelessWidget {
+  const _WorldHero({required this.world, required this.done, required this.ratio});
+  final WorldInfo world;
+  final int done;
+  final double ratio;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(19),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [widget.world.color.withValues(alpha: .36), const Color(0xFF202744), LughzTheme.panel],
-        ),
-        border: Border.all(color: widget.world.color.withValues(alpha: .45)),
-        boxShadow: [BoxShadow(color: widget.world.color.withValues(alpha: .08), blurRadius: 22, offset: const Offset(0, 9))],
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [world.color.withOpacity(.32), LughzTheme.panel, const Color(0xFF211A27)]),
+        border: Border.all(color: world.color.withOpacity(.38)),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 66,
-            height: 66,
-            decoration: BoxDecoration(color: Colors.black.withValues(alpha: .17), borderRadius: BorderRadius.circular(20)),
-            alignment: Alignment.center,
-            child: Text(widget.world.emoji, style: const TextStyle(fontSize: 38)),
-          ),
-          const SizedBox(width: 13),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${countryFlagForWorld(widget.world)}  ${countryNameForWorld(widget.world)}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(widget.world.subtitle, style: const TextStyle(color: Colors.white70, height: 1.4)),
-            if (countryCodeForWorld(widget.world).isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 5), child: Text(countryCodeForWorld(widget.world), style: const TextStyle(color: LughzTheme.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-          ])),
+      child: Stack(children: [
+        Positioned(left: 0, top: -8, child: Text(world.emoji, style: TextStyle(fontSize: 86, color: Colors.white.withOpacity(.12)))),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(world.flag, style: const TextStyle(fontSize: 28)),
+            const SizedBox(width: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: world.color.withOpacity(.17), borderRadius: BorderRadius.circular(20)), child: Text(world.continent, style: TextStyle(color: world.color, fontSize: 11, fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 13),
+          Text(world.name, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text('${world.country} • ${world.landmark}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 17),
+          Row(children: [
+            Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: ratio, minHeight: 8, backgroundColor: Colors.white12, color: world.color))),
+            const SizedBox(width: 12),
+            Text('$done/${world.levelCount}', style: const TextStyle(fontWeight: FontWeight.w900, color: LughzTheme.gold)),
+          ]),
+          const SizedBox(height: 6),
+          const Text('تقدّمك في هذه الوجهة', style: TextStyle(color: LughzTheme.muted, fontSize: 10)),
         ]),
-        const SizedBox(height: 20),
-        Row(children: [
-          const Expanded(child: Text('تقدمك في العالم', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700))),
-          Text('$done / $total', style: const TextStyle(color: LughzTheme.mint, fontWeight: FontWeight.w900)),
-        ]),
-        const SizedBox(height: 9),
-        ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: Colors.black26, color: widget.world.color)),
       ]),
     );
   }
 }
 
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({required this.title, required this.icon, required this.count, required this.selected, required this.color, required this.onTap});
-  final String title;
-  final String icon;
-  final int count;
-  final bool selected;
-  final Color color;
+class _LevelRouteNode extends StatelessWidget {
+  const _LevelRouteNode({
+    required this.level,
+    required this.world,
+    required this.completed,
+    required this.unlocked,
+    required this.stars,
+    required this.boss,
+    required this.last,
+    required this.onTap,
+  });
+
+  final PuzzleLevel level;
+  final WorldInfo world;
+  final bool completed;
+  final bool unlocked;
+  final int stars;
+  final bool boss;
+  final bool last;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(17),
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: 118,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: selected ? color.withValues(alpha: .20) : LughzTheme.panel,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: selected ? color : Colors.white12, width: selected ? 1.5 : 1),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Text(icon, style: const TextStyle(fontSize: 23)), const Spacer(), Text('$count', style: TextStyle(color: selected ? color : LughzTheme.muted, fontWeight: FontWeight.w900))]),
-        const Spacer(),
-        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-      ]),
-    ),
-  );
-}
-
-class _LevelTile extends StatelessWidget {
-  const _LevelTile({required this.level, required this.completed, required this.unlocked, required this.accent, required this.onTap});
-  final PuzzleLevel level;
-  final bool completed;
-  final bool unlocked;
-  final Color accent;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
-    child: Material(
-      color: LughzTheme.panel,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-          child: Row(children: [
+  Widget build(BuildContext context) {
+    final accent = completed ? LughzTheme.gold : unlocked ? world.color : LughzTheme.muted;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 48,
+          child: Column(children: [
             Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: completed ? LughzTheme.mint.withValues(alpha: .16) : accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(15)),
+              width: 38,
+              height: 38,
               alignment: Alignment.center,
-              child: Text(completed ? '★' : (unlocked ? level.type.icon : '🔒'), style: const TextStyle(fontSize: 22)),
+              decoration: BoxDecoration(
+                color: accent.withOpacity(.16),
+                shape: BoxShape.circle,
+                border: Border.all(color: accent.withOpacity(.65), width: 2),
+                boxShadow: unlocked ? [BoxShadow(color: accent.withOpacity(.13), blurRadius: 10)] : null,
+              ),
+              child: Icon(completed ? Icons.check_rounded : unlocked ? (boss ? Icons.workspace_premium_rounded : Icons.play_arrow_rounded) : Icons.lock_rounded, color: accent, size: boss ? 21 : 19),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(level.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
-              const SizedBox(height: 4),
-              Text('مرحلة ${level.number} • ${level.type.label} • ${'★' * level.difficulty}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LughzTheme.muted, fontSize: 11)),
-            ])),
-            const SizedBox(width: 8),
-            Icon(completed ? Icons.check_circle : unlocked ? Icons.play_circle_fill : Icons.lock_outline, color: completed ? LughzTheme.mint : unlocked ? accent : LughzTheme.muted),
+            if (!last) Container(width: 2, height: 90, margin: const EdgeInsets.symmetric(vertical: 4), color: world.color.withOpacity(.28)),
           ]),
         ),
-      ),
-    ),
-  );
+        const SizedBox(width: 9),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: LughzTheme.panel,
+              borderRadius: BorderRadius.circular(19),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(19),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(19), border: Border.all(color: boss ? LughzTheme.gold.withOpacity(.45) : accent.withOpacity(unlocked ? .27 : .10))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Text('المرحلة ${level.number.toString().padLeft(2, '0')}', style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                      const Spacer(),
+                      if (boss) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: LughzTheme.gold.withOpacity(.13), borderRadius: BorderRadius.circular(12)), child: const Text('الزعيم الأخير', style: TextStyle(color: LughzTheme.gold, fontSize: 9, fontWeight: FontWeight.w900))),
+                    ]),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(child: Text(level.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+                      if (!unlocked) const Icon(Icons.lock_outline, color: LughzTheme.muted, size: 16),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('${level.type.icon} ${level.type.label}  •  ${'★' * level.difficulty}', style: const TextStyle(color: LughzTheme.muted, fontSize: 10)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Text(completed ? 'مكتملة' : unlocked ? 'جاهزة للعب' : 'أكمل السابقة لفتحها', style: TextStyle(color: completed ? LughzTheme.gold : unlocked ? world.color : LughzTheme.muted, fontSize: 10, fontWeight: FontWeight.w800)),
+                      const Spacer(),
+                      if (completed) ...List.generate(3, (index) => Padding(padding: const EdgeInsets.only(right: 2), child: Icon(Icons.star_rounded, size: 15, color: index < stars ? LughzTheme.gold : Colors.white12)))
+                      else Text('+${5 + level.difficulty} 🪙', style: const TextStyle(color: LughzTheme.gold, fontSize: 10, fontWeight: FontWeight.w900)),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }

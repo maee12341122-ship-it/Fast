@@ -95,7 +95,7 @@ class WorldAtlasWidget extends StatelessWidget {
   }
 
   Widget _compactStrip() => Container(
-        height: 132,
+        height: 152,
         decoration: BoxDecoration(
           color: LughzTheme.panel,
           borderRadius: BorderRadius.circular(24),
