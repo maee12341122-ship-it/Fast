@@ -8,6 +8,7 @@ import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
 import '../theme.dart';
 import 'hard_mode_clock.dart';
+import 'puzzle_guide.dart';
 
 /// Player for live CMS stages. Accepted answers never leave the private schema.
 /// The widget chooses a suitable interaction from the stage type and public
@@ -48,6 +49,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     _orderedItems = [...level.groupItems]..shuffle(math.Random());
     _mazePath.add(level.mazeStart);
     _restoreHints();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PuzzleGuide.showFirstVisit(context, level.type);
+    });
   }
 
   @override
@@ -259,6 +263,11 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       appBar: AppBar(
         title: Text('العالم ${level.world} • المرحلة ${level.number}'),
         actions: [
+          IconButton(
+            tooltip: 'شرح هذا النمط',
+            onPressed: () => PuzzleGuide.show(context, level.type),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
           IconButton(
             tooltip: 'التلميح الأول • 12 عملة',
             onPressed: _hintBusy ? null : _firstHint,
