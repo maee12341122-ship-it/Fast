@@ -15,8 +15,8 @@ void main() {
 
   testWidgets('tab switching keeps a visible page instead of a blank body',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 1800));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
