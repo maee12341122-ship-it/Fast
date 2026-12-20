@@ -191,7 +191,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         OutlinedButton.icon(
                             onPressed: _signOut,
                             icon: const Icon(Icons.logout),
-                            label: const Text('تسجيل الخروج وتجربة بريد آخر')),
+                            label: const Text('تسجيل الخروج وتبديل الحساب')),
                       ],
                       if (_message.isNotEmpty)
                         Padding(
