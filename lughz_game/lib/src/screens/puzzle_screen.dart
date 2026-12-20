@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'challenge_engine.dart';
 import 'relation_engine.dart';
 import 'hard_mode_clock.dart';
+import 'puzzle_guide.dart';
 
 class PuzzleScreen extends StatefulWidget {
   const PuzzleScreen({super.key, required this.level});
@@ -47,7 +48,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   Future<void> _showGuidedTutorial() async {
     final l = widget.level;
-    if (l.world != 1 || (l.number != 1 && l.number != 2)) return;
+    final isIntroLevel = l.world == 1 && (l.number == 1 || l.number == 2);
+    if (!isIntroLevel) {
+      await PuzzleGuide.showFirstVisit(context, l.type);
+      return;
+    }
     if (await FirstRunService.tutorialWasSeen(l.world, l.number) || !mounted) return;
 
     final steps = l.number == 1
@@ -258,19 +263,26 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       child: Scaffold(
         appBar: AppBar(
         title: Text('العالم ${l.world}  •  المرحلة ${l.number}'),
-        actions: isEngineChallenge
-            ? const []
-            : [
-                IconButton(
-                    onPressed: hintBusy ? null : showHint,
-                    icon: const Icon(Icons.lightbulb_outline),
-                    tooltip: 'التلميح الأول • 12 عملة مرة واحدة'),
-                IconButton(
-                    onPressed: hintBusy ? null : showSecondHint,
-                    icon: const Icon(Icons.ondemand_video_outlined),
-                    tooltip: 'التلميح الثاني • إعلان مكافأة'),
-                const SizedBox(width: 4),
-              ],
+        actions: [
+          IconButton(
+            tooltip: 'شرح هذا النمط',
+            onPressed: () => PuzzleGuide.show(context, l.type),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
+          if (!isEngineChallenge) ...[
+            IconButton(
+              onPressed: hintBusy ? null : showHint,
+              icon: const Icon(Icons.lightbulb_outline),
+              tooltip: 'التلميح الأول • 12 عملة مرة واحدة',
+            ),
+            IconButton(
+              onPressed: hintBusy ? null : showSecondHint,
+              icon: const Icon(Icons.ondemand_video_outlined),
+              tooltip: 'التلميح الثاني • إعلان مكافأة',
+            ),
+          ],
+          const SizedBox(width: 4),
+        ],
       ),
       body: SafeArea(
         child: Column(
