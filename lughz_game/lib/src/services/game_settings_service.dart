@@ -23,6 +23,7 @@ class GameSettingsService {
       ValueNotifier<bool>(true);
 
   static bool _loaded = false;
+  static DateTime? _lastNotificationFeedback;
 
   @visibleForTesting
   static void resetForTesting() {
@@ -98,6 +99,35 @@ class GameSettingsService {
       await prefs.setBool(_hardModeKey, value);
     } catch (e) {
       debugPrint('setHardMode error: $e');
+    }
+  }
+
+
+  /// Plays one gentle system click and a light haptic for a new in-app
+  /// notification. Repeated events within two seconds are coalesced.
+  static Future<void> notificationFeedback() async {
+    await load();
+    final now = DateTime.now();
+    final previous = _lastNotificationFeedback;
+    if (previous != null &&
+        now.difference(previous) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastNotificationFeedback = now;
+
+    if (vibrationEnabled.value) {
+      try {
+        await HapticFeedback.lightImpact();
+      } catch (e) {
+        debugPrint('Notification haptic error: $e');
+      }
+    }
+    if (soundEnabled.value) {
+      try {
+        await SystemSound.play(SystemSoundType.click);
+      } catch (e) {
+        debugPrint('Notification sound error: $e');
+      }
     }
   }
 
