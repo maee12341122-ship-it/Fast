@@ -28,9 +28,30 @@ class FirstRunService {
     await prefs.setBool(_tutorialKey(world, number), true);
   }
 
-  static Future<void> replayFirstTwoTutorials() async {
+  static String _modeTutorialKey(String mode) =>
+      'lughz_mode_tutorial_${mode}_v1';
+
+  static Future<bool> modeTutorialWasSeen(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_modeTutorialKey(mode)) == true;
+  }
+
+  static Future<void> markModeTutorialSeen(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_modeTutorialKey(mode), true);
+  }
+
+  static Future<void> replayAllTutorials() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tutorialKey(1, 1));
     await prefs.remove(_tutorialKey(1, 2));
+    for (final key in prefs.getKeys()) {
+      if (key.startsWith('lughz_mode_tutorial_')) {
+        await prefs.remove(key);
+      }
+    }
   }
+
+  /// Kept for compatibility with existing callers and older app versions.
+  static Future<void> replayFirstTwoTutorials() => replayAllTutorials();
 }
