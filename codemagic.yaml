@@ -125,14 +125,14 @@ workflows:
         script: |
           set -eu
 
-          if ! flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1; then
+          if ! flutter analyze --fatal-warnings --no-fatal-infos > analyze.log 2>&1; then
             echo "Flutter analyzer found errors. Full report:"
             cat analyze.log
             exit 1
           fi
 
-          tail -n 80 analyze.log
-          echo "Flutter analysis passed. Full report saved to analyze.log"
+          cat analyze.log
+          echo "Flutter analysis passed with no errors or warnings. Full report saved to analyze.log"
 
       - name: Run Flutter Tests
         script: |
