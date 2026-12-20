@@ -142,10 +142,20 @@ class _ShellScreenState extends State<ShellScreen> {
           body: ColoredBox(
             color: LughzTheme.ink,
             child: SafeArea(
+              // Only the selected tab is built. Building all six tabs at once
+              // (each one hitting storage/network in initState) made the app
+              // heavy and, when one tab failed, turned the whole body grey.
+              // A tab is rebuilt fresh each time it is opened, so progress,
+              // coins and the map are always up to date.
               child: IndexedStack(
                 index: current,
                 sizing: StackFit.expand,
-                children: pages,
+                children: [
+                  for (var i = 0; i < pages.length; i++)
+                    i == current
+                        ? KeyedSubtree(key: ValueKey('tab-$i'), child: pages[i])
+                        : const SizedBox.shrink(),
+                ],
               ),
             ),
           ),

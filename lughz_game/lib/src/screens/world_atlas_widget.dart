@@ -4,9 +4,10 @@ import '../content.dart';
 import '../models.dart';
 import '../theme.dart';
 
-/// Shared interactive world atlas used on both the home screen and journey tab.
-/// Pins are positioned from approximate country-centre coordinates. The
-/// continent silhouettes are decorative and are not political borders.
+/// Shared world atlas used on the home screen (compact strip) and the journey
+/// tab (full view). Countries are grouped by continent in clear cards instead
+/// of being pinned on a drawn map, so no two destinations ever overlap and
+/// every one is easy to tap on a phone.
 class WorldAtlasWidget extends StatelessWidget {
   const WorldAtlasWidget({
     super.key,
@@ -19,282 +20,258 @@ class WorldAtlasWidget extends StatelessWidget {
 
   final Set<String> completedIds;
   final ValueChanged<WorldInfo> onWorldTap;
+
+  /// Kept for compatibility. The full view now sizes itself to its content.
   final double height;
   final bool compact;
   final bool interactive;
 
-  static const Map<int, Offset> _countryCoordinates = {
-    // Approximate longitude / latitude, adjusted slightly for clustered pins.
-    1: Offset(45, 24), // Saudi Arabia
-    2: Offset(30, 26), // Egypt
-    3: Offset(-7, 32), // Morocco
-    4: Offset(138, 36), // Japan
-    5: Offset(13, 42), // Italy
-    6: Offset(2, 46), // France
-    7: Offset(10, 51), // Germany
-    8: Offset(35, 39), // Türkiye
-    9: Offset(134, -25), // Australia
-    10: Offset(-98, 39), // USA
-    11: Offset(78, 22), // India
-    12: Offset(-51, -10), // Brazil
-    13: Offset(22, 39), // Greece
-    14: Offset(-106, 56), // Canada
-    15: Offset(-3, 55), // United Kingdom
-    16: Offset(54, 24), // UAE
-    17: Offset(-4, 40), // Spain
-    18: Offset(-102, 23), // Mexico
-    19: Offset(24, -29), // South Africa
-    20: Offset(118, -2), // Indonesia
-  };
-
-  static const Map<int, Offset> _pinNudges = {
-    1: Offset(-.008, -.045),
-    2: Offset(-.020, .035),
-    5: Offset(-.035, -.060),
-    6: Offset(-.060, -.015),
-    7: Offset(.025, -.055),
-    8: Offset(.055, .010),
-    13: Offset(.075, .060),
-    15: Offset(-.065, -.075),
-    16: Offset(.035, .060),
-    17: Offset(-.075, .055),
-  };
-
-  Offset _normalizedPosition(WorldInfo world) {
-    final coordinate = _countryCoordinates[world.id] ?? Offset(0, 0);
-    final base = Offset((coordinate.dx + 180) / 360, (90 - coordinate.dy) / 180);
-    final nudge = _pinNudges[world.id] ?? Offset.zero;
-    return Offset(
-      (base.dx + nudge.dx).clamp(.055, .945).toDouble(),
-      (base.dy + nudge.dy).clamp(.10, .90).toDouble(),
-    );
-  }
+  static const List<({String title, String emoji, Color color, List<int> ids})>
+      _regions = [
+    (
+      title: 'الشرق الأوسط وآسيا',
+      emoji: '🌏',
+      color: LughzTheme.gold,
+      ids: [1, 16, 8, 11, 4, 20],
+    ),
+    (
+      title: 'أفريقيا',
+      emoji: '🌍',
+      color: LughzTheme.coral,
+      ids: [2, 3, 19],
+    ),
+    (
+      title: 'أوروبا',
+      emoji: '🏰',
+      color: LughzTheme.violet,
+      ids: [5, 6, 7, 13, 15, 17],
+    ),
+    (
+      title: 'الأمريكتان',
+      emoji: '🌎',
+      color: LughzTheme.mint,
+      ids: [10, 14, 18, 12],
+    ),
+    (
+      title: 'أوقيانوسيا',
+      emoji: '🦘',
+      color: LughzTheme.lime,
+      ids: [9],
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    if (compact) return _compactStrip();
+
+    final known = <int>{for (final r in _regions) ...r.ids};
+    final extra = worlds.where((w) => !known.contains(w.id)).toList();
+
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth.isFinite
           ? constraints.maxWidth
           : MediaQuery.sizeOf(context).width - 36;
-      final mapHeight = height;
-      final markerSize = compact ? 32.0 : 38.0;
-      return Container(
-        height: mapHeight,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: const Color(0xFF447786).withOpacity(.8)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(.22),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
+      final sections = <Widget>[];
+      for (final region in _regions) {
+        final items =
+            worlds.where((w) => region.ids.contains(w.id)).toList();
+        if (items.isEmpty) continue;
+        sections.add(_region(
+            region.title, region.emoji, region.color, items, width));
+      }
+      if (extra.isNotEmpty) {
+        sections.add(_region('وجهات إضافية', '✨', LughzTheme.gold, extra, width));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < sections.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            sections[i],
           ],
-        ),
-        child: InteractiveViewer(
-          minScale: compact ? 1 : .85,
-          maxScale: compact ? 1.8 : 2.25,
-          boundaryMargin: const EdgeInsets.all(32),
-          constrained: true,
-          child: SizedBox(
-            width: width,
-            height: mapHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(child: CustomPaint(painter: _WorldMapPainter())),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: _mapTag('أطلس العالم', Icons.public_rounded),
-                ),
-                Positioned(
-                  bottom: 12,
-                  left: 12,
-                  child: _mapTag(
-                    compact ? 'المس الدول لفتحها' : 'اسحب للتنقل • كبّر لاستكشاف الوجهات',
-                    Icons.touch_app_rounded,
-                  ),
-                ),
-                for (final world in worlds)
-                  Builder(builder: (context) {
-                    final point = _normalizedPosition(world);
-                    final done = levelsForWorld(world.id)
-                        .where((level) => completedIds.contains(level.id))
-                        .length;
-                    final unlocked = isWorldUnlocked(world.id, completedIds);
-                    final completed = done >= world.levelCount;
-                    final visited = done > 0;
-                    final color = !unlocked
-                        ? Colors.white54
-                        : completed
-                            ? LughzTheme.gold
-                            : visited
-                                ? LughzTheme.violet
-                                : LughzTheme.mint;
-                    return Positioned(
-                      left: point.dx * width - markerSize / 2,
-                      top: point.dy * mapHeight - markerSize / 2,
-                      width: markerSize,
-                      height: markerSize,
-                      child: Tooltip(
-                        message:
-                            '${countryFlagForWorld(world)} ${countryNameForWorld(world)} • $done/${world.levelCount}',
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: interactive ? () => onWorldTap(world) : null,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFF142A39),
-                                border: Border.all(color: color, width: 2.2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: color.withOpacity(.42),
-                                    blurRadius: 11,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: unlocked
-                                  ? Text(countryFlagForWorld(world),
-                                      style: TextStyle(fontSize: compact ? 17 : 20))
-                                  : Icon(Icons.lock_rounded,
-                                      color: Colors.white70,
-                                      size: compact ? 14 : 17),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            ),
-          ),
-        ),
+        ],
       );
     });
   }
 
-  Widget _mapTag(String label, IconData icon) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+  Widget _compactStrip() => Container(
+        height: 132,
         decoration: BoxDecoration(
-          color: const Color(0xE6122735),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.white.withOpacity(.12)),
+          color: LughzTheme.panel,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: LughzTheme.violet.withOpacity(.35)),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: LughzTheme.gold),
-          const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(fontSize: compact ? 9 : 10, color: Colors.white70)),
-        ]),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          itemCount: worlds.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 6),
+          itemBuilder: (_, i) => _node(worlds[i], 84),
+        ),
       );
-}
 
-class _WorldMapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    final background = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF102D40), Color(0xFF0C1F31), Color(0xFF17243D)],
-      ).createShader(bounds);
-    canvas.drawRect(bounds, background);
-
-    final grid = Paint()
-      ..color = const Color(0xFF83C7D2).withOpacity(.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (var i = 1; i < 6; i++) {
-      final y = size.height * i / 6;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    for (var i = 1; i < 8; i++) {
-      final x = size.width * i / 8;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-
-    final land = Paint()
-      ..color = const Color(0xFF28566A).withOpacity(.78)
-      ..style = PaintingStyle.fill;
-    final edge = Paint()
-      ..color = const Color(0xFF6DA8A8).withOpacity(.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    // Stylised continent silhouettes, intentionally without country borders.
-    final continents = <List<Offset>>[
-      [Offset(.055,.22),Offset(.12,.12),Offset(.22,.10),Offset(.28,.17),Offset(.25,.24),Offset(.31,.29),Offset(.28,.39),Offset(.23,.45),Offset(.22,.56),Offset(.17,.61),Offset(.13,.51),Offset(.12,.40),Offset(.07,.34)],
-      [Offset(.23,.55),Offset(.29,.58),Offset(.32,.68),Offset(.30,.79),Offset(.27,.91),Offset(.23,.86),Offset(.21,.75),Offset(.19,.65)],
-      [Offset(.43,.18),Offset(.49,.13),Offset(.56,.15),Offset(.59,.22),Offset(.55,.28),Offset(.59,.35),Offset(.55,.42),Offset(.51,.38),Offset(.49,.31),Offset(.44,.29)],
-      [Offset(.49,.39),Offset(.55,.38),Offset(.58,.46),Offset(.56,.58),Offset(.53,.69),Offset(.48,.72),Offset(.45,.61),Offset(.46,.49)],
-      [Offset(.56,.16),Offset(.64,.10),Offset(.76,.11),Offset(.85,.18),Offset(.91,.27),Offset(.87,.38),Offset(.80,.40),Offset(.75,.33),Offset(.68,.36),Offset(.62,.29),Offset(.58,.24)],
-      [Offset(.76,.55),Offset(.84,.55),Offset(.90,.63),Offset(.87,.75),Offset(.82,.80),Offset(.77,.72)],
-      [Offset(.86,.15),Offset(.91,.12),Offset(.96,.17),Offset(.94,.23),Offset(.89,.22)],
-    ];
-
-    for (final points in continents) {
-      final path = _pathFromNormalized(points, size);
-      canvas.drawPath(path, land);
-      canvas.drawPath(path, edge);
-    }
-
-    // Soft route arcs between the featured destinations.
-    final route = Paint()
-      ..color = LughzTheme.mint.withOpacity(.28)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final routePath = Path()
-      ..moveTo(size.width * .18, size.height * .26)
-      ..quadraticBezierTo(size.width * .42, size.height * .08,
-          size.width * .58, size.height * .26)
-      ..quadraticBezierTo(size.width * .72, size.height * .42,
-          size.width * .82, size.height * .26)
-      ..quadraticBezierTo(size.width * .65, size.height * .64,
-          size.width * .72, size.height * .78);
-    canvas.drawPath(routePath, route);
-
-    final stars = Paint()..color = Colors.white.withOpacity(.24);
-    for (var i = 0; i < 38; i++) {
-      final x = ((i * 73 + 19) % 997) / 997 * size.width;
-      final y = ((i * 137 + 11) % 991) / 991 * size.height;
-      canvas.drawCircle(Offset(x, y), (i % 3 + 1) * .55, stars);
-    }
-
-    final compassCenter = Offset(size.width * .91, size.height * .86);
-    final compassPaint = Paint()
-      ..color = LughzTheme.gold.withOpacity(.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.drawCircle(compassCenter, 15, compassPaint);
-    final compass = Path()
-      ..moveTo(compassCenter.dx, compassCenter.dy - 11)
-      ..lineTo(compassCenter.dx + 4, compassCenter.dy + 7)
-      ..lineTo(compassCenter.dx, compassCenter.dy + 3)
-      ..lineTo(compassCenter.dx - 4, compassCenter.dy + 7)
-      ..close();
-    canvas.drawPath(compass, Paint()..color = LughzTheme.gold.withOpacity(.7));
+  Widget _region(String title, String emoji, Color color,
+      List<WorldInfo> items, double width) {
+    final doneCountries = items.where((w) {
+      final total = levelsForWorld(w.id).length;
+      return total > 0 &&
+          levelsForWorld(w.id).every((l) => completedIds.contains(l.id));
+    }).length;
+    const padding = 14.0;
+    const gap = 8.0;
+    final nodeWidth = ((width - padding * 2 - gap * 2 - 2) / 3)
+        .floorToDouble()
+        .clamp(70.0, 140.0)
+        .toDouble();
+    return Container(
+      padding: const EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [color.withOpacity(.16), LughzTheme.panel],
+        ),
+        border: Border.all(color: color.withOpacity(.38)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text(emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w900)),
+            ),
+            Text('$doneCountries/${items.length}',
+                style: TextStyle(
+                    color: color, fontWeight: FontWeight.w900, fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [for (final w in items) _node(w, nodeWidth)],
+          ),
+        ],
+      ),
+    );
   }
 
-  Path _pathFromNormalized(List<Offset> points, Size size) {
-    final path = Path();
-    if (points.isEmpty) return path;
-    path.moveTo(points.first.dx * size.width, points.first.dy * size.height);
-    for (final point in points.skip(1)) {
-      path.lineTo(point.dx * size.width, point.dy * size.height);
-    }
-    path.close();
-    return path;
-  }
+  Widget _node(WorldInfo world, double nodeWidth) {
+    final done = levelsForWorld(world.id)
+        .where((level) => completedIds.contains(level.id))
+        .length;
+    final unlocked = isWorldUnlocked(world.id, completedIds);
+    final finished = world.levelCount > 0 && done >= world.levelCount;
+    final color = !unlocked
+        ? Colors.white54
+        : finished
+            ? LughzTheme.gold
+            : done > 0
+                ? LughzTheme.violet
+                : LughzTheme.mint;
+    final progress = world.levelCount <= 0
+        ? 0.0
+        : (done / world.levelCount).clamp(0.0, 1.0).toDouble();
 
-  @override
-  bool shouldRepaint(covariant _WorldMapPainter oldDelegate) => false;
+    return SizedBox(
+      width: nodeWidth,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: interactive ? () => onWorldTap(world) : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Opacity(
+            opacity: unlocked ? 1 : .62,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: CircularProgressIndicator(
+                          value: unlocked ? progress : 0,
+                          strokeWidth: 3.5,
+                          backgroundColor: Colors.white12,
+                          color: color,
+                        ),
+                      ),
+                      Container(
+                        width: 50,
+                        height: 50,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: LughzTheme.panel2,
+                          boxShadow: [
+                            BoxShadow(
+                                color: color.withOpacity(.35), blurRadius: 10),
+                          ],
+                        ),
+                        child: Text(countryFlagForWorld(world),
+                            style: const TextStyle(fontSize: 26)),
+                      ),
+                      if (!unlocked)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: LughzTheme.panel),
+                            child: const Icon(Icons.lock_rounded,
+                                size: 13, color: Colors.white70),
+                          ),
+                        ),
+                      if (finished)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: LughzTheme.gold),
+                            child: const Icon(Icons.check_rounded,
+                                size: 13, color: Color(0xFF111329)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  countryNameForWorld(world),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: unlocked ? Colors.white : LughzTheme.muted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text('$done/${world.levelCount}',
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

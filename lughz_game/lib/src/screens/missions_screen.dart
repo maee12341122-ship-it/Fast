@@ -47,18 +47,24 @@ class _MissionsScreenState extends State<MissionsScreen> {
   }
 
   Future<void> load() async {
-    final values = await Future.wait<dynamic>([
-      _progress.dailyState(),
-      _progress.weeklyState(),
-      _progress.completed(),
-    ]);
-    if (mounted) {
-      setState(() {
-        daily = values[0] as Map<String, dynamic>;
-        weekly = values[1] as Map<String, dynamic>;
-        completed = values[2] as Set<String>;
-        loading = false;
-      });
+    try {
+      final values = await Future.wait<dynamic>([
+        _progress.dailyState(),
+        _progress.weeklyState(),
+        _progress.completed(),
+      ]);
+      if (mounted) {
+        setState(() {
+          daily = values[0] as Map<String, dynamic>;
+          weekly = values[1] as Map<String, dynamic>;
+          completed = values[2] as Set<String>;
+          loading = false;
+        });
+      }
+    } catch (error, stack) {
+      debugPrint('MISSIONS LOAD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) setState(() => loading = false);
     }
   }
 
@@ -93,6 +99,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
         .toList()
       ..sort((a, b) => a.id.compareTo(b.id));
     final pool = eligible.isEmpty ? levels.where((l) => !l.isRemote).toList() : eligible;
+    // An empty pool used to throw (modulo by zero) and turn the tab grey.
+    if (pool.isEmpty) return nextPlayableLevel(completed);
     final dayNumber = DateTime.now().difference(DateTime(2020, 1, 1)).inDays;
     return pool[dayNumber % pool.length];
   }

@@ -78,17 +78,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> refresh() async {
     if (mounted) setState(() => loading = true);
-    final values = await Future.wait<dynamic>([
-      progress.completed(),
-      progress.coins(),
-      InAppNotificationService.unreadCount(),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      completed = values[0] as Set<String>;
-      coins = values[1] as int;
-      loading = false;
-    });
+    try {
+      final values = await Future.wait<dynamic>([
+        progress.completed(),
+        progress.coins(),
+        InAppNotificationService.unreadCount(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        completed = values[0] as Set<String>;
+        coins = values[1] as int;
+        loading = false;
+      });
+    } catch (error, stack) {
+      // A storage/notification error must never leave the home tab blank.
+      debugPrint('HOME REFRESH ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   Future<void> _openWorld(WorldInfo world) async {
@@ -128,7 +135,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final next = nextPlayableLevel(completed);
-    final nextWorld = worldById(next.world) ?? worlds.first;
+    final nextWorld = worldById(next.world) ??
+        (worlds.isNotEmpty ? worlds.first : fallbackWorld);
     final unlockedWorlds = worlds
         .where((world) => isWorldUnlocked(world.id, completed))
         .length;

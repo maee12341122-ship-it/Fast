@@ -25,18 +25,24 @@ class _JourneyScreenState extends State<JourneyScreen> {
   @override
   void initState() {
     super.initState();
-    load();
+    load(force: true);
   }
 
-  Future<void> load() async {
-    setState(() => loading = true);
-    await RemoteContentService.refresh(force: true);
-    final value = await service.completed();
-    if (!mounted) return;
-    setState(() {
-      completed = value;
-      loading = false;
-    });
+  Future<void> load({bool force = false}) async {
+    if (mounted) setState(() => loading = true);
+    try {
+      // Content is refreshed at most every few minutes unless the player pulls
+      // to refresh; returning from a level no longer re-downloads everything.
+      await RemoteContentService.refresh(force: force);
+      final value = await service.completed();
+      if (!mounted) return;
+      setState(() => completed = value);
+    } catch (error, stack) {
+      debugPrint('JOURNEY LOAD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   Future<void> _openWorld(WorldInfo world) async {
@@ -69,7 +75,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
     final percent = levels.isEmpty ? 0.0 : completed.length / levels.length;
 
     return RefreshIndicator(
-      onRefresh: load,
+      onRefresh: () => load(force: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(15, 16, 15, 28),
@@ -83,7 +89,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
             if (loading)
               const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
             else
-              IconButton(onPressed: load, icon: const Icon(Icons.refresh_rounded, color: LughzTheme.mint), tooltip: 'تحديث التقدم'),
+              IconButton(onPressed: () => load(force: true), icon: const Icon(Icons.refresh_rounded, color: LughzTheme.mint), tooltip: 'تحديث التقدم'),
           ]),
           const SizedBox(height: 14),
           Container(
@@ -107,9 +113,9 @@ class _JourneyScreenState extends State<JourneyScreen> {
               Row(children: [
                 _summary('${completed.length}/${levels.length}', 'مراحل'),
                 const SizedBox(width: 14),
-                _summary('$doneWorlds/20', 'دول زرتها'),
+                _summary('$doneWorlds/${worlds.length}', 'دول زرتها'),
                 const SizedBox(width: 14),
-                _summary('$openWorlds/20', 'وجهات مفتوحة'),
+                _summary('$openWorlds/${worlds.length}', 'وجهات مفتوحة'),
               ]),
             ]),
           ),
@@ -133,7 +139,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
           ),
           const SizedBox(height: 14),
           const Text(
-            'ملاحظة: العلامات موضوعة وفق مواقع تقريبية للدول، بينما أشكال القارات فنية توضيحية وليست حدوداً سياسية دقيقة.',
+            'الدول مجمّعة حسب القارات. المس أي دولة لفتحها، والدائرة حولها تُظهر تقدّمك فيها.',
             textAlign: TextAlign.center,
             style: TextStyle(color: LughzTheme.muted, fontSize: 11, height: 1.5),
           ),
