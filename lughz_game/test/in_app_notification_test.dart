@@ -7,6 +7,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    InAppNotificationService.unreadCountNotifier.value = 0;
   });
 
   test('local inbox counts unread items and marks them as read', () async {
@@ -17,8 +18,10 @@ void main() {
     );
 
     expect(await InAppNotificationService.unreadCount(), 1);
+    expect(InAppNotificationService.unreadCountNotifier.value, 1);
     await InAppNotificationService.markRead('test:one');
     expect(await InAppNotificationService.unreadCount(), 0);
+    expect(InAppNotificationService.unreadCountNotifier.value, 0);
   });
 
   test('adding the same event twice does not duplicate it', () async {
@@ -47,5 +50,6 @@ void main() {
 
     await InAppNotificationService.markAllRead();
     expect(await InAppNotificationService.unreadCount(), 0);
+    expect(InAppNotificationService.unreadCountNotifier.value, 0);
   });
 }
