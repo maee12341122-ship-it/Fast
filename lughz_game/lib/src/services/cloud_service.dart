@@ -53,18 +53,75 @@ class CloudService {
     return adminNotifier.value;
   }
 
+  static String normalizeEmail(String email) => email.trim().toLowerCase();
+
+  static bool isValidEmail(String email) => RegExp(
+        r"^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$",
+        caseSensitive: false,
+      ).hasMatch(normalizeEmail(email));
+
+  /// Sends the passwordless email. Supabase decides whether this is a
+  /// confirmation email or a passwordless sign-in according to account state.
   static Future<void> sendEmailCode(String email) async {
     final c = client;
-    if (c == null)
+    if (c == null) {
       throw StateError('الاتصال السحابي غير مُعد. يمكنك اللعب أوفلاين.');
-    await c.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true);
+    }
+    final normalizedEmail = normalizeEmail(email);
+    if (!isValidEmail(normalizedEmail)) {
+      throw const FormatException('أدخل عنوان بريد إلكتروني صحيحاً.');
+    }
+    await c.auth.signInWithOtp(
+      email: normalizedEmail,
+      shouldCreateUser: true,
+    );
   }
 
   static Future<void> verifyEmailCode(String email, String token) async {
     final c = client;
     if (c == null) throw StateError('الاتصال السحابي غير مُعد.');
+    final normalizedEmail = normalizeEmail(email);
+    final normalizedToken = token.trim();
+    if (!isValidEmail(normalizedEmail)) {
+      throw const FormatException('عنوان البريد الإلكتروني غير صحيح.');
+    }
+    if (!RegExp(r'^\d{6,8}$').hasMatch(normalizedToken)) {
+      throw const FormatException('رمز التحقق يجب أن يتكون من 6 إلى 8 أرقام.');
+    }
     await c.auth.verifyOTP(
-        email: email.trim(), token: token.trim(), type: OtpType.email);
+      email: normalizedEmail,
+      token: normalizedToken,
+      type: OtpType.email,
+    );
+  }
+
+  /// Converts Auth and network errors into a useful message without hiding the
+  /// original Supabase response needed to diagnose delivery problems.
+  static String authErrorForUi(Object error) {
+    final raw = error is AuthException ? error.message : error.toString();
+    final message = raw.trim();
+    final lower = message.toLowerCase();
+
+    if (error is FormatException) return error.message;
+    if (lower.contains('rate limit') || lower.contains('too many')) {
+      return 'تم تجاوز عدد محاولات الإرسال. انتظر قليلاً ثم أعد المحاولة. ($message)';
+    }
+    if (lower.contains('smtp') ||
+        lower.contains('error sending') ||
+        lower.contains('email provider') ||
+        lower.contains('sending confirmation')) {
+      return 'خدمة البريد في Supabase رفضت الإرسال. افحص إعداد SMTP وقالب البريد في لوحة Supabase. التفاصيل: $message';
+    }
+    if (lower.contains('signup') && lower.contains('disabled')) {
+      return 'إنشاء الحسابات بالبريد معطّل في إعدادات Supabase. التفاصيل: $message';
+    }
+    if (lower.contains('socket') ||
+        lower.contains('network') ||
+        lower.contains('timeout') ||
+        lower.contains('connection')) {
+      return 'تعذر الاتصال بخدمة Supabase. افحص الإنترنت وحاول مجدداً. التفاصيل: $message';
+    }
+    return 'رفضت خدمة Supabase العملية. التفاصيل: $message';
   }
 
   static Future<void> signOut() async {
