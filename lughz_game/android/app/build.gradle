@@ -31,10 +31,18 @@ android {
     }
 
     defaultConfig {
-        // Read AdMob App ID from Codemagic environment.
+        // Prefer the app's own AdMob App ID. The official sample ID is used
+        // only for internal testing until a production ID is configured.
         def admobAppId = System.getenv("ADMOB_APP_ID")?.trim()
+        def rewardedUnitId = System.getenv("ADMOB_REWARDED_UNIT_ID")?.trim()
 
-        // Use Google's official test App ID if no value is supplied.
+        if (rewardedUnitId && (admobAppId == null || admobAppId.isEmpty())) {
+            throw new GradleException(
+                "ADMOB_REWARDED_UNIT_ID is set, but ADMOB_APP_ID is missing. " +
+                "Configure both AdMob IDs before enabling rewarded ads."
+            )
+        }
+
         if (admobAppId == null || admobAppId.isEmpty()) {
             admobAppId = "ca-app-pub-3940256099942544~3347511713"
         }
@@ -67,6 +75,10 @@ android {
 
     buildTypes {
         release {
+            // Keep WorkManager's Room database constructor from R8. Without
+            // this rule some google_mobile_ads 9.3.0 release builds crash
+            // before Flutter starts (InitializationProvider / WorkDatabase).
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig(
                 releaseSigningConfigured
                     ? signingConfigs.release
