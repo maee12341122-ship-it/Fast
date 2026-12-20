@@ -9,7 +9,7 @@ workflows:
       flutter: stable
       java: 17
       groups:
-        - LUGHZ
+        - supabase 
 
     scripts:
       - name: Configure Android Local Properties
