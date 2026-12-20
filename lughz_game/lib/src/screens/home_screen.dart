@@ -32,7 +32,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int stars = 0;
   int streak = 0;
   int achievements = 0;
-  int unreadNotifications = 0;
   Map<String, dynamic> daily = {};
   bool loading = true;
 
@@ -44,14 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showFirstRunPrompt() async {
-    bool shouldShow;
-    try {
-      shouldShow = await FirstRunService.shouldShowWelcomePrompt();
-    } catch (error, stack) {
-      debugPrint('WELCOME PROMPT STORAGE ERROR: $error');
-      debugPrintStack(stackTrace: stack);
-      return;
-    }
+    final shouldShow = await FirstRunService.shouldShowWelcomePrompt();
     if (!shouldShow || !mounted) return;
     final restore = await showDialog<bool>(
       context: context,
@@ -81,12 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (restore == null || !mounted) return;
-    try {
-      await FirstRunService.markWelcomePromptSeen();
-    } catch (error, stack) {
-      debugPrint('WELCOME PROMPT SAVE ERROR: $error');
-      debugPrintStack(stackTrace: stack);
-    }
+    await FirstRunService.markWelcomePromptSeen();
     if (restore == true && mounted) {
       await Navigator.push(
         context,
@@ -98,38 +85,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> refresh() async {
     if (mounted) setState(() => loading = true);
-
-    try {
-      final values = await Future.wait<dynamic>([
-        progress.completed(),
-        progress.coins(),
-        progress.xp(),
-        progress.stars(),
-        progress.streak(),
-        progress.achievements(),
-        progress.dailyState(),
-        InAppNotificationService.unreadCount(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        completed = values[0] as Set<String>;
-        coins = values[1] as int;
-        xp = values[2] as int;
-        stars = values[3] as int;
-        streak = values[4] as int;
-        achievements = (values[5] as Set<String>).length;
-        daily = values[6] as Map<String, dynamic>;
-        unreadNotifications = values[7] as int;
-        loading = false;
-      });
-    } catch (error, stack) {
-      // A damaged/temporarily unavailable local preference must not make the
-      // first screen unusable. Keep safe defaults and let the player continue.
-      debugPrint('HOME PROGRESS LOAD ERROR: $error');
-      debugPrintStack(stackTrace: stack);
-      if (!mounted) return;
-      setState(() => loading = false);
-    }
+    final values = await Future.wait<dynamic>([
+      progress.completed(),
+      progress.coins(),
+      progress.xp(),
+      progress.stars(),
+      progress.streak(),
+      progress.achievements(),
+      progress.dailyState(),
+      InAppNotificationService.unreadCount(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      completed = values[0] as Set<String>;
+      coins = values[1] as int;
+      xp = values[2] as int;
+      stars = values[3] as int;
+      streak = values[4] as int;
+      achievements = (values[5] as Set<String>).length;
+      daily = values[6] as Map<String, dynamic>;
+      loading = false;
+    });
   }
 
   Future<void> _openWorld(WorldInfo world) async {
@@ -325,43 +301,46 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         _coinPill(coins),
         const SizedBox(width: 3),
-        IconButton(
-          tooltip: 'الإشعارات',
-          onPressed: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-            );
-            await refresh();
-          },
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(Icons.notifications_active_rounded,
-                  color: LughzTheme.blue),
-              if (unreadNotifications > 0)
-                Positioned(
-                  top: -5,
-                  right: -5,
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    decoration: const BoxDecoration(
-                      color: LughzTheme.coral,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      unreadNotifications > 9 ? '9+' : '$unreadNotifications',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
+        ValueListenableBuilder<int>(
+          valueListenable: InAppNotificationService.unreadCountNotifier,
+          builder: (context, unreadNotifications, _) => IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              );
+              await refresh();
+            },
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.notifications_active_rounded,
+                    color: LughzTheme.blue),
+                if (unreadNotifications > 0)
+                  Positioned(
+                    top: -5,
+                    right: -5,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      decoration: const BoxDecoration(
+                        color: LughzTheme.coral,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        unreadNotifications > 9 ? '9+' : '$unreadNotifications',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         IconButton(
