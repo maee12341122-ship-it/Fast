@@ -1,6 +1,6 @@
 workflows:
   lughz_android:
-    name: LUGHZ Android 2.7.0
+    name: LUGHZ Android 2.8.1
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: lughz_game
@@ -9,7 +9,7 @@ workflows:
       flutter: stable
       java: 17
       groups:
-        - supabase 
+        - LUGHZ
 
     scripts:
       - name: Configure Android Local Properties
@@ -74,21 +74,46 @@ workflows:
           set -eu
 
           test -n "${SUPABASE_URL:-}" || {
-            echo "ERROR: SUPABASE_URL is missing."
+            echo "ERROR: SUPABASE_URL is missing from variable group LUGHZ."
             exit 1
           }
 
           test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || {
-            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing."
+            echo "ERROR: SUPABASE_PUBLISHABLE_KEY is missing from variable group LUGHZ."
             exit 1
           }
 
-          python3 -c 'import os,sys; u=os.environ["SUPABASE_URL"].strip(); sys.exit(0 if u.startswith(("https://","http://")) else 1)' || {
-            echo "ERROR: Invalid SUPABASE_URL"
-            exit 1
-          }
+          python3 - <<'PYCODE'
+          import base64
+          import json
+          import os
+          import sys
+          from urllib.parse import urlparse
 
-          echo "Supabase variables verified."
+          url = os.environ.get("SUPABASE_URL", "").strip()
+          key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+          parsed = urlparse(url)
+          if parsed.scheme != "https" or not parsed.netloc or parsed.username:
+              sys.exit("ERROR: SUPABASE_URL must be the HTTPS Project URL from the same Supabase project as the key.")
+
+          if key.startswith("sb_secret_") or key.startswith("service_role_"):
+              sys.exit("ERROR: A secret/service_role key must never be embedded in a mobile app. Use the publishable key.")
+
+          is_publishable = key.startswith("sb_publishable_") and len(key) > 28
+          is_legacy_anon = False
+          parts = key.split(".")
+          if len(parts) == 3 and all(parts):
+              try:
+                  payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+                  is_legacy_anon = payload.get("role") == "anon"
+              except Exception:
+                  is_legacy_anon = False
+
+          if not (is_publishable or is_legacy_anon):
+              sys.exit("ERROR: SUPABASE_PUBLISHABLE_KEY must be an sb_publishable_ key or a legacy anon JWT from the same project.")
+
+          print("Supabase URL and public-key formats verified. Values were not printed.")
+          PYCODE
 
       - name: Get Flutter Packages
         script: |
@@ -98,16 +123,16 @@ workflows:
 
       - name: Analyze Flutter Project
         script: |
-          set +e
+          set -eu
 
-          flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1
-          ANALYZE_EXIT_CODE=$?
+          if ! flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.log 2>&1; then
+            echo "Flutter analyzer found errors. Full report:"
+            cat analyze.log
+            exit 1
+          fi
 
-          echo "Analyze exit code: $ANALYZE_EXIT_CODE"
           tail -n 80 analyze.log
-          echo "Full report saved to analyze.log"
-
-          exit 0
+          echo "Flutter analysis passed. Full report saved to analyze.log"
 
       - name: Run Flutter Tests
         script: |
