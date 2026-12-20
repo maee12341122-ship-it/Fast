@@ -251,8 +251,23 @@ record('first-install recovery prompt is wired from Home',
        and 'استعادة تقدمي' in home_source)
 record('welcome prompt is only marked after a player choice',
        'markWelcomePromptSeen' in home_source and 'restore == null' in home_source)
-record('guided tutorials cover world one stages one and two',
-       'l.number != 1 && l.number != 2' in puzzle_source and 'markTutorialSeen' in puzzle_source)
+record('intro tutorials remain available and engine guides cover other local stages',
+       'isIntroLevel' in puzzle_source and 'markTutorialSeen' in puzzle_source
+       and 'PuzzleGuide.showFirstVisit' in puzzle_source)
+guide_source = (ROOT / 'lib/src/screens/puzzle_guide.dart').read_text(encoding='utf-8')
+remote_puzzle_source = (ROOT / 'lib/src/screens/remote_puzzle_screen.dart').read_text(encoding='utf-8')
+record('all twenty puzzle engines have dedicated guide content',
+       guide_source.count('PuzzleType.') >= 20
+       and 'Map<PuzzleType, PuzzleGuideContent>' in guide_source
+       and 'PuzzleGuide.content.keys.toSet()' in (ROOT / 'test/puzzle_guide_test.dart').read_text(encoding='utf-8'))
+record('engine guides open automatically on local and remote first visits',
+       'PuzzleGuide.showFirstVisit' in puzzle_source
+       and 'PuzzleGuide.showFirstVisit' in remote_puzzle_source)
+record('manual puzzle help is available in local and remote screens',
+       'شرح هذا النمط' in puzzle_source and 'شرح هذا النمط' in remote_puzzle_source)
+record('Android startup integration test is included',
+       (ROOT / 'integration_test/app_start_test.dart').is_file()
+       and 'IntegrationTestWidgetsFlutterBinding.ensureInitialized' in (ROOT / 'integration_test/app_start_test.dart').read_text(encoding='utf-8'))
 record('functional game settings are wired to game interactions',
        'GameSettingsService.feedback()' in puzzle_source and 'confirmExitEnabled' in puzzle_source)
 shell_source = (ROOT / 'lib/src/screens/shell_screen.dart').read_text(encoding='utf-8')
@@ -348,7 +363,7 @@ for pattern in [r'\bSupabase\b', r'\bsupabase\b', r'\bdemo\b', r'تجريبي', 
 
 # LUGHZ 2.5.0 home atlas, daily challenge, and Hard-profile wiring.
 version = str(pubspec.get('version', ''))
-record('release version is 2.7.0+13', version == '2.7.0+13', version)
+record('release version is 2.8.0+14', version == '2.8.0+14', version)
 reward_migration = ROOT / 'supabase/migrations/010_reward_economy_rebalance.sql'
 reward_source = reward_migration.read_text(encoding='utf-8') if reward_migration.is_file() else ''
 record('010 reward migration exists and is transaction-wrapped', reward_migration.is_file() and re.search(r'(?im)^begin;\s*$', reward_source) is not None and reward_source.strip().lower().endswith('commit;') and reward_source.count('$$') % 2 == 0)
