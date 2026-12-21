@@ -6,6 +6,7 @@ import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
+import '../services/game_settings_service.dart';
 import '../theme.dart';
 
 class ChallengeEngine extends StatefulWidget {

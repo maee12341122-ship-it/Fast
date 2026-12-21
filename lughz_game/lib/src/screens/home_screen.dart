@@ -11,6 +11,7 @@ import 'settings_screen.dart';
 import 'world_atlas_widget.dart';
 import 'world_detail_screen.dart';
 import 'notifications_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
