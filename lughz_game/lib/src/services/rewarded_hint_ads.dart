@@ -1,6 +1,5 @@
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -175,7 +174,7 @@ class RewardedHintAds {
               try {
                 final userId = CloudService.currentUser?.id;
                 if (userId != null && serverAdSession != null) {
-                  await ad.setServerSideVerificationOptions(
+                  await ad.setServerSideOptions(
                     ServerSideVerificationOptions(
                       userId: userId,
                       customData: serverAdSession,

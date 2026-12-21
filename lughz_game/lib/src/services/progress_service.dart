@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'in_app_notification_service.dart';
-import 'cloud_service.dart';
 import 'hint_service.dart';
 import 'game_settings_service.dart';
 
@@ -24,8 +23,6 @@ class ProgressService {
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
   static const _noHintLevelsKey = 'lughz_no_hint_levels_v1';
-  static const _hint1LevelsKey = 'lughz_hint1_unlocked_levels_v1';
-  static const _hint2LevelsKey = 'lughz_hint2_unlocked_levels_v1';
 
   String _dayKey([DateTime? now]) {
     final d = now ?? DateTime.now();
@@ -437,7 +434,6 @@ class ProgressService {
     final local = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     local.addAll(completedIds);
     await p.setStringList(_completedKey, local.toList()..sort());
-    final queue = await pendingSync();
     // Coins are granted only by server-confirmed competition results, never
     // by the pending solo-progress queue. The cloud wallet is therefore always
     // authoritative and safe to refresh even while unrelated progress retries.

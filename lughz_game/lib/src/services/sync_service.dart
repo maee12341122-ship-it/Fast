@@ -99,20 +99,33 @@ class SyncService {
 
     try {
       final userId = user.id;
-      final values = await Future.wait([
-        client.from('player_progress').select('level_id,is_completed').eq('player_id', userId),
-        client.from('player_stats').select('xp,total_stars,competition_points').eq('player_id', userId).maybeSingle(),
-        client.from('wallets').select('coins').eq('player_id', userId).maybeSingle(),
-        client.from('player_achievements').select('achievement_code').eq('player_id', userId),
-        client.from('player_hint_unlocks').select('level_id,hint_number').eq('player_id', userId),
-        client.from('player_hint_wallets').select('hearts,next_heart_at').eq('player_id', userId).maybeSingle(),
-      ]);
-      final progressRows = values[0] as List;
-      final stats = values[1] as Map<String, dynamic>?;
-      final wallet = values[2] as Map<String, dynamic>?;
-      final achievementRows = values[3] as List;
-      final hintRows = values[4] as List;
-      final hintWallet = values[5] as Map<String, dynamic>?;
+      final progressRows = await client
+          .from('player_progress')
+          .select('level_id,is_completed')
+          .eq('player_id', userId);
+      final stats = await client
+          .from('player_stats')
+          .select('xp,total_stars,competition_points')
+          .eq('player_id', userId)
+          .maybeSingle();
+      final wallet = await client
+          .from('wallets')
+          .select('coins')
+          .eq('player_id', userId)
+          .maybeSingle();
+      final achievementRows = await client
+          .from('player_achievements')
+          .select('achievement_code')
+          .eq('player_id', userId);
+      final hintRows = await client
+          .from('player_hint_unlocks')
+          .select('level_id,hint_number')
+          .eq('player_id', userId);
+      final hintWallet = await client
+          .from('player_hint_wallets')
+          .select('hearts,next_heart_at')
+          .eq('player_id', userId)
+          .maybeSingle();
       final ids = progressRows.where((row) => row['is_completed'] == true).map<String>((row) => row['level_id'] as String).toList();
       await _progress.mergeCloudState(
         completedIds: ids,
