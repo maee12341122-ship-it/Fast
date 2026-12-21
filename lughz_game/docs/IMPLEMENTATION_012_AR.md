@@ -61,3 +61,17 @@ on conflict (email) do update set role = 'owner';
 ## إعداد توقيع Android Release
 
 Gradle يستخدم توقيع release إذا توفرت متغيرات `CM_KEYSTORE_PATH` و`CM_KEYSTORE_PASSWORD` و`CM_KEY_ALIAS` و`CM_KEY_PASSWORD`، وإلا قد يستخدم إعداد debug للتجميع المحلي. لا ترفع حزمة debug إلى Google Play. ضع ملف keystore وكلمات مروره في أسرار بيئة البناء، ثم أعد بناء AAB/ APK وتحقق من التوقيع. لم يتم إنشاء APK/AAB في بيئة هذه المهمة.
+
+
+## تصحيحات تقرير Flutter Analyzer اللاحق
+
+استنادًا إلى تقرير المستخدم (`analyze_flutter_project.log`)، تمت معالجة الأخطاء العشرة التالية في نسخة التصحيح:
+
+- إضافة استيراد `GameSettingsService` في `challenge_engine.dart`.
+- إضافة استيراد `ProfileScreen` في `home_screen.dart`.
+- استخدام `RewardedAd.setServerSideOptions(...)` المتوافق مع واجهة `google_mobile_ads` الحالية بدل الاسم غير الموجود `setServerSideVerificationOptions`.
+- استبدال `Future.wait` على منشئات استعلامات Supabase المختلفة بانتظار الاستعلامات المتتابع في `sync_service.dart` لتفادي فشل الاستدلال على أنواع غير متجانسة.
+- تحديث اختبار `hard_mode_settings_test.dart` ليستعمل وسيطات `ProgressService.complete` الحالية بدل وسيطة `reward` القديمة التي لم تعد موجودة.
+- إزالة استيرادات وحقول ومتغيرات محلية غير مستخدمة التي أشار إليها التقرير.
+
+التقرير الأصلي يعرض `1027 issues`، لكن هذا الرقم يجمع رسائل `info` الكثيرة (خصوصًا const/deprecation) مع التحذيرات والأخطاء؛ وهو لا يعني 1027 خطأ مانعًا. الأخطاء الفعلية الظاهرة فيه كانت 10، إضافة إلى 6 تحذيرات. لم يُعاد تشغيل `flutter analyze` أو `flutter test` بعد التصحيح في بيئة إعداد الحزمة لعدم توفر Flutter/Dart؛ لذلك يجب تشغيلها على جهاز التطوير بعد فك ضغط النسخة المصححة.
