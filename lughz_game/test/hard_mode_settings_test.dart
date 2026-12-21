@@ -39,7 +39,7 @@ void main() {
 
   test('changing Hard preference does not alter saved stage progress', () async {
     final progress = ProgressService();
-    await progress.complete('L001', reward: 0, xpEarned: 0);
+    await progress.complete('L001', starsEarned: 0, xpEarned: 0);
     await GameSettingsService.setHardMode(false);
     await GameSettingsService.setHardMode(true);
     expect(await progress.completed(), contains('L001'));
