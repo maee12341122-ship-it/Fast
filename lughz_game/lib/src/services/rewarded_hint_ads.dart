@@ -1,9 +1,12 @@
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import 'cloud_service.dart';
 
 /// Rewarded video gateway for the second hint.
 ///
@@ -108,13 +111,37 @@ class RewardedHintAds {
   }
 
   /// Returns true only if the user actually earns the reward.
-  static Future<bool> showSecondHintReward() async {
+  static Future<bool> showSecondHintReward({required String levelId}) async {
     if (!_isAndroid || !canRequestAds) {
       return false;
     }
 
     final result = Completer<bool>();
     var rewardEarned = false;
+    String? serverAdSession;
+    final currentUser = CloudService.currentUser;
+    final cloud = CloudService.client;
+    if (currentUser != null) {
+      // Never show an ad for a signed-in account if the authenticated cloud
+      // client is unavailable: without a server-issued SSV session the reward
+      // cannot be safely attached to this account and stage.
+      if (cloud == null) return false;
+      try {
+        final prepared = await cloud.rpc(
+          'prepare_rewarded_hint_secure',
+          params: {'p_level_id': levelId},
+        );
+        if (prepared is Map && prepared['ok'] == true) {
+          serverAdSession = prepared['session_id'] as String?;
+        }
+      } catch (e) {
+        debugPrint('Rewarded hint session preparation failed: $e');
+      }
+      // A signed-in player must have a server-issued session so the SSV
+      // callback can be tied to this exact account and stage. Never show an
+      // ad that could grant an unverified account-level entitlement.
+      if (serverAdSession == null) return false;
+    }
 
     try {
       RewardedAd.load(
@@ -144,24 +171,30 @@ class RewardedHintAds {
               },
             );
 
-            try {
-              ad.show(
-                onUserEarnedReward: (adWithoutView, reward) {
-                  rewardEarned = true;
+            unawaited(() async {
+              try {
+                final userId = CloudService.currentUser?.id;
+                if (userId != null && serverAdSession != null) {
+                  await ad.setServerSideVerificationOptions(
+                    ServerSideVerificationOptions(
+                      userId: userId,
+                      customData: serverAdSession,
+                    ),
+                  );
+                }
 
-                  if (!result.isCompleted) {
-                    result.complete(true);
-                  }
-                },
-              );
-            } catch (e) {
-              debugPrint('Rewarded ad show error: $e');
-              ad.dispose();
-
-              if (!result.isCompleted) {
-                result.complete(false);
+                ad.show(
+                  onUserEarnedReward: (adWithoutView, reward) {
+                    rewardEarned = true;
+                    if (!result.isCompleted) result.complete(true);
+                  },
+                );
+              } catch (e) {
+                debugPrint('Rewarded ad show/SSV setup error: $e');
+                ad.dispose();
+                if (!result.isCompleted) result.complete(false);
               }
-            }
+            }());
           },
           onAdFailedToLoad: (error) {
             debugPrint(

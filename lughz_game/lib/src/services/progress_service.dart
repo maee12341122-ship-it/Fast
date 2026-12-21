@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'in_app_notification_service.dart';
 import 'cloud_service.dart';
+import 'hint_service.dart';
+import 'game_settings_service.dart';
 
 class ProgressService {
   static const _completedKey = 'lughz_completed_levels_v1';
@@ -20,6 +23,7 @@ class ProgressService {
   static const _syncedLocalXpKey = 'lughz_synced_local_xp_v1';
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
+  static const _noHintLevelsKey = 'lughz_no_hint_levels_v1';
   static const _hint1LevelsKey = 'lughz_hint1_unlocked_levels_v1';
   static const _hint2LevelsKey = 'lughz_hint2_unlocked_levels_v1';
 
@@ -60,7 +64,7 @@ class ProgressService {
 
   Future<int> coins() async {
     final p = await SharedPreferences.getInstance();
-    return p.getInt(_coinsKey) ?? 30;
+    return p.getInt(_coinsKey) ?? 0;
   }
 
   Future<int> hintsUsed() async {
@@ -122,33 +126,42 @@ class ProgressService {
 
   Future<void> complete(
     String levelId, {
-    int reward = 5,
     int difficulty = 1,
     int starsEarned = 3,
     bool usedHint = false,
     String? answer,
     int? xpEarned,
+    Map<String, dynamic>? proof,
   }) async {
     final p = await SharedPreferences.getInstance();
-    final awardedXp =
-        xpEarned ?? (reward * 2 + difficulty * 2 + starsEarned * 2);
+    // Fixed XP formula is independent of the legacy coin reward field.
+    final awardedXp = xpEarned ?? (10 + difficulty * 2 + starsEarned * 2);
     final done = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     final isNew = done.add(levelId);
     final daily = await dailyState();
     final dailyIds = (daily['completedIds'] as List).cast<String>().toSet();
-    final newToday = dailyIds.add(levelId);
+    // Missions count newly completed stages only; replay farming is not
+    // accepted locally when the server's idempotent ledger rejects it.
+    final newToday = isNew && dailyIds.add(levelId);
     if (isNew) {
       await p.setStringList(_completedKey, done.toList()..sort());
-      await p.setInt(_coinsKey, (p.getInt(_coinsKey) ?? 30) + reward);
       await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + awardedXp);
-      final rawStars = p.getString(_starsKey);
-      final starMap = rawStars == null
-          ? <String, dynamic>{}
-          : Map<String, dynamic>.from(jsonDecode(rawStars) as Map);
-      final oldStars = (starMap[levelId] as num?)?.toInt() ?? 0;
-      starMap[levelId] = starsEarned.clamp(oldStars, 3);
-      await p.setString(_starsKey, jsonEncode(starMap));
+    }
 
+    // Best star rating is retained even when a player replays a completed
+    // stage. The server applies only the positive difference to total stars.
+    final rawStars = p.getString(_starsKey);
+    final starMap = rawStars == null
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(jsonDecode(rawStars) as Map);
+    final oldStars = (starMap[levelId] as num?)?.toInt() ?? 0;
+    final bestStars = starsEarned.clamp(oldStars, 3);
+    if (bestStars > oldStars) {
+      starMap[levelId] = bestStars;
+      await p.setString(_starsKey, jsonEncode(starMap));
+    }
+
+    if (isNew) {
       final today = _dayKey();
       final lastDay = p.getString(_lastDayKey);
       var currentStreak = p.getInt(_streakKey) ?? 0;
@@ -162,18 +175,23 @@ class ProgressService {
     }
     final weekly = await weeklyState();
     final weeklyIds = (weekly['completedIds'] as List).cast<String>().toSet();
-    if (weeklyIds.add(levelId)) {
+    if (isNew && weeklyIds.add(levelId)) {
       weekly['completedIds'] = weeklyIds.toList();
       weekly['solved'] = weeklyIds.length;
-      if (!usedHint)
+      if (!usedHint) {
         weekly['withoutHint'] = (weekly['withoutHint'] as int? ?? 0) + 1;
-      weekly['coinsEarned'] =
-          (weekly['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
+      }
       await p.setString(_weeklyKey, jsonEncode(weekly));
     }
 
     // Achievements are permanent once earned, even if a daily streak later resets.
     final earnedAchievements = await achievements();
+    final priorAchievementCount = earnedAchievements.length;
+    final noHintLevels = (p.getStringList(_noHintLevelsKey) ?? <String>[]).toSet();
+    if (isNew && !usedHint) {
+      noHintLevels.add(levelId);
+      await p.setStringList(_noHintLevelsKey, noHintLevels.toList()..sort());
+    }
     if (done.isNotEmpty) earnedAchievements.add('first_step');
     if (done.length >= 10) earnedAchievements.add('explorer_10');
     if (!usedHint && isNew) earnedAchievements.add('no_hint');
@@ -188,7 +206,24 @@ class ProgressService {
       if (total >= 15) earnedAchievements.add('star_collector');
     }
     if (done.length >= 50) earnedAchievements.add('master_50');
+    // Progressive journey, skill and mastery tiers. These are permanent unlocks.
+    if (done.length >= 10) earnedAchievements.add('journey_bronze');
+    if (done.length >= 100) earnedAchievements.add('journey_silver');
+    if (done.length >= 500) earnedAchievements.add('journey_gold');
+    if (noHintLevels.length >= 5) earnedAchievements.add('skill_bronze');
+    if (noHintLevels.length >= 25) earnedAchievements.add('skill_silver');
+    if (noHintLevels.length >= 100) earnedAchievements.add('skill_gold');
+    if (rawStarsForAchievements != null) {
+      final totalStars = Map<String, dynamic>.from(jsonDecode(rawStarsForAchievements) as Map)
+          .values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
+      if (totalStars >= 30) earnedAchievements.add('stars_bronze');
+      if (totalStars >= 150) earnedAchievements.add('stars_silver');
+      if (totalStars >= 500) earnedAchievements.add('stars_gold');
+    }
     await p.setStringList(_achievementKey, earnedAchievements.toList()..sort());
+    if (earnedAchievements.length > priorAchievementCount) {
+      unawaited(GameSettingsService.achievementFeedback());
+    }
 
     if (isNew) {
       try {
@@ -196,11 +231,9 @@ class ProgressService {
         await InAppNotificationService.add(
           id: 'level-complete:$levelId',
           title: milestone ? 'إنجاز رائع! أنت تتقدم بسرعة' : 'أحسنت! مرحلة جديدة اكتملت',
-          body: reward > 0
-              ? (milestone
-                  ? 'وصلت إلى ${done.length} مرحلة مكتملة. استمر، مهاراتك تتحسن مع كل لغز! حصلت على $reward عملة.'
-                  : 'أنهيت مرحلة جديدة وحصلت على $reward عملة و$awardedXp نقطة خبرة. خطوتك التالية بانتظارك.')
-              : 'تم اعتماد تقدمك في هذه المرحلة. استمر؛ كل لغز يجعلك أقرب إلى القمة!',
+          body: milestone
+              ? 'وصلت إلى ${done.length} مرحلة مكتملة. استمر، مهاراتك تتحسن مع كل لغز!'
+              : 'أنهيت مرحلة جديدة وحصلت على $awardedXp نقطة خبرة. خطوتك التالية بانتظارك!',
           icon: milestone ? '🏆' : '✨',
           action: 'journey',
           actionLabel: 'تابع الرحلة',
@@ -224,138 +257,64 @@ class ProgressService {
       dailyIds.add(levelId);
       daily['completedIds'] = dailyIds.toList();
       daily['solved'] = dailyIds.length;
-      if (!usedHint)
+      if (!usedHint) {
         daily['withoutHint'] = (daily['withoutHint'] as int? ?? 0) + 1;
-      daily['coinsEarned'] =
-          (daily['coinsEarned'] as int? ?? 0) + (isNew ? reward : 0);
+      }
       await p.setString(_dailyKey, jsonEncode(daily));
     }
 
-    if (answer != null && answer.isNotEmpty) {
-      final queue = await pendingSync();
-      if (!queue.any((e) => e['levelId'] == levelId)) {
-        queue.add({
-          'type': 'level',
-          'queueKey': 'level:$levelId',
-          'levelId': levelId,
-          'answer': answer,
-          'usedHint': usedHint,
-          'starsEarned': starsEarned.clamp(1, 3),
-          'xpEarned': awardedXp,
-          'queuedAt': DateTime.now().toUtc().toIso8601String()
-        });
-        await p.setString(_pendingKey, jsonEncode(queue));
-      }
+    // Every completion is queued, even when an interaction puzzle has no
+    // textual answer. The proof is validated by a dedicated server RPC.
+    final queue = await pendingSync();
+    final pendingIndex = queue.indexWhere(
+      (item) => item['queueKey'] == 'level:$levelId',
+    );
+    if (pendingIndex < 0) {
+      queue.add({
+        'type': 'level',
+        'queueKey': 'level:$levelId',
+        'levelId': levelId,
+        'activityDate': _dayKey(),
+        'answer': answer ?? '',
+        if (proof != null) 'proof': proof,
+        'usedHint': usedHint,
+        'starsEarned': starsEarned.clamp(1, 3),
+        'xpEarned': isNew ? awardedXp : 0,
+        'queuedAt': DateTime.now().toUtc().toIso8601String()
+      });
+      await p.setString(_pendingKey, jsonEncode(queue));
+    } else {
+      // A player may replay a stage offline and improve the star rating before
+      // its first completion reaches the server. Keep the original activity
+      // and reward facts, but carry forward the best stars so the server can
+      // apply the positive star delta instead of permanently syncing the old
+      // lower score.
+      final pending = queue[pendingIndex];
+      final queuedStars = (pending['starsEarned'] as num?)?.toInt() ?? 1;
+      pending['starsEarned'] = queuedStars > starsEarned
+          ? queuedStars
+          : starsEarned.clamp(1, 3);
+      await p.setString(_pendingKey, jsonEncode(queue));
     }
   }
 
-  Future<bool> spendCoins(int amount) async {
-    if (amount <= 0) return false;
-    final p = await SharedPreferences.getInstance();
-    final current = p.getInt(_coinsKey) ?? 30;
-    if (current < amount) return false;
-    await p.setInt(_coinsKey, current - amount);
-    await p.setInt(_hintKey, (p.getInt(_hintKey) ?? 0) + 1);
-    final daily = await dailyState();
-    daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
-    await p.setString(_dailyKey, jsonEncode(daily));
-    return true;
-  }
+  @Deprecated('Hints use HintService hearts and rewarded ads, never coins.')
+  Future<bool> spendCoins(int amount) async => false;
 
-  Future<String> _firstHintStorageKey(SharedPreferences prefs) async {
-    final userId = CloudService.currentUser?.id;
-    if (userId == null) return _hint1LevelsKey;
+  Future<bool> unlockFirstHint(String levelId, {int cost = 12}) =>
+      HintService.instance.unlockFirstHint(levelId);
 
-    // Keep each signed-in account's hint entitlements separate. Migrate the
-    // previous device-wide list once so existing players do not lose hints.
-    final scopedKey = '${_hint1LevelsKey}_$userId';
-    if (!prefs.containsKey(scopedKey)) {
-      final legacy = prefs.getStringList(_hint1LevelsKey) ?? <String>[];
-      await prefs.setStringList(scopedKey, legacy);
-    }
-    return scopedKey;
-  }
+  Future<bool> hasFirstHint(String levelId) =>
+      HintService.instance.hasFirstHint(levelId);
 
-  Future<void> _recordHintUsage(SharedPreferences prefs) async {
-    await prefs.setInt(_hintKey, (prefs.getInt(_hintKey) ?? 0) + 1);
-    final daily = await dailyState();
-    daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
-    await prefs.setString(_dailyKey, jsonEncode(daily));
-  }
+  Future<bool> grantRewardedSecondHint(String levelId) =>
+      HintService.instance.grantRewardedSecondHint(levelId);
 
-  /// Unlocks the coin hint once per stage. Signed-in players are charged by
-  /// the secure wallet RPC; guests use their local wallet. Reopening a stage
-  /// does not charge again.
-  Future<bool> unlockFirstHint(String levelId, {int cost = 12}) async {
-    if (levelId.trim().isEmpty || cost <= 0) return false;
-    final prefs = await SharedPreferences.getInstance();
-    final storageKey = await _firstHintStorageKey(prefs);
-    final unlocked = (prefs.getStringList(storageKey) ?? <String>[]).toSet();
-    if (unlocked.contains(levelId)) return true;
-
-    final user = CloudService.currentUser;
-    if (user != null) {
-      final client = CloudService.client;
-      if (client == null) return false;
-      try {
-        final raw = await client.rpc(
-          'unlock_first_hint_secure',
-          params: {'p_level_id': levelId},
-        );
-        final result = raw is Map
-            ? Map<String, dynamic>.from(raw)
-            : <String, dynamic>{};
-        if (result['ok'] != true) return false;
-        unlocked.add(levelId);
-        await prefs.setStringList(storageKey, unlocked.toList()..sort());
-        final cloudCoins = (result['coins'] as num?)?.toInt();
-        if (cloudCoins != null) await prefs.setInt(_coinsKey, cloudCoins);
-        await _recordHintUsage(prefs);
-        return true;
-      } catch (_) {
-        // A signed-in wallet must never silently fall back to local-only
-        // charging, otherwise its balance could be overwritten on next sync.
-        return false;
-      }
-    }
-
-    if (!await spendCoins(cost)) return false;
-    unlocked.add(levelId);
-    await prefs.setStringList(storageKey, unlocked.toList()..sort());
-    return true;
-  }
-
-  Future<bool> hasFirstHint(String levelId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final storageKey = await _firstHintStorageKey(prefs);
-    return (prefs.getStringList(storageKey) ?? const <String>[])
-        .contains(levelId);
-  }
-
-  /// Called only after the rewarded-ad SDK reports onUserEarnedReward.
-  /// The app UI must not call this from an ad-dismissed or load-failed event.
-  Future<bool> grantRewardedSecondHint(String levelId) async {
-    if (levelId.trim().isEmpty) return false;
-    final p = await SharedPreferences.getInstance();
-    final unlocked = (p.getStringList(_hint2LevelsKey) ?? <String>[]).toSet();
-    if (unlocked.contains(levelId)) return true;
-    unlocked.add(levelId);
-    await p.setStringList(_hint2LevelsKey, unlocked.toList()..sort());
-    final daily = await dailyState();
-    daily['hints'] = (daily['hints'] as int? ?? 0) + 1;
-    await p.setString(_dailyKey, jsonEncode(daily));
-    await p.setInt(_hintKey, (p.getInt(_hintKey) ?? 0) + 1);
-    return true;
-  }
-
-  Future<bool> hasSecondHint(String levelId) async {
-    final p = await SharedPreferences.getInstance();
-    return (p.getStringList(_hint2LevelsKey) ?? const <String>[])
-        .contains(levelId);
-  }
+  Future<bool> hasSecondHint(String levelId) =>
+      HintService.instance.hasSecondHint(levelId);
 
   Future<bool> claimDailyMission(String code,
-      {required int rewardCoins}) async {
+      {required int rewardXp}) async {
     final p = await SharedPreferences.getInstance();
     final daily = await dailyState();
     final claimed =
@@ -363,19 +322,16 @@ class ProgressService {
     if (claimed.contains(code)) return false;
     final solved = daily['solved'] as int? ?? 0;
     final noHint = daily['withoutHint'] as int? ?? 0;
-    final earned = daily['coinsEarned'] as int? ?? 0;
     final eligible = switch (code) {
       'solve_three' => solved >= 3,
       'no_hint' => noHint >= 1,
-      'earn_coins' => earned >= 10,
       _ => false,
     };
     if (!eligible) return false;
     claimed.add(code);
     daily['claimed'] = claimed.toList();
     await p.setString(_dailyKey, jsonEncode(daily));
-    await p.setInt(_coinsKey, (p.getInt(_coinsKey) ?? 30) + rewardCoins);
-    await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + rewardCoins * 2);
+    await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + rewardXp);
     final queue = await pendingSync();
     final queueKey = 'mission:$code:${_dayKey()}';
     if (!queue.any((item) => item['queueKey'] == queueKey)) {
@@ -383,7 +339,8 @@ class ProgressService {
         'type': 'mission',
         'queueKey': queueKey,
         'missionCode': code,
-        'xpEarned': rewardCoins * 2,
+        'activityDate': _dayKey(),
+        'xpEarned': rewardXp,
         'queuedAt': DateTime.now().toUtc().toIso8601String()
       });
       await p.setString(_pendingKey, jsonEncode(queue));
@@ -392,7 +349,7 @@ class ProgressService {
   }
 
   Future<bool> claimWeeklyMission(String code,
-      {required int rewardCoins}) async {
+      {required int rewardXp}) async {
     final p = await SharedPreferences.getInstance();
     final weekly = await weeklyState();
     final claimed =
@@ -400,19 +357,31 @@ class ProgressService {
     if (claimed.contains(code)) return false;
     final solved = weekly['solved'] as int? ?? 0;
     final withoutHint = weekly['withoutHint'] as int? ?? 0;
-    final earned = weekly['coinsEarned'] as int? ?? 0;
     final eligible = switch (code) {
       'solve_fifteen' => solved >= 15,
       'no_hint_five' => withoutHint >= 5,
-      'earn_hundred' => earned >= 100,
       _ => false,
     };
     if (!eligible) return false;
     claimed.add(code);
     weekly['claimed'] = claimed.toList();
     await p.setString(_weeklyKey, jsonEncode(weekly));
-    await p.setInt(_coinsKey, (p.getInt(_coinsKey) ?? 30) + rewardCoins);
-    await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + rewardCoins * 2);
+    final earnedXp = rewardXp;
+    await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + earnedXp);
+    final queue = await pendingSync();
+    final week = _weekKey();
+    final queueKey = 'weekly_mission:$code:$week';
+    if (!queue.any((item) => item['queueKey'] == queueKey)) {
+      queue.add({
+        'type': 'weekly_mission',
+        'queueKey': queueKey,
+        'missionCode': code,
+        'weekStart': week,
+        'xpEarned': earnedXp,
+        'queuedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await p.setString(_pendingKey, jsonEncode(queue));
+    }
     return true;
   }
 
@@ -462,16 +431,24 @@ class ProgressService {
     int? cloudCoins,
     int? cloudXp,
     int? cloudStars,
+    List<String>? cloudAchievementIds,
   }) async {
     final p = await SharedPreferences.getInstance();
     final local = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     local.addAll(completedIds);
     await p.setStringList(_completedKey, local.toList()..sort());
     final queue = await pendingSync();
-    if (queue.isEmpty && cloudCoins != null)
-      await p.setInt(_coinsKey, cloudCoins);
+    // Coins are granted only by server-confirmed competition results, never
+    // by the pending solo-progress queue. The cloud wallet is therefore always
+    // authoritative and safe to refresh even while unrelated progress retries.
+    if (cloudCoins != null) await p.setInt(_coinsKey, cloudCoins);
     if (cloudXp != null) await p.setInt(_cloudXpKey, cloudXp);
     if (cloudStars != null) await p.setInt(_cloudStarsKey, cloudStars);
+    if (cloudAchievementIds != null) {
+      final localAchievements = (p.getStringList(_achievementKey) ?? <String>[]).toSet();
+      localAchievements.addAll(cloudAchievementIds);
+      await p.setStringList(_achievementKey, localAchievements.toList()..sort());
+    }
     await p.setString(_syncedKey, DateTime.now().toUtc().toIso8601String());
   }
 
@@ -493,7 +470,8 @@ class ProgressService {
       _cloudStarsKey,
       _syncedLocalXpKey,
       _syncedLocalStarsKey,
-      _achievementKey
+      _achievementKey,
+      _noHintLevelsKey
     ]) {
       await p.remove(key);
     }

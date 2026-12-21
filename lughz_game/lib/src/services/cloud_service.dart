@@ -78,7 +78,10 @@ class CloudService {
 
   /// Server-recognised administrator status; the server remains authoritative.
   static final ValueNotifier<bool> adminNotifier = ValueNotifier<bool>(false);
+  static final ValueNotifier<String?> adminRoleNotifier = ValueNotifier<String?>(null);
+  static final ValueNotifier<int> authRevisionNotifier = ValueNotifier<int>(0);
   static bool get isAdmin => adminNotifier.value;
+  static bool get isOwner => adminRoleNotifier.value == 'owner';
 
   static Future<void> initialize() async {
     if (_initialized) return;
@@ -87,8 +90,10 @@ class CloudService {
     await Supabase.initialize(url: _url, publishableKey: _key);
     _initialized = true;
     client!.auth.onAuthStateChange.listen((state) {
+      authRevisionNotifier.value++;
       if (state.session == null) {
         adminNotifier.value = false;
+        adminRoleNotifier.value = null;
       } else if (state.event == AuthChangeEvent.signedIn ||
           state.event == AuthChangeEvent.initialSession ||
           state.event == AuthChangeEvent.tokenRefreshed) {
@@ -111,8 +116,10 @@ class CloudService {
           ? Map<String, dynamic>.from(result)
           : <String, dynamic>{};
       adminNotifier.value = data['is_admin'] == true;
+      adminRoleNotifier.value = adminNotifier.value ? (data['role'] as String? ?? 'moderator') : null;
     } catch (_) {
       adminNotifier.value = false;
+      adminRoleNotifier.value = null;
     }
     return adminNotifier.value;
   }
@@ -203,5 +210,7 @@ class CloudService {
     final c = client;
     if (c != null) await c.auth.signOut();
     adminNotifier.value = false;
+    adminRoleNotifier.value = null;
+    authRevisionNotifier.value++;
   }
 }
