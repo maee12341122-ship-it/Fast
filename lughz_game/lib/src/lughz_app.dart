@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/intro_screen.dart';
@@ -13,11 +15,17 @@ class LughzApp extends StatefulWidget {
 }
 
 class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Initial sync is started by main() only after Supabase initialization.
+    CloudService.authRevisionNotifier.addListener(_trySync);
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((result) => result != ConnectivityResult.none)) _trySync();
+    });
+    // main() starts the first sync only after the optional cloud service is ready.
   }
 
   @override
@@ -42,6 +50,8 @@ class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    CloudService.authRevisionNotifier.removeListener(_trySync);
+    _connectivitySubscription?.cancel();
     super.dispose();
   }
 
