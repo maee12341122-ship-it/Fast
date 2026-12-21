@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/hint_service.dart';
+import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
 import '../theme.dart';
 
@@ -28,6 +30,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   Timer? _mismatchTimer;
   int _mistakes = 0;
 
+  bool get _secondHintUnlocked => _hasSecondHintCached;
+  bool _hasSecondHintCached = false;
+
   int get _starsEarned => _hintShown || _mistakes >= 3 ? 1 : _mistakes > 0 ? 2 : 3;
 
   @override
@@ -37,6 +42,30 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     if (widget.level.type == PuzzleType.mazePath) {
       _mazePath.add(widget.level.mazeStart);
     }
+    _restoreHints();
+  }
+
+  Future<void> _restoreHints() async {
+    final first = await HintService.instance.hasFirstHint(widget.level.id);
+    final second = await HintService.instance.hasSecondHint(widget.level.id);
+    if (mounted) setState(() { _hintShown = first || second; _hasSecondHintCached = second; });
+  }
+
+  Future<bool> _confirmExit() async {
+    await GameSettingsService.load();
+    if (_won || !GameSettingsService.confirmExitEnabled.value) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مغادرة المرحلة؟'),
+        content: const Text('هل تريد مغادرة المرحلة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('الاستمرار في اللعب')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مغادرة المرحلة')),
+        ],
+      ),
+    );
+    return leave == true;
   }
 
   Future<void> _finish() async {
@@ -44,12 +73,20 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     setState(() => _busy = true);
     await _progress.complete(
       widget.level.id,
-      reward: 5 + widget.level.difficulty,
       difficulty: widget.level.difficulty,
       starsEarned: _starsEarned,
       usedHint: _hintShown,
       answer: (widget.level.type == PuzzleType.memoryMatch || widget.level.type == PuzzleType.mazePath) ? null : widget.level.answer,
-      xpEarned: (5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2,
+      proof: widget.level.type == PuzzleType.memoryMatch
+          ? {
+              'kind': 'memory_match',
+              'cards': _deck,
+              'pairs': _memoryPairs(),
+            }
+          : widget.level.type == PuzzleType.mazePath
+              ? {'kind': 'maze_path', 'path': _mazePath}
+              : null,
+      xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
     );
     try { await SyncService().syncPending(); } catch (_) { /* Local progress remains saved. */ }
     if (!mounted) return;
@@ -58,6 +95,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       _won = true;
       _message = 'ممتاز! حللت التحدي بنجاح.';
     });
+    unawaited(GameSettingsService.successFeedback());
   }
 
   Future<void> _choose(int index) async {
@@ -71,27 +109,67 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
 
   Future<void> _showHint() async {
     if (_busy || _hintBusy || _won) return;
-    if (_hintShown) {
-      setState(() => _message = widget.level.hint);
-      return;
-    }
     setState(() => _hintBusy = true);
-    var paid = false;
+    var unlocked = false;
     try {
-      paid = await _progress.spendCoins(5);
+      unlocked = await HintService.instance.unlockFirstHint(widget.level.id);
     } catch (_) {
-      paid = false;
+      unlocked = false;
+    }
+    if (!mounted) return;
+    final remaining = await HintService.instance.hearts();
+    if (!mounted) return;
+    setState(() {
+      _hintBusy = false;
+      _hintShown = _hintShown || unlocked;
+      _message = unlocked
+          ? widget.level.hint
+          : remaining == 0
+              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+    });
+  }
+
+  Future<void> _showSecondHint() async {
+    if (_busy || _hintBusy || _won) return;
+    setState(() => _hintBusy = true);
+    var earned = await HintService.instance.hasSecondHint(widget.level.id);
+    if (!earned && RewardedHintAds.canRequestAds) {
+      try {
+        earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
+        if (earned) {
+          earned = await HintService.instance.grantRewardedSecondHint(widget.level.id);
+        }
+      } catch (_) {
+        earned = false;
+      }
     }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = paid;
-      _message = paid ? widget.level.hint : 'لا تملك عملات كافية للحصول على تلميح.';
+      if (earned) {
+        _hintShown = true;
+        _hasSecondHintCached = true;
+        _message = widget.level.secondHint;
+      } else {
+        _message = RewardedHintAds.canRequestAds
+            ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
+            : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
+      }
     });
+  }
+
+  List<List<int>> _memoryPairs() {
+    final positions = <String, List<int>>{};
+    for (var i = 0; i < _deck.length; i++) {
+      (positions[_deck[i]] ??= <int>[]).add(i);
+    }
+    return positions.values.map((pair) => pair).toList();
   }
 
   void _flip(int index) {
     if (_won || _mismatchPending || _matched.contains(index) || _flipped.contains(index) || _flipped.length == 2) return;
+    unawaited(GameSettingsService.selectionFeedback());
     var completed = false;
     var mismatch = false;
     setState(() {
@@ -138,6 +216,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     if (_won || _busy) return;
     final level = widget.level;
     if (level.mazeBlocked.contains(index)) {
+      unawaited(GameSettingsService.wrongFeedback());
       setState(() { _mistakes++; _message = 'هذا الطريق مغلق. ارجع خطوة أو أعد المحاولة.'; });
       return;
     }
@@ -181,7 +260,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   Widget build(BuildContext context) {
     final memory = widget.level.type == PuzzleType.memoryMatch;
     final maze = widget.level.type == PuzzleType.mazePath;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return WillPopScope(
+      onWillPop: _confirmExit,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(child: Center(child: SingleChildScrollView(child: Column(children: [
         Text(widget.level.emoji, style: const TextStyle(fontSize: 76)),
         const SizedBox(height: 16),
@@ -197,14 +278,39 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('متابعة الرحلة'))
       else if (memory) ...[
         OutlinedButton(onPressed: !_busy && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),
-        TextButton.icon(onPressed: _busy || _hintBusy ? null : _showHint, icon: const Icon(Icons.lightbulb_outline), label: const Text('استخدم تلميحاً')),
+        if (maze == false) const SizedBox.shrink(),
+        _hintButtons(),
       ]
       else ...[
         if (maze) OutlinedButton(onPressed: _busy ? null : _resetMaze, child: const Text('إعادة المسار')),
-        TextButton.icon(onPressed: _busy || _hintBusy ? null : _showHint, icon: const Icon(Icons.lightbulb_outline), label: const Text('استخدم تلميحاً')),
+        _hintButtons(),
       ],
-    ]);
+    ]));
   }
+
+  Widget _hintButtons() => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _busy || _hintBusy ? null : _showHint,
+            icon: const Icon(Icons.lightbulb_outline),
+            label: const Text('التلميح الأول • قلب'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _busy || _hintBusy
+                ? null
+                : RewardedHintAds.canRequestAds || _secondHintUnlocked
+                    ? _showSecondHint
+                    : null,
+            icon: const Icon(Icons.ondemand_video_outlined),
+            label: Text(RewardedHintAds.canRequestAds
+                ? 'التلميح الثاني • إعلان'
+                : 'الإعلان غير متاح'),
+          ),
+        ],
+      );
 
   Widget _choiceBoard() {
     final options = widget.level.options;

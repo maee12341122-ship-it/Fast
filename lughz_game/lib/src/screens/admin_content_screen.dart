@@ -17,6 +17,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
   List<Map<String, dynamic>> _worlds = [];
   List<Map<String, dynamic>> _levels = [];
   bool _loading = true;
+  bool _authorized = false;
   String _message = '';
   int? _worldFilter;
 
@@ -37,25 +38,31 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
 
   Future<void> load() async {
     final client = CloudService.client;
-    if (client == null || !CloudService.isAdmin) {
-      setState(() { _loading = false; _message = 'هذه الصفحة مخصصة لحسابات المشرفين المعتمدة.'; });
+    if (client == null || CloudService.currentUser == null) {
+      if (mounted) setState(() { _loading = false; _authorized = false; _message = ''; });
       return;
     }
     setState(() { _loading = true; _message = ''; });
     try {
+      final allowed = await CloudService.refreshAdminStatus();
+      if (!allowed) {
+        if (mounted) setState(() { _loading = false; _authorized = false; _message = ''; });
+        return;
+      }
       final results = await Future.wait([
         client.from('worlds').select('id,title,subtitle,country_code,country_name,emoji,theme_color,sort_order,unlock_after,title_en,subtitle_en,description,is_published').order('sort_order'),
         client.from('levels').select('id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,hint_first,hint_second,title_en,clue_en,is_published').order('world_id').order('level_number'),
       ]);
       if (!mounted) return;
       setState(() {
+        _authorized = true;
         _worlds = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _levels = (results[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _loading = false;
         if (_worldFilter != null && !_worlds.any((w) => (w['id'] as num).toInt() == _worldFilter)) _worldFilter = null;
       });
     } catch (_) {
-      if (mounted) setState(() { _loading = false; _message = 'تعذر تحميل المحتوى. نفّذ تحديث قاعدة البيانات رقم 005 وتحقق من صلاحية المشرف.'; });
+      if (mounted) setState(() { _loading = false; _authorized = false; _message = 'تعذر تحميل المحتوى.'; });
     }
   }
 
@@ -355,7 +362,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
           _field(clue, 'نص اللغز *', maxLines: 3),
           DropdownButtonFormField<PuzzleType>(value: selectedType, decoration: const InputDecoration(labelText: 'نمط اللغز'), items: PuzzleType.values.map((t) => DropdownMenuItem(value: t, child: Text('${t.icon} ${t.label}'))).toList(), onChanged: (v) { if (v != null) setDialog(() => selectedType = v); }),
           Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => setDialog(() => payloadJson.text = _payloadTemplate(selectedType)), icon: const Icon(Icons.auto_awesome), label: const Text('إنشاء قالب تفاعلي لهذا النمط'))),
-          Row(children: [Expanded(child: DropdownButtonFormField<int>(value: difficulty, decoration: const InputDecoration(labelText: 'الصعوبة'), items: [1,2,3,4,5].map((v) => DropdownMenuItem(value: v, child: Text('$v / 5'))).toList(), onChanged: (v) { if (v != null) setDialog(() => difficulty = v); })), const SizedBox(width: 8), Expanded(child: _field(reward, 'مكافأة العملات', keyboard: TextInputType.number))]),
+          Row(children: [Expanded(child: DropdownButtonFormField<int>(value: difficulty, decoration: const InputDecoration(labelText: 'الصعوبة'), items: [1,2,3,4,5].map((v) => DropdownMenuItem(value: v, child: Text('$v / 5'))).toList(), onChanged: (v) { if (v != null) setDialog(() => difficulty = v); })), const SizedBox(width: 8), Expanded(child: _field(reward, 'وزن الخبرة', keyboard: TextInputType.number))]),
           _field(hint1, 'التلميح الأول'),
           _field(hint2, 'التلميح الثاني'),
           _field(answers, 'الإجابات المقبولة (كل إجابة في سطر) *', maxLines: 3),
@@ -439,6 +446,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
+    if (!_authorized) return const SizedBox.shrink();
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       appBar: AppBar(

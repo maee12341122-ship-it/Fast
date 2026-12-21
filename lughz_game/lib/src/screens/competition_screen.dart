@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../content.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
+import 'live_match_screen.dart';
 
 class CompetitionScreen extends StatefulWidget {
   const CompetitionScreen({super.key});
@@ -10,38 +11,42 @@ class CompetitionScreen extends StatefulWidget {
 }
 
 class _CompetitionScreenState extends State<CompetitionScreen> {
-  final _opponentId = TextEditingController();
   List<Map<String, dynamic>> leaderboard = [];
   List<Map<String, dynamic>> seasons = [];
   List<Map<String, dynamic>> events = [];
   List<Map<String, dynamic>> challenges = [];
   List<Map<String, dynamic>> friends = [];
+  List<Map<String, dynamic>> matches = [];
   bool loading = false;
+  bool busy = false;
   String message = '';
+  final Map<String, String> _names = {};
 
   @override
-  void initState() { super.initState(); load(); }
-
-  @override
-  void dispose() { _opponentId.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    load();
+  }
 
   Future<void> load() async {
     final client = CloudService.client;
-    if (client == null || CloudService.currentUser == null) {
-      if (mounted) setState(() { message = 'سجّل الدخول وأكمل إعداد Supabase وترحيلات قاعدة البيانات لتفعيل الأنظمة التنافسية. اللعب الفردي والأوفلاين متاحان.'; });
+    final user = CloudService.currentUser;
+    if (client == null || user == null) {
+      if (mounted) setState(() { loading = false; message = 'سجّل الدخول من حسابي للانضمام إلى المنافسات.'; });
       return;
     }
-    setState(() { loading = true; message = ''; });
+    if (mounted) setState(() { loading = true; message = ''; });
     try {
-      final uid = CloudService.currentUser!.id;
       final results = await Future.wait([
-        client.from('leaderboard_global').select().order('xp', ascending: false).order('completed_levels', ascending: false).limit(30),
+        client.from('leaderboard_global').select().order('competition_points', ascending: false).order('xp', ascending: false).limit(30),
         client.from('seasons').select('id,code,title,starts_at,ends_at').eq('is_published', true).order('starts_at', ascending: false),
         client.from('game_events').select('id,code,title,description,starts_at,ends_at,event_type').eq('is_published', true).order('starts_at'),
-        client.from('player_challenges').select().eq('challenger_id', uid),
-        client.from('player_challenges').select().eq('opponent_id', uid),
-        client.from('friendships').select().eq('requester_id', uid),
-        client.from('friendships').select().eq('addressee_id', uid),
+        client.from('player_challenges').select('id,challenger_id,opponent_id,level_id,status,challenger_score,opponent_score,created_at').eq('challenger_id', user.id),
+        client.from('player_challenges').select('id,challenger_id,opponent_id,level_id,status,challenger_score,opponent_score,created_at').eq('opponent_id', user.id),
+        client.from('friendships').select('id,requester_id,addressee_id,status,created_at').eq('requester_id', user.id),
+        client.from('friendships').select('id,requester_id,addressee_id,status,created_at').eq('addressee_id', user.id),
+        client.from('live_matches').select('id,player_one,player_two,status,player_one_score,player_two_score,created_at,completed_at').eq('player_one', user.id).order('created_at', ascending: false).limit(10),
+        client.from('live_matches').select('id,player_one,player_two,status,player_one_score,player_two_score,created_at,completed_at').eq('player_two', user.id).order('created_at', ascending: false).limit(10),
       ]);
       final combinedChallenges = <String, Map<String, dynamic>>{};
       for (final row in [...(results[3] as List), ...(results[4] as List)]) {
@@ -53,146 +58,269 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
         final item = Map<String, dynamic>.from(row as Map);
         combinedFriends[item['id'].toString()] = item;
       }
+      final combinedMatches = <String, Map<String, dynamic>>{};
+      for (final row in [...(results[7] as List), ...(results[8] as List)]) {
+        final item = Map<String, dynamic>.from(row as Map);
+        combinedMatches[item['id'].toString()] = item;
+      }
+      final board = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final friendRows = combinedFriends.values.toList();
+      final challengeRows = combinedChallenges.values.toList();
+      final matchRows = combinedMatches.values.toList()
+        ..sort((a, b) => (b['created_at'] ?? '').toString().compareTo((a['created_at'] ?? '').toString()));
+      final profileIds = <String>{};
+      for (final row in friendRows) {
+        profileIds.add(row['requester_id'].toString());
+        profileIds.add(row['addressee_id'].toString());
+      }
+      for (final row in challengeRows) {
+        profileIds.add(row['challenger_id'].toString());
+        profileIds.add(row['opponent_id'].toString());
+      }
+      for (final row in matchRows) {
+        profileIds.add(row['player_one'].toString());
+        profileIds.add(row['player_two'].toString());
+      }
+      final names = <String, String>{};
+      for (final row in board) {
+        names[row['player_id'].toString()] = row['display_name']?.toString() ?? 'لاعب';
+      }
+      profileIds.remove(user.id);
+      final missingIds = profileIds.where((id) => !names.containsKey(id)).toList();
+      if (missingIds.isNotEmpty) {
+        try {
+          final profiles = await client.from('profiles').select('id,display_name').inFilter('id', missingIds);
+          for (final row in profiles as List) {
+            final item = Map<String, dynamic>.from(row as Map);
+            names[item['id'].toString()] = item['display_name']?.toString() ?? 'لاعب';
+          }
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
-        leaderboard = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        leaderboard = board;
         seasons = (results[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         events = (results[2] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        challenges = combinedChallenges.values.toList();
-        friends = combinedFriends.values.toList();
+        challenges = challengeRows;
+        friends = friendRows;
+        matches = matchRows;
+        _names
+          ..clear()
+          ..addAll(names);
       });
-    } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تحميل بيانات المنافسات: $e');
+    } catch (_) {
+      if (mounted) setState(() => message = 'ساحة التنافس غير متاحة الآن. حاول مرة أخرى لاحقًا.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> sendFriendRequest() async {
+  String _nameOf(String id) {
+    final cached = _names[id];
+    if (cached != null && cached.isNotEmpty) return cached;
+    for (final row in leaderboard) {
+      if (row['player_id'] == id) return row['display_name']?.toString() ?? 'لاعب';
+    }
+    return 'لاعب';
+  }
+
+  String? _friendStatus(String otherId) {
+    for (final row in friends) {
+      final a = row['requester_id'].toString();
+      final b = row['addressee_id'].toString();
+      if (a == otherId || b == otherId) return row['status']?.toString();
+    }
+    return null;
+  }
+
+  Future<void> _sendFriendRequest(String targetId) async {
     final client = CloudService.client;
     final uid = CloudService.currentUser?.id;
-    final target = _opponentId.text.trim();
-    if (client == null || uid == null) return;
-    if (target.isEmpty || target == uid) {
-      setState(() => message = 'أدخل UUID لاعب آخر صحيحاً.');
-      return;
-    }
+    if (client == null || uid == null || targetId == uid) return;
+    setState(() { busy = true; message = ''; });
     try {
-      await client.from('friendships').insert({'requester_id': uid, 'addressee_id': target, 'status': 'pending'});
-      if (!mounted) return;
-      setState(() { message = 'تم إرسال طلب الصداقة.'; _opponentId.clear(); });
+      await client.from('friendships').insert({'requester_id': uid, 'addressee_id': targetId, 'status': 'pending'});
+      if (mounted) setState(() => message = 'تم إرسال طلب الصداقة.');
       await load();
-    } catch (e) {
-      if (mounted) setState(() => message = 'تعذر إرسال الطلب. تأكد من UUID وأن الطلب غير مكرر.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر إرسال الطلب. قد تكون الدعوة موجودة بالفعل.');
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> sendChallenge() async {
+  Future<void> _sendChallenge(String targetId) async {
     final client = CloudService.client;
     final uid = CloudService.currentUser?.id;
-    final target = _opponentId.text.trim();
-    if (client == null || uid == null) return;
-    if (target.isEmpty || target == uid) {
-      setState(() => message = 'أدخل UUID لاعب آخر صحيحاً.');
+    if (client == null || uid == null || targetId == uid) return;
+    if (_friendStatus(targetId) != 'accepted') {
+      setState(() => message = 'أضف اللاعب إلى أصدقائك أولًا.');
       return;
     }
+    setState(() { busy = true; message = ''; });
     try {
       await client.from('player_challenges').insert({
         'challenger_id': uid,
-        'opponent_id': target,
+        'opponent_id': targetId,
         'level_id': levels.first.id,
         'status': 'pending',
       });
-      if (!mounted) return;
-      setState(() { message = 'تم إرسال دعوة التحدي. قبول الدعوة لا يعني بدء مباراة متزامنة بعد.'; _opponentId.clear(); });
+      if (mounted) setState(() => message = 'أُرسلت دعوة المباراة.');
       await load();
-    } catch (e) {
-      if (mounted) setState(() => message = 'تعذر إرسال الدعوة. تحقق من UUID والاتصال.');
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر إرسال الدعوة. تحقق من حالة الصداقة أو وجود دعوة سابقة.');
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> respond(String id, bool accept, {required bool friend}) async {
+  Future<void> _respond(String id, bool accept, {required bool friend}) async {
     final client = CloudService.client;
     if (client == null) return;
+    setState(() { busy = true; message = ''; });
     try {
-      final params = friend
-          ? <String, dynamic>{'p_request_id': id, 'p_accept': accept}
-          : <String, dynamic>{'p_challenge_id': id, 'p_accept': accept};
-      final result = await client.rpc(friend ? 'respond_to_friend_request' : 'respond_to_challenge', params: params);
+      final result = await client.rpc(
+        friend ? 'respond_to_friend_request' : 'respond_to_challenge',
+        params: friend
+            ? {'p_request_id': id, 'p_accept': accept}
+            : {'p_challenge_id': id, 'p_accept': accept},
+      );
       final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
       if (data['ok'] != true) {
-        if (mounted) setState(() => message = 'الطلب لم يعد متاحاً أو لا تملك صلاحية الرد.');
+        if (mounted) setState(() => message = 'لم يعد هذا الطلب متاحًا.');
         return;
       }
       await load();
-    } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تحديث الطلب: $e');
+      if (!friend && accept) await _openMatch(id);
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر تحديث الطلب الآن.');
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
+
+  Future<void> _openMatch(String challengeId) async {
+    final client = CloudService.client;
+    if (client == null) return;
+    try {
+      final result = await client.rpc('start_live_friend_match', params: {'p_challenge_id': challengeId});
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (data['ok'] != true) {
+        if (mounted) setState(() => message = data['code'] == 'accepted_friendship_required'
+            ? 'يجب أن تكونا صديقين قبل بدء المباراة.'
+            : 'المباراة غير متاحة الآن.');
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => LiveMatchScreen(matchData: data)));
+      await load();
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر فتح المباراة الآن.');
+    }
+  }
+
+  Map<String, dynamic>? get _myStanding {
+    final uid = CloudService.currentUser?.id;
+    for (final row in leaderboard) {
+      if (row['player_id'] == uid) return row;
+    }
+    return null;
+  }
+
+  String _leagueName(String? value) => switch (value) {
+    'silver' => 'الفضي',
+    'gold' => 'الذهبي',
+    'platinum' => 'البلاتيني',
+    'diamond' => 'الماسي',
+    _ => 'البرونزي',
+  };
+
+  int _nextLeaguePoints(int points) => points < 250 ? 250 : points < 750 ? 750 : points < 1500 ? 1500 : points < 3000 ? 3000 : points;
 
   @override
   Widget build(BuildContext context) {
     final user = CloudService.currentUser;
+    final standing = _myStanding;
+    final points = (standing?['competition_points'] as num?)?.toInt() ?? 0;
+    final next = _nextLeaguePoints(points);
     return RefreshIndicator(
       onRefresh: load,
       child: ListView(
         padding: const EdgeInsets.all(18),
         children: [
           const Text('ساحة التنافس', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          const Text('الترتيب والمواسم وتحديات الأصدقاء.', style: TextStyle(color: LughzTheme.muted)),
-          if (message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(message, style: const TextStyle(color: LughzTheme.gold, fontSize: 12, height: 1.5))),
-          if (user == null) ...[
-            const SizedBox(height: 14),
-            const Card(child: ListTile(leading: Icon(Icons.lock_outline), title: Text('المنافسات تحتاج حساباً'), subtitle: Text('سجّل الدخول من صفحة الملف الشخصي بعد إعداد Supabase.'))),
-          ] else ...[
-            const SizedBox(height: 16),
-            _sectionTitle('الترتيب العالمي', Icons.emoji_events),
-            if (leaderboard.isEmpty) const Card(child: ListTile(title: Text('لا توجد نتائج بعد'), subtitle: Text('ستظهر النتائج بعد اعتماد أول مراحل اللاعبين على الخادم.')))
-            else ...leaderboard.take(10).toList().asMap().entries.map((entry) {
-              final row = entry.value;
-              return Card(child: ListTile(
-                leading: CircleAvatar(backgroundColor: entry.key < 3 ? LughzTheme.gold.withOpacity(.2) : LughzTheme.panel2, child: Text('${entry.key + 1}')),
-                title: Text('${row['display_name'] ?? 'لاعب'}'),
-                subtitle: Text('${row['completed_levels'] ?? 0} مرحلة • ${row['total_stars'] ?? 0} نجمة'),
-                trailing: Text('${row['xp'] ?? 0} XP', style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900)),
-              ));
-            }),
+          const SizedBox(height: 4),
+          const Text('تحدّ أصدقاءك وتقدّم في الدوريات.', style: TextStyle(color: LughzTheme.muted)),
+          if (message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(message, style: const TextStyle(color: LughzTheme.gold, fontSize: 12))),
+          if (user == null) const Card(child: ListTile(leading: Icon(Icons.lock_outline), title: Text('المنافسات تنتظرك'), subtitle: Text('سجّل الدخول من صفحة حسابي لبدء التحديات.')))
+          else ...[
             const SizedBox(height: 12),
-            _sectionTitle('إضافة صديق أو إرسال تحدٍ', Icons.group_add),
-            Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
-              TextField(controller: _opponentId, decoration: const InputDecoration(labelText: 'UUID اللاعب', hintText: 'أدخل معرف حساب اللاعب'),),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: OutlinedButton(onPressed: sendFriendRequest, child: const Text('طلب صداقة'))),
-                const SizedBox(width: 8),
-                Expanded(child: FilledButton(onPressed: sendChallenge, child: const Text('تحدّاه'))),
-              ]),
+            Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [const Icon(Icons.military_tech, color: LughzTheme.gold, size: 28), const SizedBox(width: 8), Text('الدوري ${_leagueName(standing?['league']?.toString())}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)), const Spacer(), Text(standing == null ? '—' : '#${standing['competition_rank']}', style: const TextStyle(fontSize: 17, color: LughzTheme.mint, fontWeight: FontWeight.w900))]),
+              const SizedBox(height: 7),
+              Text('$points نقطة تنافس', style: const TextStyle(color: LughzTheme.muted)),
+              if (next > points) ...[
+                const SizedBox(height: 10),
+                LinearProgressIndicator(value: points / next, minHeight: 7, backgroundColor: Colors.white10, color: LughzTheme.mint),
+                const SizedBox(height: 5),
+                Text('باقي ${next - points} نقطة للدوري التالي', style: const TextStyle(fontSize: 12, color: LughzTheme.muted)),
+              ] else const Padding(padding: EdgeInsets.only(top: 7), child: Text('وصلت إلى أعلى دوري حاليًا!', style: TextStyle(color: LughzTheme.gold))),
             ]))),
-            _sectionTitle('طلبات الصداقة', Icons.people_alt_outlined),
-            if (friends.isEmpty) const Card(child: ListTile(title: Text('لا توجد طلبات أو أصدقاء')))
-            else ...friends.map((f) {
-              final incoming = f['addressee_id'] == user.id && f['status'] == 'pending';
+            _sectionTitle('المنافسون', Icons.emoji_events_rounded),
+            if (leaderboard.isEmpty) const Card(child: ListTile(title: Text('لا توجد نتائج بعد'), subtitle: Text('سيظهر اللاعبون هنا بعد أول مباراة تنافسية.'))),
+            ...leaderboard.where((row) => row['player_id'] != user.id).take(20).map((row) {
+              final id = row['player_id'].toString();
+              final status = _friendStatus(id);
+              final rank = row['competition_rank'] ?? '—';
               return Card(child: ListTile(
-                title: Text(incoming ? 'طلب صداقة وارد' : 'علاقة صداقة'),
-                subtitle: Text('${f['status']} • ${incoming ? f['requester_id'] : f['addressee_id']}'),
-                trailing: incoming ? Wrap(children: [IconButton(onPressed: () => respond(f['id'].toString(), true, friend: true), icon: const Icon(Icons.check, color: LughzTheme.mint)), IconButton(onPressed: () => respond(f['id'].toString(), false, friend: true), icon: const Icon(Icons.close, color: LughzTheme.coral))]) : null,
+                leading: CircleAvatar(backgroundColor: LughzTheme.panel2, child: Text('#$rank')),
+                title: Text(row['display_name']?.toString() ?? 'لاعب', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('${_leagueName(row['league']?.toString())} • ${row['competition_points'] ?? 0} نقطة'),
+                trailing: status == 'accepted'
+                    ? TextButton(onPressed: busy ? null : () => _sendChallenge(id), child: const Text('تحدّاه'))
+                    : status == 'pending'
+                        ? const Text('بانتظار الرد', style: TextStyle(fontSize: 11, color: LughzTheme.muted))
+                        : TextButton(onPressed: busy ? null : () => _sendFriendRequest(id), child: const Text('إضافة صديق')),
               ));
             }),
-            _sectionTitle('دعوات التحدي', Icons.bolt),
-            if (challenges.isEmpty) const Card(child: ListTile(title: Text('لا توجد دعوات حالياً')))
-            else ...challenges.map((c) {
-              final incoming = c['opponent_id'] == user.id && c['status'] == 'pending';
+            _sectionTitle('طلبات الصداقة', Icons.people_alt_outlined),
+            if (friends.isEmpty) const Card(child: ListTile(title: Text('ابدأ بإضافة منافسين من القائمة أعلاه.'))),
+            ...friends.map((row) {
+              final incoming = row['addressee_id'] == user.id && row['status'] == 'pending';
+              final outgoing = row['requester_id'] == user.id && row['status'] == 'pending';
+              final other = incoming ? row['requester_id'].toString() : row['addressee_id'].toString();
               return Card(child: ListTile(
-                title: Text(incoming ? 'دعوة تحدٍ واردة' : 'دعوة تحدٍ مرسلة'),
-                subtitle: Text('${c['status']} • المرحلة ${c['level_id'] ?? 'غير محددة'}'),
-                trailing: incoming ? Wrap(children: [IconButton(onPressed: () => respond(c['id'].toString(), true, friend: false), icon: const Icon(Icons.check, color: LughzTheme.mint)), IconButton(onPressed: () => respond(c['id'].toString(), false, friend: false), icon: const Icon(Icons.close, color: LughzTheme.coral))]) : null,
+                title: Text(_nameOf(other)),
+                subtitle: Text(incoming ? 'طلب صداقة وارد' : outgoing ? 'بانتظار قبول الطلب' : 'صديق'),
+                trailing: incoming ? Wrap(children: [IconButton(onPressed: busy ? null : () => _respond(row['id'].toString(), true, friend: true), icon: const Icon(Icons.check, color: LughzTheme.mint)), IconButton(onPressed: busy ? null : () => _respond(row['id'].toString(), false, friend: true), icon: const Icon(Icons.close, color: LughzTheme.coral))]) : null,
               ));
+            }),
+            _sectionTitle('دعوات المباريات', Icons.bolt_rounded),
+            if (challenges.isEmpty) const Card(child: ListTile(title: Text('لا توجد دعوات حالية.'))),
+            ...challenges.map((row) {
+              final incoming = row['opponent_id'] == user.id && row['status'] == 'pending';
+              final other = incoming ? row['challenger_id'].toString() : row['opponent_id'].toString();
+              final accepted = row['status'] == 'accepted';
+              return Card(child: ListTile(
+                title: Text('مباراة مع ${_nameOf(other)}'),
+                subtitle: Text(incoming ? 'دعوة واردة' : accepted ? 'تم قبول الدعوة' : 'حالة الدعوة: ${row['status']}'),
+                trailing: incoming ? Wrap(children: [IconButton(onPressed: busy ? null : () => _respond(row['id'].toString(), true, friend: false), icon: const Icon(Icons.check, color: LughzTheme.mint)), IconButton(onPressed: busy ? null : () => _respond(row['id'].toString(), false, friend: false), icon: const Icon(Icons.close, color: LughzTheme.coral))]) : accepted ? TextButton(onPressed: busy ? null : () => _openMatch(row['id'].toString()), child: const Text('دخول المباراة')) : null,
+              ));
+            }),
+            _sectionTitle('نتائج المباريات', Icons.history),
+            if (matches.isEmpty) const Card(child: ListTile(title: Text('لم تلعب أي مباراة بعد.'))),
+            ...matches.take(8).map((row) {
+              final isOne = row['player_one'] == user.id;
+              final myScore = (isOne ? row['player_one_score'] : row['player_two_score']) as num? ?? 0;
+              final otherScore = (isOne ? row['player_two_score'] : row['player_one_score']) as num? ?? 0;
+              final other = (isOne ? row['player_two'] : row['player_one']).toString();
+              final label = row['status'] == 'completed' ? (myScore > otherScore ? 'فوز' : myScore < otherScore ? 'خسارة' : 'تعادل') : 'غير مكتملة';
+              return Card(child: ListTile(leading: Icon(myScore > otherScore ? Icons.emoji_events : Icons.sports_esports, color: myScore > otherScore ? LughzTheme.gold : LughzTheme.muted), title: Text('ضد ${_nameOf(other)}'), subtitle: Text(label), trailing: Text('$myScore : $otherScore', style: const TextStyle(fontWeight: FontWeight.w900))));
             }),
             _sectionTitle('المواسم والفعاليات', Icons.calendar_month),
-            if (seasons.isEmpty && events.isEmpty) const Card(child: ListTile(title: Text('لا توجد فعاليات منشورة حالياً'), subtitle: Text('يمكن نشرها لاحقاً من أدوات إدارة المحتوى.'))),
-            ...seasons.map((s) => Card(child: ListTile(leading: const Icon(Icons.workspace_premium, color: LughzTheme.gold), title: Text('${s['title']}'), subtitle: Text('موسم ${s['code']}')))),
-            ...events.map((e) => Card(child: ListTile(leading: const Icon(Icons.event, color: LughzTheme.violet), title: Text('${e['title']}'), subtitle: Text('${e['description'] ?? ''}')))),
+            if (seasons.isEmpty && events.isEmpty) const Card(child: ListTile(title: Text('لا توجد فعاليات منشورة حاليًا.'))),
+            ...seasons.map((row) => Card(child: ListTile(leading: const Icon(Icons.workspace_premium, color: LughzTheme.gold), title: Text(row['title']?.toString() ?? ''), subtitle: Text('موسم ${row['code']}')))),
+            ...events.map((row) => Card(child: ListTile(leading: const Icon(Icons.event, color: LughzTheme.violet), title: Text(row['title']?.toString() ?? ''), subtitle: Text(row['description']?.toString() ?? '')))),
           ],
           if (loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         ],

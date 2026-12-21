@@ -1,11 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../content.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/hint_service.dart';
+import '../services/rewarded_hint_ads.dart';
+import '../services/game_settings_service.dart';
 import '../services/answer_normalizer.dart';
 import '../services/sync_service.dart';
 import '../theme.dart';
 import 'challenge_engine.dart';
+import 'relation_engine.dart';
 
 class PuzzleScreen extends StatefulWidget {
   const PuzzleScreen({super.key, required this.level});
@@ -22,6 +27,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   String _feedback = '';
   bool _won = false;
   bool _hintShown = false;
+  bool _secondHintUnlocked = false;
   bool _busy = false;
   bool _hintBusy = false;
   int _failedAttempts = 0;
@@ -33,6 +39,30 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   void initState() {
     super.initState();
     _letters = [...widget.level.letters]..shuffle();
+    _restoreHints();
+  }
+
+  Future<void> _restoreHints() async {
+    final first = await HintService.instance.hasFirstHint(widget.level.id);
+    final second = await HintService.instance.hasSecondHint(widget.level.id);
+    if (mounted) setState(() { _hintShown = first || second; _secondHintUnlocked = second; });
+  }
+
+  Future<bool> _confirmExit() async {
+    await GameSettingsService.load();
+    if (_won || !GameSettingsService.confirmExitEnabled.value) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مغادرة المرحلة؟'),
+        content: const Text('هل تريد مغادرة المرحلة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('الاستمرار في اللعب')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مغادرة المرحلة')),
+        ],
+      ),
+    );
+    return leave == true;
   }
 
   Future<void> _check() async {
@@ -42,12 +72,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     if (correct) {
       await _progress.complete(
         widget.level.id,
-        reward: 5 + widget.level.difficulty,
         difficulty: widget.level.difficulty,
         starsEarned: _starsEarned,
         usedHint: _hintShown,
         answer: _currentAnswer,
-        xpEarned: (5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2,
+        xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
       );
       try {
         await SyncService().syncPending();
@@ -55,35 +84,69 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         // Local progress remains saved when the player is offline.
       }
       if (mounted) setState(() { _won = true; _feedback = 'أحسنت! فتحت بوابة جديدة.'; _busy = false; });
+      unawaited(GameSettingsService.successFeedback());
     } else if (mounted) {
       setState(() { _failedAttempts++; _feedback = 'ليست الإجابة الصحيحة. فكّر في وصف اللغز وأعد ترتيب الحروف.'; _busy = false; });
+      unawaited(GameSettingsService.wrongFeedback());
     }
   }
 
   Future<void> _showHint() async {
     if (_busy || _hintBusy || _won) return;
-    if (_hintShown) {
-      setState(() => _feedback = widget.level.hint);
-      return;
-    }
     setState(() => _hintBusy = true);
-    var paid = false;
+    var unlocked = false;
     try {
-      paid = await _progress.spendCoins(5);
+      unlocked = await HintService.instance.unlockFirstHint(widget.level.id);
     } catch (_) {
-      paid = false;
+      unlocked = false;
+    }
+    if (!mounted) return;
+    final remaining = await HintService.instance.hearts();
+    if (!mounted) return;
+    setState(() {
+      _hintBusy = false;
+      _hintShown = _hintShown || unlocked;
+      _feedback = unlocked
+          ? widget.level.hint
+          : remaining == 0
+              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+    });
+  }
+
+  Future<void> _showSecondHint() async {
+    if (_busy || _hintBusy || _won) return;
+    setState(() => _hintBusy = true);
+    var earned = await HintService.instance.hasSecondHint(widget.level.id);
+    if (!earned && RewardedHintAds.canRequestAds) {
+      try {
+        earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
+        if (earned) {
+          earned = await HintService.instance.grantRewardedSecondHint(widget.level.id);
+        }
+      } catch (_) {
+        earned = false;
+      }
     }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = paid;
-      _feedback = paid ? widget.level.hint : 'عملاتك لا تكفي للتلميح؛ تحتاج إلى 5 عملات.';
+      if (earned) {
+        _hintShown = true;
+        _secondHintUnlocked = true;
+        _feedback = widget.level.secondHint;
+      } else {
+        _feedback = RewardedHintAds.canRequestAds
+            ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
+            : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
+      }
     });
   }
 
   void _addLetter(int index) {
     if (_won || _busy || _selected.contains(index) || _selected.length >= widget.level.answer.runes.length) return;
     setState(() { _selected.add(index); _feedback = ''; });
+    unawaited(GameSettingsService.selectionFeedback());
   }
 
   void _removeLetter(int selectedIndex) {
@@ -107,23 +170,23 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       PuzzleType.pictureLogic,
     };
     final useEngine = engineTypes.contains(level.type);
+    final useRelationEngine = RelationEngine.handledTypes.contains(level.type);
     final levelPosition = levels.indexOf(level) + 1;
     final overallProgress = levelPosition <= 0 ? 0.0 : levelPosition / levels.length;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
         title: Text('المرحلة ${level.number} • العالم ${level.world}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        actions: useEngine ? null : [
-          IconButton(onPressed: _won || _busy || _hintBusy ? null : _showHint, tooltip: 'تلميح مقابل 5 عملات', icon: const Icon(Icons.lightbulb_rounded, color: LughzTheme.gold)),
-          const SizedBox(width: 4),
-        ],
+        actions: const [],
       ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 7, 18, 18),
           child: useEngine
               ? ChallengeEngine(level: level)
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              : useRelationEngine
+                  ? RelationEngine(level: level)
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Expanded(child: Row(children: [
                       Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: LughzTheme.violet.withOpacity(.16), borderRadius: BorderRadius.circular(14)), child: Text('${level.type.icon} ${level.type.label}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
@@ -183,7 +246,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                     ),
                   if (_won)
                     _winPanel()
-                  else
+                  else ...[
+                    _hintButtons(),
+                    const SizedBox(height: 8),
                     Row(children: [
                       Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () => setState(() { _selected.clear(); _feedback = ''; }), icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
                       const SizedBox(width: 10),
@@ -193,11 +258,39 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                         label: Text(_busy ? 'جارٍ التحقق...' : 'تحقق من الحل'),
                       )),
                     ]),
+                  ],
                 ]),
         ),
       ),
     );
+    return useEngine || useRelationEngine
+        ? scaffold
+        : WillPopScope(onWillPop: _confirmExit, child: scaffold);
   }
+
+  Widget _hintButtons() => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _busy || _hintBusy ? null : _showHint,
+            icon: const Icon(Icons.lightbulb_outline),
+            label: const Text('التلميح الأول • قلب'),
+          ),
+          OutlinedButton.icon(
+            onPressed: _busy || _hintBusy
+                ? null
+                : RewardedHintAds.canRequestAds || _secondHintUnlocked
+                    ? _showSecondHint
+                    : null,
+            icon: const Icon(Icons.ondemand_video_outlined),
+            label: Text(RewardedHintAds.canRequestAds
+                ? 'التلميح الثاني • إعلان'
+                : 'الإعلان غير متاح'),
+          ),
+        ],
+      );
 
   Widget _clueCard(PuzzleLevel level) => Container(
     width: double.infinity,
@@ -259,7 +352,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       const SizedBox(height: 7),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (index) => Icon(Icons.star_rounded, color: index < _starsEarned ? LughzTheme.gold : Colors.white12, size: 27))),
       const SizedBox(height: 7),
-      Text('+${5 + widget.level.difficulty} عملات  •  +${(5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2} XP', style: const TextStyle(color: LughzTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
+      Text('+${(5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2} XP', style: const TextStyle(color: LughzTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
       SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.map_rounded), label: const Text('تابع استكشاف العالم'))),
     ]),

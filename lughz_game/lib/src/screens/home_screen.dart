@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../content.dart';
 import '../models.dart';
-import '../services/first_run_service.dart';
 import '../services/progress_service.dart';
 import '../services/in_app_notification_service.dart';
 import '../theme.dart';
-import 'profile_screen.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
 import 'settings_screen.dart';
@@ -25,55 +23,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final ProgressService progress = ProgressService();
 
   Set<String> completed = {};
-  int coins = 30;
+  int coins = 0;
   bool loading = true;
 
   @override
   void initState() {
     super.initState();
     refresh();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showFirstRunPrompt());
-  }
-
-  Future<void> _showFirstRunPrompt() async {
-    final shouldShow = await FirstRunService.shouldShowWelcomePrompt();
-    if (!shouldShow || !mounted) return;
-    final restore = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-        title: const Row(children: [
-          Icon(Icons.waving_hand_rounded, color: LughzTheme.gold),
-          SizedBox(width: 9),
-          Expanded(child: Text('أهلاً بك في لُغز!')),
-        ]),
-        content: const Text(
-          'هل لعبت لُغز من قبل؟ إذا كان لديك حساب سابق، سجّل بالبريد الإلكتروني نفسه ورمز التحقق لاستعادة تقدمك. ويمكنك اللعب الآن دون تسجيل.',
-          style: TextStyle(height: 1.65),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('سأبدأ من جديد'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.restore_rounded),
-            label: const Text('استعادة تقدمي'),
-          ),
-        ],
-      ),
-    );
-    if (restore == null || !mounted) return;
-    await FirstRunService.markWelcomePromptSeen();
-    if (restore == true && mounted) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProfileScreen()),
-      );
-      await refresh();
-    }
   }
 
   Future<void> refresh() async {

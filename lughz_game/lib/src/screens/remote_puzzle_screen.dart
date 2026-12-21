@@ -1,11 +1,14 @@
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
+import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
+import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'hard_mode_clock.dart';
 import 'puzzle_guide.dart';
@@ -30,6 +33,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   bool _won = false;
   bool _hintShown = false;
   bool _hintBusy = false;
+  bool _secondHintUnlocked = false;
   bool _memoryResolving = false;
   int _attempts = 0;
   bool _hardTimeExpired = false;
@@ -63,7 +67,24 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Future<void> _restoreHints() async {
     final first = await _progress.hasFirstHint(level.id);
     final second = await _progress.hasSecondHint(level.id);
-    if (mounted) setState(() => _hintShown = first || second);
+    if (mounted) setState(() { _hintShown = first || second; _secondHintUnlocked = second; });
+  }
+
+  Future<bool> _confirmExit() async {
+    await GameSettingsService.load();
+    if (_won || !GameSettingsService.confirmExitEnabled.value) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مغادرة المرحلة؟'),
+        content: const Text('هل تريد مغادرة المرحلة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('الاستمرار في اللعب')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مغادرة المرحلة')),
+        ],
+      ),
+    );
+    return leave == true;
   }
 
   Future<void> _submit({String? overrideAnswer}) async {
@@ -85,31 +106,44 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           : (_attempts == 0 && !_hintShown
               ? 3
               : (_attempts < 3 ? 2 : 1));
+      final proof = _interactiveProof();
+      final isInteractiveProof = proof != null;
       final raw = signedIn
-          ? await client.rpc('complete_level_secure', params: {
-              'p_level_id': level.id,
-              'p_answer': value,
-              'p_used_hint': _hintShown,
-              'p_stars': stars,
-            })
-          : await client.rpc('validate_published_level_answer', params: {
-              'p_level_id': level.id,
-              'p_answer': value,
-            });
+          ? isInteractiveProof
+              ? await client.rpc('complete_interactive_level_secure', params: {
+                  'p_level_id': level.id,
+                  'p_proof': proof,
+                  'p_used_hint': _hintShown,
+                  'p_stars': stars,
+                })
+              : await client.rpc('complete_level_secure', params: {
+                  'p_level_id': level.id,
+                  'p_answer': value,
+                  'p_used_hint': _hintShown,
+                  'p_stars': stars,
+                })
+          : isInteractiveProof
+              ? await client.rpc('validate_published_level_interaction', params: {
+                  'p_level_id': level.id,
+                  'p_proof': proof,
+                })
+              : await client.rpc('validate_published_level_answer', params: {
+                  'p_level_id': level.id,
+                  'p_answer': value,
+                });
       final result =
           raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
       if (result['ok'] == true) {
         await _progress.complete(
           level.id,
-          reward: signedIn ? 0 : (3 + level.difficulty),
           difficulty: level.difficulty,
           starsEarned: stars,
           usedHint: _hintShown,
+          answer: isInteractiveProof ? '' : value,
+          proof: proof,
           xpEarned: signedIn
               ? 0
-              : ((3 + level.difficulty) * 2 +
-                  level.difficulty * 2 +
-                  stars * 2),
+              : (10 + level.difficulty * 2 + stars * 2),
         );
         if (signedIn) {
           try {
@@ -126,6 +160,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               ? 'إجابة صحيحة! تم اعتماد تقدمك في حسابك.'
               : 'إجابة صحيحة! تم حفظ تقدمك على هذا الجهاز. سجّل لاحقاً لمزامنته والمنافسة.';
         });
+        unawaited(GameSettingsService.successFeedback());
       } else {
         if (!mounted) return;
         setState(() {
@@ -133,15 +168,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           _busy = false;
           _feedback = result['code'] == 'wrong_answer'
               ? 'ليست الإجابة الصحيحة. راجع المعطيات وحاول من جديد.'
-              : 'تعذر التحقق من الإجابة. تأكد من الاتصال وحاول مجدداً.';
+              : 'لم نتمكن من التحقق من الإجابة الآن. حاول مجددًا بعد قليل.';
         });
+        if (result['code'] == 'wrong_answer') unawaited(GameSettingsService.wrongFeedback());
       }
     } catch (_) {
       if (mounted) {
         setState(() {
           _busy = false;
           _feedback =
-              'تعذر الاتصال بخدمة التحقق. لم تُعتمد المرحلة ولم تُخصم مكافأة.';
+              'تعذر التحقق من الإجابة الآن. حاول مجددًا عند استقرار الاتصال.';
         });
       }
     }
@@ -150,25 +186,36 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Future<void> _firstHint() async {
     if (_hintBusy || _won) return;
     setState(() => _hintBusy = true);
-    final unlocked = await _progress.unlockFirstHint(level.id, cost: 12);
+    var unlocked = false;
+    try {
+      unlocked = await HintService.instance.unlockFirstHint(level.id);
+    } catch (_) {
+      unlocked = false;
+    }
+    if (!mounted) return;
+    final remaining = await HintService.instance.hearts();
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
       _hintShown = _hintShown || unlocked;
       _feedback = unlocked
           ? level.hint
-          : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
+          : remaining == 0
+              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
     });
   }
 
   Future<void> _secondHint() async {
     if (_hintBusy || _won) return;
     setState(() => _hintBusy = true);
-    var earned = await _progress.hasSecondHint(level.id);
-    if (!earned) {
+    var earned = await HintService.instance.hasSecondHint(level.id);
+    if (!earned && RewardedHintAds.canRequestAds) {
       try {
-        earned = await RewardedHintAds.showSecondHintReward();
-        if (earned) await _progress.grantRewardedSecondHint(level.id);
+        earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
+        if (earned) {
+          earned = await HintService.instance.grantRewardedSecondHint(level.id);
+        }
       } catch (_) {
         earned = false;
       }
@@ -178,11 +225,32 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       _hintBusy = false;
       if (earned) {
         _hintShown = true;
+        _secondHintUnlocked = true;
         _feedback = level.secondHint;
       } else {
-        _feedback = 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.';
+        _feedback = RewardedHintAds.canRequestAds
+            ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
+            : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+  }
+
+  Map<String, dynamic>? _interactiveProof() {
+    if (level.type == PuzzleType.memoryMatch) {
+      final positions = <String, List<int>>{};
+      for (var i = 0; i < level.memoryCards.length; i++) {
+        (positions[level.memoryCards[i]] ??= <int>[]).add(i);
+      }
+      return {
+        'kind': 'memory_match',
+        'cards': level.memoryCards,
+        'pairs': positions.values.map((pair) => pair).toList(),
+      };
+    }
+    if (level.type == PuzzleType.mazePath) {
+      return {'kind': 'maze_path', 'path': _mazePath};
+    }
+    return null;
   }
 
   void _toggleMulti(String item, bool selected) {
@@ -259,7 +327,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return WillPopScope(
+      onWillPop: _confirmExit,
+      child: Scaffold(
       appBar: AppBar(
         title: Text('العالم ${level.world} • المرحلة ${level.number}'),
         actions: [
@@ -269,7 +339,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             icon: const Icon(Icons.help_outline_rounded),
           ),
           IconButton(
-            tooltip: 'التلميح الأول • 12 عملة',
+            tooltip: 'التلميح الأول • قلب واحد',
             onPressed: _hintBusy ? null : _firstHint,
             icon: const Icon(
               Icons.lightbulb_rounded,
@@ -278,7 +348,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ),
           IconButton(
             tooltip: 'التلميح الثاني بإعلان مكافأة',
-            onPressed: _hintBusy ? null : _secondHint,
+            onPressed: _hintBusy || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
             icon: const Icon(
               Icons.ondemand_video_rounded,
               color: LughzTheme.mint,
@@ -522,7 +592,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildInteraction() {

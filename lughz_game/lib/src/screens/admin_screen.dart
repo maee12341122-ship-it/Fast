@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
+import 'admin_content_screen.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -21,26 +22,29 @@ class _AdminScreenState extends State<AdminScreen> {
   DateTime starts = DateTime.now();
   DateTime ends = DateTime.now().add(const Duration(days: 30));
   String contentType = 'season';
+  final adminEmail = TextEditingController();
+  String adminRole = 'moderator';
+  List<Map<String, dynamic>> adminEmails = [];
+  bool get isOwner => CloudService.isOwner;
 
   @override
   void initState() { super.initState(); load(); }
 
   @override
   void dispose() {
-    code.dispose(); title.dispose(); description.dispose(); super.dispose();
+    code.dispose(); title.dispose(); description.dispose(); adminEmail.dispose(); super.dispose();
   }
 
   Future<void> load() async {
     final client = CloudService.client;
-    final user = CloudService.currentUser;
-    if (client == null || user == null) {
-      if (mounted) setState(() { loading = false; message = 'سجّل الدخول أولاً. صلاحية الإدارة تُمنح من لوحة Supabase فقط.'; });
+    if (client == null || CloudService.currentUser == null) {
+      if (mounted) setState(() { loading = false; isAdmin = false; message = ''; });
       return;
     }
     setState(() { loading = true; message = ''; });
     try {
-      final admin = await client.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
-      if (admin == null) {
+      final allowed = await CloudService.refreshAdminStatus();
+      if (!allowed) {
         if (mounted) setState(() { isAdmin = false; loading = false; });
         return;
       }
@@ -48,11 +52,19 @@ class _AdminScreenState extends State<AdminScreen> {
         client.from('seasons').select('id,code,title,starts_at,ends_at,is_published').order('starts_at', ascending: false),
         client.from('game_events').select('id,code,title,description,starts_at,ends_at,event_type,is_published').order('starts_at', ascending: false),
       ]);
+      List<Map<String, dynamic>> owners = [];
+      if (CloudService.isOwner) {
+        try {
+          final rows = await client.rpc('admin_list_admin_emails_secure');
+          owners = (rows as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         isAdmin = true;
         seasons = (values[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         events = (values[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        adminEmails = owners;
       });
     } catch (e) {
       if (mounted) setState(() => message = 'تعذر تحميل لوحة الإدارة. تأكد من تنفيذ ترحيل قاعدة البيانات.');
@@ -115,24 +127,74 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  Future<void> manageAdmin({required bool enabled, required String email, required String role}) async {
+    final client = CloudService.client;
+    if (client == null || !CloudService.isOwner) return;
+    final normalized = email.trim().toLowerCase();
+    if (!CloudService.isValidEmail(normalized)) {
+      setState(() => message = 'أدخل بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
+    setState(() { saving = true; message = ''; });
+    try {
+      final result = await client.rpc('admin_manage_admin_email', params: {
+        'p_email': normalized,
+        'p_role': role,
+        'p_enabled': enabled,
+      });
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (data['ok'] != true) {
+        setState(() => message = data['code'] == 'last_owner' ? 'لا يمكن إزالة آخر مالك.' : 'تعذر تحديث صلاحية هذا البريد.');
+      } else {
+        adminEmail.clear();
+        setState(() => message = enabled ? 'تم اعتماد البريد.' : 'تم إلغاء الصلاحية.');
+        await load();
+      }
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر تحديث قائمة المشرفين.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   String dateLabel(DateTime value) => '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator());
-    if (!isAdmin) return ListView(padding: const EdgeInsets.all(22), children: [
-      const Icon(Icons.admin_panel_settings_outlined, size: 64, color: LughzTheme.gold),
-      const SizedBox(height: 12),
-      const Text('لوحة إدارة LUGHZ', textAlign: TextAlign.center, style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8),
-      Text(message.isEmpty ? 'هذا الحساب لا يحمل صلاحية إدارة. يضيف مالك المشروع الحساب إلى جدول admin_users يدوياً بعد تسجيل الدخول.' : message, textAlign: TextAlign.center, style: const TextStyle(color: LughzTheme.muted, height: 1.6)),
-      const SizedBox(height: 16),
-      OutlinedButton.icon(onPressed: load, icon: const Icon(Icons.refresh), label: const Text('إعادة التحقق')),
-    ]);
+    if (!isAdmin) return const SizedBox.shrink();
 
     return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(18), children: [
       const Text('إدارة LUGHZ', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-      const Text('نشر المواسم والفعاليات للحسابات المخولة فقط.', style: TextStyle(color: LughzTheme.muted)),
+      const Text('إدارة محتوى اللعبة والمواسم والفعاليات.', style: TextStyle(color: LughzTheme.muted)),
+      const SizedBox(height: 12),
+      Card(child: ListTile(
+        leading: const Icon(Icons.library_books_rounded, color: LughzTheme.mint),
+        title: const Text('إدارة العوالم والمراحل'),
+        subtitle: const Text('تحرير محتوى الألغاز ونشره.'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminContentScreen())),
+      )),
+      if (isOwner) ...[
+        const SizedBox(height: 12),
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('إدارة صلاحيات المشرفين', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          TextField(controller: adminEmail, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني المعتمد')),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(segments: const [ButtonSegment(value: 'moderator', label: Text('مشرف')), ButtonSegment(value: 'owner', label: Text('مالك'))], selected: {adminRole}, onSelectionChanged: (value) => setState(() => adminRole = value.first)),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: saving ? null : () => manageAdmin(enabled: true, email: adminEmail.text, role: adminRole), child: const Text('اعتماد البريد')),
+          const SizedBox(height: 8),
+          ...adminEmails.map((row) => ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(row['email']?.toString() ?? ''),
+            subtitle: Text(row['role'] == 'owner' ? 'مالك' : 'مشرف'),
+            trailing: IconButton(tooltip: 'إلغاء الصلاحية', onPressed: saving ? null : () => manageAdmin(enabled: false, email: row['email'].toString(), role: row['role'].toString()), icon: const Icon(Icons.person_remove_alt_1, color: LughzTheme.coral)),
+          )),
+        ]))),
+      ],
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('إنشاء محتوى موسمي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),

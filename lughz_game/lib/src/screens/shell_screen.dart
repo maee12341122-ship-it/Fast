@@ -6,7 +6,7 @@ import 'journey_screen.dart';
 import 'missions_screen.dart';
 import 'profile_screen.dart';
 import 'competition_screen.dart';
-import 'admin_screen.dart';
+import 'admin_login_screen.dart';
 import 'settings_screen.dart';
 import 'notifications_screen.dart';
 
@@ -31,7 +31,7 @@ class _ShellScreenState extends State<ShellScreen> {
           const JourneyScreen(),
           const MissionsScreen(),
           const CompetitionScreen(),
-          if (isAdmin) const AdminScreen(),
+          if (isAdmin) const AdminLoginScreen(),
           const ProfileScreen(),
         ];
         final destinations = <NavigationDestination>[
@@ -92,7 +92,7 @@ class _ShellScreenState extends State<ShellScreen> {
                         const Text('لُغز', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
                         const SizedBox(height: 3),
                         Text(
-                          user?.email ?? 'تلعب كضيف — تقدمك محفوظ على هذا الجهاز',
+                          user?.email ?? 'تلعب كضيف',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white70, fontSize: 11),

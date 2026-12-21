@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/hint_service.dart';
 import '../services/level_rules.dart';
 import '../services/relation_logic.dart';
 import '../services/sync_service.dart';
@@ -45,6 +46,7 @@ class _RelationEngineState extends State<RelationEngine> {
   bool _busy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _secondHintUnlocked = false;
   bool _hintBusy = false;
   int _mistakes = 0;
   bool get _attemptsExhausted => _mistakes >= LevelRules.maxMistakes;
@@ -82,7 +84,25 @@ class _RelationEngineState extends State<RelationEngine> {
     if (!mounted) return;
     setState(() {
       _hintShown = first || second;
+      _secondHintUnlocked = second;
     });
+  }
+
+  Future<bool> _confirmExit() async {
+    await GameSettingsService.load();
+    if (_won || !GameSettingsService.confirmExitEnabled.value) return true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مغادرة المرحلة؟'),
+        content: const Text('هل تريد مغادرة المرحلة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('الاستمرار في اللعب')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('مغادرة المرحلة')),
+        ],
+      ),
+    );
+    return leave == true;
   }
 
   Future<void> _finish() async {
@@ -91,13 +111,11 @@ class _RelationEngineState extends State<RelationEngine> {
     final level = _level;
     await _progress.complete(
       level.id,
-      reward: 3 + level.difficulty,
       difficulty: level.difficulty,
       starsEarned: _starsEarned,
       usedHint: _hintShown,
       answer: serverAnswerFor(level),
-      xpEarned:
-          (3 + level.difficulty) * 2 + level.difficulty * 2 + _starsEarned * 2,
+      xpEarned: 10 + level.difficulty * 2 + _starsEarned * 2,
     );
     try {
       await SyncService().syncPending();
@@ -110,7 +128,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _won = true;
       _message = 'ممتاز! حللت التحدي بنجاح.';
     });
-    unawaited(GameSettingsService.feedback());
+    unawaited(GameSettingsService.successFeedback());
   }
 
   void _mistake(String message) {
@@ -121,7 +139,7 @@ class _RelationEngineState extends State<RelationEngine> {
           ? 'انتهت المحاولات.'
           : '$message تبقّى ${LevelRules.remainingAttempts(_mistakes)} من ${LevelRules.maxMistakes} محاولات.';
     });
-    unawaited(GameSettingsService.feedback());
+    unawaited(GameSettingsService.wrongFeedback());
     if (_attemptsExhausted) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
@@ -143,14 +161,14 @@ class _RelationEngineState extends State<RelationEngine> {
     if (_hintBusy || _won) return;
     unawaited(GameSettingsService.feedback());
     setState(() => _hintBusy = true);
-    final paid = await _progress.unlockFirstHint(_level.id, cost: 12);
+    final paid = await HintService.instance.unlockFirstHint(_level.id);
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
       _hintShown = _hintShown || paid;
       _message = paid
           ? _level.hint
-          : 'تعذر فتح التلميح. تأكد من وجود 12 عملة ومن اتصالك بالإنترنت.';
+          : 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.';
     });
   }
 
@@ -160,18 +178,19 @@ class _RelationEngineState extends State<RelationEngine> {
     setState(() => _hintBusy = true);
     var earned = false;
     try {
-      final alreadyUnlocked = await _progress.hasSecondHint(_level.id);
+      final alreadyUnlocked = await HintService.instance.hasSecondHint(_level.id);
       if (alreadyUnlocked) {
         if (!mounted) return;
         setState(() {
           _hintBusy = false;
           _hintShown = true;
+          _secondHintUnlocked = true;
           _message = _level.secondHint;
         });
         return;
       }
-      earned = await RewardedHintAds.showSecondHintReward();
-      if (earned) await _progress.grantRewardedSecondHint(_level.id);
+      earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
+      if (earned) earned = await HintService.instance.grantRewardedSecondHint(_level.id);
     } catch (_) {
       earned = false;
     }
@@ -180,6 +199,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _hintBusy = false;
       if (earned) {
         _hintShown = true;
+        _secondHintUnlocked = true;
         _message = _level.secondHint;
       } else {
         _message = 'لم تكتمل مشاهدة الإعلان أو لم يتوفر إعلان. لم يُفتح التلميح.';
@@ -571,7 +591,9 @@ class _RelationEngineState extends State<RelationEngine> {
   @override
   Widget build(BuildContext context) {
     final type = _level.type;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return WillPopScope(
+      onWillPop: _confirmExit,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -677,18 +699,20 @@ class _RelationEngineState extends State<RelationEngine> {
           runSpacing: 8,
           children: [
             _relationAction(
-              label: 'التلميح الأول • 12 عملة',
+              label: 'التلميح الأول • قلب',
               icon: Icons.lightbulb_rounded,
               onTap: _hintBusy ? null : _showHint,
             ),
             _relationAction(
-              label: 'التلميح الثاني • إعلان',
+              label: RewardedHintAds.canRequestAds || _secondHintUnlocked
+                  ? 'التلميح الثاني • إعلان'
+                  : 'الإعلان غير متاح',
               icon: Icons.ondemand_video_rounded,
-              onTap: _hintBusy ? null : _showSecondHint,
+              onTap: _hintBusy || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
             ),
           ],
         ),
       ],
-    ]);
+    ]));
   }
 }

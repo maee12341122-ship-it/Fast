@@ -75,9 +75,9 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit([String? selected]) async {
     if (_busy || _finished || _items.isEmpty) return;
-    final answer = _answer.text.trim();
+    final answer = (selected ?? _answer.text).trim();
     if (answer.isEmpty) return;
     setState(() => _busy = true);
     try {
@@ -157,20 +157,44 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
             const SizedBox(height: 12),
             Text('${current['clue'] ?? ''}', style: const TextStyle(fontSize: 17, height: 1.5)),
             const SizedBox(height: 16),
-            TextField(controller: _answer, textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(), decoration: const InputDecoration(labelText: 'إجابتك', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _busy ? null : _submit,
-              icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
-              label: const Text('إرسال الإجابة'))),
+            ..._optionsFor(current).map((option) => Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _busy ? null : () => _submit(option),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    side: const BorderSide(color: Colors.white24),
+                  ),
+                  child: Text(option, textAlign: TextAlign.center),
+                ),
+              ),
+            )),
+            if (_optionsFor(current).isEmpty) ...[
+              TextField(controller: _answer, textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(), decoration: const InputDecoration(labelText: 'إجابتك', border: OutlineInputBorder())),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _busy ? null : _submit,
+                icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
+                label: const Text('إرسال الإجابة'))),
+            ],
           ]))),
         ],
         const SizedBox(height: 10),
         Text(_notice, textAlign: TextAlign.center, style: const TextStyle(color: LughzTheme.muted)),
         const SizedBox(height: 8),
-        const Text('تُراجع الإجابة وتُحتسب النقاط على الخادم. التحديث المباشر يعرض النتيجة عند وصولها.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: LughzTheme.muted)),
+        const Text('تُحتسب النقاط تلقائيًا، وستظهر نتيجتك فور تحديث المباراة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: LughzTheme.muted)),
       ]),
     );
+  }
+
+  List<String> _optionsFor(Map<String, dynamic> item) {
+    final payload = item['public_payload'];
+    if (payload is! Map) return const [];
+    final options = payload['options'];
+    if (options is! List) return const [];
+    return options.map((value) => value.toString()).where((value) => value.isNotEmpty).toList();
   }
 
   Widget _score(String label, int score) => Column(children: [

@@ -69,25 +69,26 @@ class _MissionsScreenState extends State<MissionsScreen> {
   }
 
   Future<void> claim(String code, int reward) async {
-    final ok = await _progress.claimDailyMission(code, rewardCoins: reward);
+    final ok = await _progress.claimDailyMission(code, rewardXp: reward);
     try {
       await SyncService().syncPending();
     } catch (_) {/* The local claim remains available offline. */}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? 'تم استلام $reward عملة و${reward * 2} XP.'
+          ? 'تمت إضافة $reward نقطة خبرة إلى تقدمك.'
           : 'أكمل المهمة أولاً أو سبق أن استلمت جائزتها.'),
     ));
     await load();
   }
 
   Future<void> claimWeekly(String code, int reward) async {
-    final ok = await _progress.claimWeeklyMission(code, rewardCoins: reward);
+    final ok = await _progress.claimWeeklyMission(code, rewardXp: reward);
+    try { await SyncService().syncPending(); } catch (_) {}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? 'تم استلام مكافأة الأسبوع: $reward عملة.'
+          ? 'تمت إضافة $reward نقطة خبرة إلى تقدم الأسبوع.'
           : 'أكمل المهمة الأسبوعية أولاً أو سبق استلامها.'),
     ));
     await load();
@@ -121,12 +122,10 @@ class _MissionsScreenState extends State<MissionsScreen> {
   Widget build(BuildContext context) {
     final solved = daily['solved'] as int? ?? 0;
     final noHint = daily['withoutHint'] as int? ?? 0;
-    final earned = daily['coinsEarned'] as int? ?? 0;
     final claimed =
         (daily['claimed'] as List? ?? const []).cast<String>().toSet();
     final weeklySolved = weekly['solved'] as int? ?? 0;
     final weeklyNoHint = weekly['withoutHint'] as int? ?? 0;
-    final weeklyEarned = weekly['coinsEarned'] as int? ?? 0;
     final weeklyClaimed =
         (weekly['claimed'] as List? ?? const []).cast<String>().toSet();
     return RefreshIndicator(
@@ -137,7 +136,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
           const Text('مهمات اليوم',
               style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          const Text('أنجز أهدافاً يومية واجمع عملات وخبرة إضافية.',
+          const Text('أنجز أهدافاً يومية واكسب خبرة إضافية.',
               style: TextStyle(color: LughzTheme.muted)),
           const SizedBox(height: 18),
           Container(
@@ -168,24 +167,15 @@ class _MissionsScreenState extends State<MissionsScreen> {
             const Center(child: CircularProgressIndicator())
           else ...[
             _mission(Icons.extension_rounded, 'حل 3 ألغاز',
-                'أكمل ثلاث مراحل اليوم', solved, 3, 8, 'solve_three', claimed),
+                'أكمل ثلاث مراحل اليوم', solved, 3, 30, 'solve_three', claimed),
             _mission(
                 Icons.lightbulb_outline,
                 'فكر دون مساعدة',
                 'أكمل مرحلة دون استخدام تلميح',
                 noHint,
                 1,
-                6,
+                20,
                 'no_hint',
-                claimed),
-            _mission(
-                Icons.monetization_on_outlined,
-                'اجمع 10 عملات',
-                'اجمع العملات من حل المراحل',
-                earned,
-                10,
-                6,
-                'earn_coins',
                 claimed),
             const SizedBox(height: 18),
             const Text('مهمات الأسبوع',
@@ -197,30 +187,20 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 'أكمل 15 مرحلة خلال الأسبوع',
                 weeklySolved,
                 15,
-                20,
+                40,
                 'solve_fifteen',
                 weeklyClaimed,
-                onClaim: () => claimWeekly('solve_fifteen', 20)),
+                onClaim: () => claimWeekly('solve_fifteen', 40)),
             _mission(
                 Icons.center_focus_strong,
                 'خمس مراحل دون تلميح',
                 'حل خمس مراحل دون استخدام مساعدة',
                 weeklyNoHint,
                 5,
-                15,
+                30,
                 'no_hint_five',
                 weeklyClaimed,
-                onClaim: () => claimWeekly('no_hint_five', 15)),
-            _mission(
-                Icons.savings_outlined,
-                'اجمع 100 عملة',
-                'اجمع 100 عملة من اللعب خلال الأسبوع',
-                weeklyEarned,
-                100,
-                15,
-                'earn_hundred',
-                weeklyClaimed,
-                onClaim: () => claimWeekly('earn_hundred', 15)),
+                onClaim: () => claimWeekly('no_hint_five', 30)),
           ],
           if (CloudService.currentUser == null)
             Card(
@@ -229,7 +209,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 child: Row(children: [
                   const Icon(Icons.cloud_sync_outlined, color: LughzTheme.blue, size: 27),
                   const SizedBox(width: 11),
-                  const Expanded(child: Text('المهمات اليومية تعمل دون حساب. سجّل بالبريد لمزامنة تقدمك والدخول إلى المنافسات العالمية والأصدقاء.', style: TextStyle(color: LughzTheme.muted, fontSize: 12, height: 1.5))),
+                  const Expanded(child: Text('أنجز مهامك اليومية، وسجّل الدخول عندما ترغب في منافسة اللاعبين وإضافة الأصدقاء.', style: TextStyle(color: LughzTheme.muted, fontSize: 12, height: 1.5))),
                   TextButton(
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
                     child: const Text('دخول'),
@@ -252,7 +232,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                   leading: Text('🏅', style: TextStyle(fontSize: 27)),
                   title: Text('المواسم والفعاليات'),
                   subtitle: Text(
-                      'تظهر الفعاليات المنشورة من الخادم عند تفعيلها من إدارة اللعبة.'),
+                      'ستظهر الفعاليات الجديدة هنا عند انطلاقها.'),
                   trailing: Icon(Icons.event_available_outlined))),
         ],
       ),
@@ -346,7 +326,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
               value: progress, backgroundColor: Colors.white10, color: color),
           const SizedBox(height: 9),
           Row(children: [
-            Text('المكافأة: $reward عملة',
+            Text('المكافأة: $reward XP',
                 style: const TextStyle(
                     color: LughzTheme.gold,
                     fontSize: 12,
