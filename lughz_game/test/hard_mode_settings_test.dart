@@ -17,16 +17,16 @@ void main() {
     expect(GameSettingsService.hardModeEnabled.value, isTrue);
   });
 
-  test('Hard challenge preference persists after service reload', () async {
-    await GameSettingsService.setHardMode(false);
-    GameSettingsService.resetForTesting();
-    await GameSettingsService.load();
-    expect(GameSettingsService.hardModeEnabled.value, isFalse);
-
-    await GameSettingsService.setHardMode(true);
-    GameSettingsService.resetForTesting();
+  test('legacy opt-out cannot disable automatic difficulty or timing', () async {
+    SharedPreferences.setMockInitialValues({
+      'lughz_settings_hard_mode_v1': false,
+    });
     await GameSettingsService.load();
     expect(GameSettingsService.hardModeEnabled.value, isTrue);
+    await GameSettingsService.setHardMode(false);
+    expect(GameSettingsService.hardModeEnabled.value, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('lughz_settings_hard_mode_v1'), isFalse);
   });
 
   test('Hard time budget tightens with authored stage difficulty', () {
