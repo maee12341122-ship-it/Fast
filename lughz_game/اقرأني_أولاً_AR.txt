@@ -1,3 +1,10 @@
+> **الحالة الحالية — LUGHZ 2.8.1+15 / ترقية 012**  
+> هذه الفقرة تتقدم على أي تعليمات أقدم أدناه. قبل قاعدة البيانات اقرأ `docs/IMPLEMENTATION_012_AR.md`، ولا تنفّذ ملفات `001–011` مرة أخرى. الترحيل الجديد هو `supabase/migrations/012_progress_economy_hints_competition_admin.sql`، ويجب التأكد من سجل الترحيلات الحقيقي وتجربته على staging أولًا.  
+> الفحص الساكن الحالي: `python3 tool/validate_release.py` و`python3 tool/validate_catalogue_data.py`. ثم على جهاز مثبت عليه Flutter/Dart نفّذ `flutter pub get` و`dart format lib test tool` و`flutter analyze` و`flutter test` وابنِ APK/AAB. هذه الحزمة لم تخضع بعد لهذه الخطوات لعدم توفر SDK في بيئة إعدادها.  
+> التلميح الأول يستهلك قلبًا، والثاني يحتاج مكافأة Rewarded Ad موثّقة عبر AdMob SSV؛ لا توجد مكافآت عملات للمرحلة الفردية. تفاصيل إعداد المالك وAdMob والقيود المعروفة في `docs/IMPLEMENTATION_012_AR.md`.  
+
+---
+
 LUGHZ 2.7.0+13 — دليل التشغيل السريع
 
 1) فك ZIP وافتح مجلد LUGHZ.
