@@ -578,10 +578,29 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                     ),
                     child: Column(
                       children: [
-                        if (level.type != PuzzleType.memoryMatch) Text(
-                          level.emoji,
-                          style: const TextStyle(fontSize: 64),
-                        ),
+                        if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: 210,
+                              child: Image.network(
+                                level.imageUrl,
+                                fit: BoxFit.contain,
+                                loadingBuilder: (context, child, progress) => progress == null
+                                    ? child
+                                    : const Center(child: CircularProgressIndicator()),
+                                errorBuilder: (_, __, ___) => Container(
+                                  color: LughzTheme.panel2,
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.all(16),
+                                  child: const Text('تعذر تحميل الصورة. تحقق من اتصال الإنترنت.'),
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (level.type != PuzzleType.memoryMatch)
+                          Text(level.emoji, style: const TextStyle(fontSize: 64)),
                         const SizedBox(height: 12),
                         Text(
                           level.clue,

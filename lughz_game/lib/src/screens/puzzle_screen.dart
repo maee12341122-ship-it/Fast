@@ -382,6 +382,25 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       boxShadow: [BoxShadow(color: LughzTheme.coral.withOpacity(.07), blurRadius: 18, offset: const Offset(0, 7))],
     ),
     child: Column(children: [
+      if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isNotEmpty)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            width: double.infinity,
+            height: 200,
+            child: Image.network(
+              level.imageUrl,
+              fit: BoxFit.contain,
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : const Center(child: CircularProgressIndicator()),
+              errorBuilder: (_, __, ___) => const Text(
+                'تعذر تحميل الصورة. تحقق من اتصال الإنترنت.',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
+          ),
+        ),
       Text(level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.65)),
       const SizedBox(height: 8),
     ]),

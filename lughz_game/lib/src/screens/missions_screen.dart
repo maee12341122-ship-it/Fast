@@ -25,6 +25,9 @@ class _MissionsScreenState extends State<MissionsScreen> {
   Map<String, dynamic> weekly = {};
   Set<String> completed = {};
   bool loading = true;
+  PuzzleLevel? _dailyChallenge;
+  final Set<String> _claimingDaily = <String>{};
+  final Set<String> _claimingWeekly = <String>{};
 
   @override
   void initState() {
@@ -36,7 +39,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
       final today = DateTime.now();
       final day =
           '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-      if (daily['day'] != null && daily['day'] != day) load();
+      if (daily['day'] != null && daily['day'] != day && !loading) load();
     });
   }
 
@@ -47,17 +50,37 @@ class _MissionsScreenState extends State<MissionsScreen> {
   }
 
   Future<void> load() async {
+    if (!mounted) return;
+    setState(() => loading = true);
     try {
       final values = await Future.wait<dynamic>([
         _progress.dailyState(),
         _progress.weeklyState(),
         _progress.completed(),
       ]);
+      final loadedDaily = Map<String, dynamic>.from(values[0] as Map);
+      final loadedCompleted = values[2] as Set<String>;
+      final savedChallengeId = loadedDaily['challengeLevelId']?.toString();
+      PuzzleLevel? selectedChallenge;
+      if (savedChallengeId != null && savedChallengeId.isNotEmpty) {
+        for (final level in levels) {
+          if (level.id == savedChallengeId) {
+            selectedChallenge = level;
+            break;
+          }
+        }
+      }
+      final challenge = selectedChallenge ?? _todayChallenge(loadedCompleted);
+      if (loadedDaily['challengeLevelId'] != challenge.id) {
+        await _progress.saveDailyChallengeLevel(challenge.id);
+        loadedDaily['challengeLevelId'] = challenge.id;
+      }
       if (mounted) {
         setState(() {
-          daily = values[0] as Map<String, dynamic>;
+          daily = loadedDaily;
           weekly = values[1] as Map<String, dynamic>;
-          completed = values[2] as Set<String>;
+          completed = loadedCompleted;
+          _dailyChallenge = challenge;
           loading = false;
         });
       }
@@ -68,38 +91,88 @@ class _MissionsScreenState extends State<MissionsScreen> {
     }
   }
 
-  Future<void> claim(String code, int reward) async {
-    final ok = await _progress.claimDailyMission(code, rewardXp: reward);
+  Future<void> claim(String code, int reward, {String? challengeLevelId}) async {
+    if (!_claimingDaily.add(code)) return;
+    if (mounted) setState(() {});
+    var ok = false;
     try {
-      await SyncService().syncPending();
-    } catch (_) {/* The local claim remains available offline. */}
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(ok
-          ? 'تمت إضافة $reward نقطة خبرة إلى تقدمك.'
-          : 'أكمل المهمة أولاً أو سبق أن استلمت جائزتها.'),
-    ));
-    await load();
+      ok = await _progress.claimDailyMission(
+        code,
+        rewardXp: reward,
+        challengeLevelId: challengeLevelId,
+      );
+      if (ok) {
+        try {
+          await SyncService().syncPending();
+        } catch (_) {/* The local claim remains available offline. */}
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? 'تمت إضافة $reward نقطة خبرة إلى تقدمك.'
+            : 'أكمل المهمة أولاً أو سبق أن استلمت جائزتها.'),
+      ));
+      await load();
+    } catch (error, stack) {
+      debugPrint('DAILY MISSION CLAIM ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر استلام المكافأة الآن. حاول مجدداً.')),
+        );
+      }
+    } finally {
+      _claimingDaily.remove(code);
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> claimWeekly(String code, int reward) async {
-    final ok = await _progress.claimWeeklyMission(code, rewardXp: reward);
-    try { await SyncService().syncPending(); } catch (_) {}
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(ok
-          ? 'تمت إضافة $reward نقطة خبرة إلى تقدم الأسبوع.'
-          : 'أكمل المهمة الأسبوعية أولاً أو سبق استلامها.'),
-    ));
-    await load();
+    if (!_claimingWeekly.add(code)) return;
+    if (mounted) setState(() {});
+    try {
+      final ok = await _progress.claimWeeklyMission(code, rewardXp: reward);
+      if (ok) {
+        try { await SyncService().syncPending(); } catch (_) {}
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? 'تمت إضافة $reward نقطة خبرة إلى تقدم الأسبوع.'
+            : 'أكمل المهمة الأسبوعية أولاً أو سبق استلامها.'),
+      ));
+      await load();
+    } catch (error, stack) {
+      debugPrint('WEEKLY MISSION CLAIM ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر استلام مكافأة الأسبوع الآن. حاول مجدداً.')),
+        );
+      }
+    } finally {
+      _claimingWeekly.remove(code);
+      if (mounted) setState(() {});
+    }
   }
 
-  PuzzleLevel _todayChallenge() {
-    final eligible = levels
-        .where((level) => !level.isRemote && isLevelUnlocked(level, completed))
+  PuzzleLevel _todayChallenge([Set<String>? completedLevels]) {
+    final progressIds = completedLevels ?? completed;
+    // The daily challenge is intentionally harder than an ordinary stage.
+    // Prefer unlocked stages with difficulty 3-5 so the bonus is earned by a
+    // meaningful challenge rather than by repeating an easy level.
+    final challengingLevels = levels.where(
+      (level) => !level.isRemote && level.difficulty >= 3,
+    ).toList();
+    final eligible = challengingLevels
+        .where((level) => isLevelUnlocked(level, progressIds))
         .toList()
       ..sort((a, b) => a.id.compareTo(b.id));
-    final pool = eligible.isEmpty ? levels.where((l) => !l.isRemote).toList() : eligible;
+    final pool = eligible.isNotEmpty
+        ? eligible
+        : (challengingLevels.isNotEmpty
+            ? challengingLevels
+            : levels.where((level) => !level.isRemote).toList());
     // An empty pool used to throw (modulo by zero) and turn the tab grey.
     if (pool.isEmpty) return nextPlayableLevel(completed);
     final dayNumber = DateTime.now().difference(DateTime(2020, 1, 1)).inDays;
@@ -128,6 +201,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
     final weeklyNoHint = weekly['withoutHint'] as int? ?? 0;
     final weeklyClaimed =
         (weekly['claimed'] as List? ?? const []).cast<String>().toSet();
+    final dailyCompletedIds =
+        (daily['completedIds'] as List? ?? const []).cast<String>().toSet();
+    final dailyChallengeClaimed = claimed.contains('daily_challenge');
+    final dailyChallenge = _dailyChallenge ?? _todayChallenge();
+    final dailyChallengeDone = dailyCompletedIds.contains(dailyChallenge.id);
     return RefreshIndicator(
       onRefresh: load,
       child: ListView(
@@ -161,13 +239,20 @@ class _MissionsScreenState extends State<MissionsScreen> {
             ]),
           ),
           const SizedBox(height: 14),
-          _dailyPuzzleCard(_todayChallenge()),
+          _dailyPuzzleCard(
+            dailyChallenge,
+            completedToday: dailyChallengeDone,
+            rewardClaimed: dailyChallengeClaimed,
+            rewardClaiming: _claimingDaily.contains('daily_challenge'),
+            challengeReady: !loading && _dailyChallenge != null,
+          ),
           const SizedBox(height: 18),
           if (loading)
             const Center(child: CircularProgressIndicator())
           else ...[
             _mission(Icons.extension_rounded, 'حل 3 ألغاز',
-                'أكمل ثلاث مراحل اليوم', solved, 3, 30, 'solve_three', claimed),
+                'أكمل ثلاث مراحل اليوم', solved, 3, 30, 'solve_three', claimed,
+                claiming: _claimingDaily),
             _mission(
                 Icons.lightbulb_outline,
                 'فكر دون مساعدة',
@@ -176,7 +261,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 1,
                 20,
                 'no_hint',
-                claimed),
+                claimed,
+                claiming: _claimingDaily),
             const SizedBox(height: 18),
             const Text('مهمات الأسبوع',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
@@ -190,6 +276,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 40,
                 'solve_fifteen',
                 weeklyClaimed,
+                claiming: _claimingWeekly,
                 onClaim: () => claimWeekly('solve_fifteen', 40)),
             _mission(
                 Icons.center_focus_strong,
@@ -200,6 +287,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                 30,
                 'no_hint_five',
                 weeklyClaimed,
+                claiming: _claimingWeekly,
                 onClaim: () => claimWeekly('no_hint_five', 30)),
           ],
           if (CloudService.currentUser == null)
@@ -239,7 +327,13 @@ class _MissionsScreenState extends State<MissionsScreen> {
     );
   }
 
-  Widget _dailyPuzzleCard(PuzzleLevel level) {
+  Widget _dailyPuzzleCard(
+    PuzzleLevel level, {
+    required bool completedToday,
+    required bool rewardClaimed,
+    required bool rewardClaiming,
+    required bool challengeReady,
+  }) {
     final day = DateTime.now();
     final dayLabel = '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}';
     return Container(
@@ -257,7 +351,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
         Row(children: [
           const Icon(Icons.bolt_rounded, color: LughzTheme.gold),
           const SizedBox(width: 8),
-          const Expanded(child: Text('لغز اليوم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+          const Expanded(child: Text('تحدي اليوم المتقدم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
           Text(dayLabel, style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ]),
         const SizedBox(height: 9),
@@ -267,21 +361,48 @@ class _MissionsScreenState extends State<MissionsScreen> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(level.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
             const SizedBox(height: 4),
-            Text('${level.type.label} • صعوبة ${level.difficulty}/5', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text('${level.type.label} • صعوبة ${level.difficulty}/5 (تحدٍّ متقدم)', style: const TextStyle(color: Colors.white70, fontSize: 11)),
           ])),
         ]),
         const SizedBox(height: 12),
+        Row(children: [
+          const Icon(Icons.workspace_premium_rounded, color: LughzTheme.gold, size: 19),
+          const SizedBox(width: 6),
+          const Expanded(child: Text('مكافأة التحدي: 60 نقطة خبرة XP', style: TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900, fontSize: 12))),
+          if (completedToday) const Text('مكتمل اليوم', style: TextStyle(color: LughzTheme.mint, fontSize: 11, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: () => _playDailyChallenge(level),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('ابدأ لغز اليوم'),
-            style: FilledButton.styleFrom(backgroundColor: LughzTheme.mint, foregroundColor: const Color(0xFF102A31)),
+            onPressed: !challengeReady || rewardClaimed || rewardClaiming
+                ? null
+                : completedToday
+                    ? () => claim('daily_challenge', 60, challengeLevelId: level.id)
+                    : () => _playDailyChallenge(level),
+            icon: rewardClaiming
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(rewardClaimed
+                    ? Icons.check_circle_rounded
+                    : completedToday
+                        ? Icons.card_giftcard_rounded
+                        : Icons.play_arrow_rounded),
+            label: Text(rewardClaiming
+                ? 'جارٍ استلام المكافأة...'
+                : rewardClaimed
+                    ? 'تم استلام 60 XP'
+                    : completedToday
+                        ? 'استلم مكافأة اليوم'
+                        : 'ابدأ تحدي اليوم'),
+            style: FilledButton.styleFrom(
+              backgroundColor: rewardClaimed ? Colors.white12 : LughzTheme.mint,
+              foregroundColor: rewardClaimed ? Colors.white70 : const Color(0xFF102A31),
+              minimumSize: const Size(double.infinity, 48),
+            ),
           ),
         ),
         const SizedBox(height: 5),
-        const Text('يتغير اللغز يومياً. إذا أعدت حل مرحلة مكتملة، فلن تُحتسب مكافأة المرحلة مرتين.',
+        const Text('حل المرحلة المختارة اليوم لتحصل على المكافأة. إعادة حل المرحلة لا تمنح نقاط خبرة المرحلة مجدداً.',
             style: TextStyle(color: Colors.white60, fontSize: 10, height: 1.4)),
       ]),
     );
@@ -289,10 +410,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
 
   Widget _mission(IconData icon, String title, String desc, int value,
       int target, int reward, String code, Set<String> claimed,
-      {VoidCallback? onClaim}) {
+      {VoidCallback? onClaim, Set<String>? claiming}) {
     final progress = (value / target).clamp(0.0, 1.0).toDouble();
     final isClaimed = claimed.contains(code);
     final ready = value >= target;
+    final isClaiming = claiming?.contains(code) == true;
     final color = code == 'solve_three'
         ? LughzTheme.mint
         : code == 'no_hint'
@@ -325,25 +447,61 @@ class _MissionsScreenState extends State<MissionsScreen> {
           LinearProgressIndicator(
               value: progress, backgroundColor: Colors.white10, color: color),
           const SizedBox(height: 9),
+          if (ready)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  isClaimed
+                      ? 'أحسنت! أكملت المهمة واستلمت مكافأتها.'
+                      : 'أحسنت! أكملت المهمة، ومكافأتك جاهزة للاستلام.',
+                  style: const TextStyle(
+                    color: LughzTheme.mint,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           Row(children: [
-            Text('المكافأة: $reward XP',
-                style: const TextStyle(
-                    color: LughzTheme.gold,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold)),
-            const Spacer(),
+            Expanded(
+              child: Text('المكافأة: $reward XP',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: LughzTheme.gold,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(width: 8),
             SizedBox(
-                height: 34,
-                child: FilledButton.tonal(
-                  onPressed: ready && !isClaimed
-                      ? (onClaim ?? () => claim(code, reward))
-                      : null,
-                  child: Text(isClaimed
-                      ? 'تم الاستلام'
-                      : ready
-                          ? 'استلام'
-                          : 'تابع اللعب'),
-                )),
+              width: 132,
+              height: 42,
+              child: FilledButton.tonal(
+                onPressed: ready && !isClaimed && !isClaiming
+                    ? (onClaim ?? () => claim(code, reward))
+                    : null,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  isClaiming
+                      ? 'جارٍ الاستلام...'
+                      : isClaimed
+                          ? 'تم الاستلام'
+                          : ready
+                              ? 'استلام المكافأة'
+                              : 'واصل اللعب',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
           ]),
         ]),
       ),

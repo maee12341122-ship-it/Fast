@@ -39,16 +39,23 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
   Future<void> load() async {
     final client = CloudService.client;
     if (client == null || CloudService.currentUser == null) {
-      if (mounted) setState(() { _loading = false; _authorized = false; _message = ''; });
+      if (mounted) setState(() {
+        _loading = false;
+        _authorized = false;
+        _message = client == null
+            ? 'الاتصال السحابي غير مهيأ. تحقق من إعدادات Supabase.'
+            : 'سجّل الدخول بالبريد الإلكتروني المعتمد للمشرف.';
+      });
       return;
     }
     setState(() { _loading = true; _message = ''; });
     try {
       final allowed = await CloudService.refreshAdminStatus();
       if (!allowed) {
-        if (mounted) setState(() { _loading = false; _authorized = false; _message = ''; });
+        if (mounted) setState(() { _loading = false; _authorized = false; _message = 'هذا القسم مخصص لحسابات المشرفين المعتمدة فقط.'; });
         return;
       }
+      if (mounted) setState(() { _authorized = true; });
       final results = await Future.wait([
         client.from('worlds').select('id,title,subtitle,country_code,country_name,emoji,theme_color,sort_order,unlock_after,title_en,subtitle_en,description,is_published').order('sort_order'),
         client.from('levels').select('id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,hint_first,hint_second,title_en,clue_en,is_published').order('world_id').order('level_number'),
@@ -61,8 +68,13 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
         _loading = false;
         if (_worldFilter != null && !_worlds.any((w) => (w['id'] as num).toInt() == _worldFilter)) _worldFilter = null;
       });
-    } catch (_) {
-      if (mounted) setState(() { _loading = false; _authorized = false; _message = 'تعذر تحميل المحتوى.'; });
+    } catch (error) {
+      debugPrint('ADMIN CONTENT LOAD ERROR: $error');
+      if (mounted) setState(() {
+        _loading = false;
+        // Keep an authenticated admin inside a recoverable error screen.
+        _message = 'تعذر تحميل العوالم والمراحل. تحقق من اتصال Supabase وصلاحيات قراءة الجداول، ثم أعد المحاولة.';
+      });
     }
   }
 
@@ -105,6 +117,9 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
         base['rightItems'] = ['المقابل الأول', 'المقابل الثاني'];
         break;
       case PuzzleType.pictureWord:
+        base['imageUrl'] = '';
+        base['letters'] = ['ك', 'ت', 'ا', 'ب'];
+        break;
       case PuzzleType.letterGrid:
       case PuzzleType.proverb:
       case PuzzleType.crossword:
@@ -230,6 +245,25 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
         }
         break;
       case PuzzleType.pictureWord:
+        final letters = _payloadStrings(payload['letters']);
+        if (letters == null || letters.length < 2 || letters.length > 30) {
+          return 'الصورة تحتاج بنك حروف من 2 إلى 30 حرفاً.';
+        }
+        final available = <String, int>{};
+        for (final letter in letters) {
+          available[letter] = (available[letter] ?? 0) + 1;
+        }
+        for (final answer in accepted) {
+          final required = <String, int>{};
+          for (final rune in answer.replaceAll(RegExp(r'\s+'), '').runes) {
+            final letter = String.fromCharCode(rune);
+            required[letter] = (required[letter] ?? 0) + 1;
+          }
+          if (required.entries.any((entry) => (available[entry.key] ?? 0) < entry.value)) {
+            return 'بنك الحروف لا يحتوي جميع حروف الإجابة: $answer';
+          }
+        }
+        break;
       case PuzzleType.letterGrid:
       case PuzzleType.proverb:
       case PuzzleType.crossword:
@@ -243,6 +277,34 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
         if (accepted.any((answer) => !options!.contains(answer))) return 'كل إجابة مقبولة يجب أن تطابق أحد الخيارات المعروضة.';
     }
     return null;
+  }
+
+  List<String> _pictureLetterBank(List<String> answers) {
+    // Build enough copies of repeated letters for every accepted answer.
+    // Aliases may use different letters, so keep the maximum count per glyph.
+    final maximumCounts = <String, int>{};
+    for (final answer in answers) {
+      final counts = <String, int>{};
+      for (final rune in answer.replaceAll(RegExp(r'\s+'), '').runes) {
+        final letter = String.fromCharCode(rune);
+        counts[letter] = (counts[letter] ?? 0) + 1;
+      }
+      for (final entry in counts.entries) {
+        final previous = maximumCounts[entry.key] ?? 0;
+        if (entry.value > previous) maximumCounts[entry.key] = entry.value;
+      }
+    }
+
+    final answerLetters = maximumCounts.entries
+        .expand((entry) => List<String>.filled(entry.value, entry.key))
+        .toList();
+    const distractors = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+    final extras = distractors
+        .split('')
+        .where((letter) => !maximumCounts.containsKey(letter))
+        .take((30 - answerLetters.length).clamp(0, 5).toInt())
+        .toList();
+    return [...answerLetters, ...extras];
   }
 
   String _answerFormatHelp(PuzzleType type) => switch (type) {
@@ -321,11 +383,23 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
 
   Future<void> _editLevel([Map<String, dynamic>? row]) async {
     if (_worlds.isEmpty) { _notice('أضف عالماً أولاً.'); return; }
-    final payload = row?['public_payload'] is Map ? Map<String, dynamic>.from(row!['public_payload'] as Map) : <String, dynamic>{'emoji':'🧩','options':['الخيار الأول','الخيار الثاني','الخيار الثالث','الخيار الرابع']};
+    final storedType = PuzzleType.values.firstWhere(
+      (t) => t.dbName == row?['game_type'],
+      orElse: () => PuzzleType.quickChoice,
+    );
+    // New CMS stages return to the requested image + question format. Existing
+    // stages keep their original engine so editing them cannot change gameplay.
+    final PuzzleType selectedType = row == null
+        ? PuzzleType.pictureWord
+        : (storedType == PuzzleType.mathChallenge ? PuzzleType.logicRiddle : storedType);
+    final payload = row?['public_payload'] is Map
+        ? Map<String, dynamic>.from(row!['public_payload'] as Map)
+        : Map<String, dynamic>.from(jsonDecode(_payloadTemplate(selectedType)) as Map);
     final id = TextEditingController(text: row?['id']?.toString() ?? '');
     final number = TextEditingController(text: row?['level_number']?.toString() ?? '1');
     final title = TextEditingController(text: row?['title']?.toString() ?? '');
     final clue = TextEditingController(text: row?['clue']?.toString() ?? '');
+    final imageUrl = TextEditingController(text: payload['imageUrl']?.toString() ?? payload['image_url']?.toString() ?? '');
     final hint1 = TextEditingController(text: row?['hint_first']?.toString() ?? '');
     final hint2 = TextEditingController(text: row?['hint_second']?.toString() ?? '');
     final answers = TextEditingController();
@@ -333,8 +407,6 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
     final clueEn = TextEditingController(text: row?['clue_en']?.toString() ?? '');
     final reward = TextEditingController(text: row?['reward_coins']?.toString() ?? '7');
     final payloadJson = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(payload));
-    final storedType = PuzzleType.values.firstWhere((t) => t.dbName == row?['game_type'], orElse: () => PuzzleType.quickChoice);
-    PuzzleType selectedType = storedType == PuzzleType.mathChallenge ? PuzzleType.logicRiddle : storedType;
     var worldId = (row?['world_id'] as num?)?.toInt() ?? (_worldFilter ?? (_worlds.first['id'] as num).toInt());
     var difficulty = (row?['difficulty'] as num?)?.toInt() ?? 2;
     var published = row?['is_published'] == true;
@@ -360,16 +432,74 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
           _field(id, 'معرّف ثابت للمرحلة', readOnly: row != null),
           _field(number, 'رقم المرحلة داخل العالم', keyboard: TextInputType.number),
           _field(title, 'عنوان المرحلة *'),
-          _field(clue, 'نص اللغز *', maxLines: 3),
-          DropdownButtonFormField<PuzzleType>(value: selectedType, decoration: const InputDecoration(labelText: 'نمط اللغز'), items: PuzzleType.values.where((t) => t != PuzzleType.mathChallenge).map((t) => DropdownMenuItem(value: t, child: Text('${t.icon} ${t.label}'))).toList(), onChanged: (v) { if (v != null) setDialog(() => selectedType = v); }),
-          Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => setDialog(() => payloadJson.text = _payloadTemplate(selectedType)), icon: const Icon(Icons.auto_awesome), label: const Text('إنشاء قالب تفاعلي لهذا النمط'))),
+          _field(clue, 'السؤال الذي سيظهر للاعب *', maxLines: 3),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: LughzTheme.panel2.withValues(alpha: .55),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(children: [
+              const Icon(Icons.image_outlined, color: LughzTheme.mint),
+              const SizedBox(width: 9),
+              Expanded(child: Text(
+                row == null ? 'النمط المعتمد للمراحل الجديدة: صورة وسؤال فقط' : 'نمط هذه المرحلة: ${selectedType.label}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              )),
+            ]),
+          ),
+          if (selectedType == PuzzleType.pictureWord) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: TextField(
+                controller: imageUrl,
+                textDirection: TextDirection.ltr,
+                keyboardType: TextInputType.url,
+                onChanged: (_) => setDialog(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'رابط الصورة المباشر (HTTPS) *',
+                  hintText: 'https://example.com/image.jpg',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ),
+            if (imageUrl.text.trim().startsWith('https://'))
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 150,
+                    child: Image.network(
+                      imageUrl.text.trim(),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: LughzTheme.panel2,
+                        alignment: Alignment.center,
+                        child: const Text('تعذر تحميل معاينة الصورة. تحقق من الرابط.', textAlign: TextAlign.center),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
           Row(children: [Expanded(child: DropdownButtonFormField<int>(value: difficulty, decoration: const InputDecoration(labelText: 'الصعوبة'), items: [1,2,3,4,5].map((v) => DropdownMenuItem(value: v, child: Text('$v / 5'))).toList(), onChanged: (v) { if (v != null) setDialog(() => difficulty = v); })), const SizedBox(width: 8), Expanded(child: _field(reward, 'وزن الخبرة', keyboard: TextInputType.number))]),
           _field(hint1, 'التلميح الأول'),
           _field(hint2, 'التلميح الثاني'),
           _field(answers, 'الإجابات المقبولة (كل إجابة في سطر) *', maxLines: 3),
           Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(top: 5), child: Text(_answerFormatHelp(selectedType), style: const TextStyle(color: LughzTheme.gold, fontSize: 11, height: 1.4)))),
-          _field(payloadJson, 'بيانات واجهة اللغز JSON', maxLines: 8),
-          const Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(top: 4), child: Text('مثال: {"emoji":"🧩","options":["خيار 1","خيار 2"]}', style: TextStyle(color: LughzTheme.muted, fontSize: 11)))),
+          if (selectedType != PuzzleType.pictureWord) ...[
+            _field(payloadJson, 'بيانات واجهة اللغز JSON', maxLines: 8),
+            const Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(top: 4), child: Text('بيانات الأنماط القديمة أو التفاعلية المتقدمة.', style: TextStyle(color: LughzTheme.muted, fontSize: 11)))),
+          ] else
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('يتم تجهيز حروف الإجابة تلقائياً، ولا يظهر للاعب سوى الصورة والسؤال.', style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
+            ),
           _field(titleEn, 'English title'),
           _field(clueEn, 'English clue', maxLines: 2),
           SwitchListTile(value: published, onChanged: (v) => setDialog(() => published = v), title: const Text('نشر المرحلة'), contentPadding: EdgeInsets.zero),
@@ -382,6 +512,22 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
             try { final raw = jsonDecode(payloadJson.text); if (raw is! Map) throw const FormatException(); parsed = Map<String, dynamic>.from(raw); }
             catch (_) { _notice('بيانات JSON غير صحيحة.'); return; }
             if (title.text.trim().length < 2 || clue.text.trim().length < 3 || hint1.text.trim().length < 3 || hint2.text.trim().length < 3 || accepted.isEmpty || int.tryParse(number.text) == null) { _notice('أكمل العنوان ونص اللغز والتلميحين ورقم المرحلة والإجابة.'); return; }
+            if (selectedType == PuzzleType.pictureWord) {
+              final imageUri = Uri.tryParse(imageUrl.text.trim());
+              if (imageUrl.text.trim().isNotEmpty &&
+                  (imageUri == null || imageUri.scheme != 'https' || imageUri.host.isEmpty)) {
+                _notice('رابط الصورة يجب أن يكون رابط HTTPS مباشراً.');
+                return;
+              }
+              if (row == null && imageUrl.text.trim().isEmpty) {
+                _notice('أضف رابط الصورة قبل حفظ المرحلة.');
+                return;
+              }
+              if (imageUrl.text.trim().isNotEmpty) {
+                parsed['imageUrl'] = imageUrl.text.trim();
+              }
+              parsed['letters'] = _pictureLetterBank(accepted);
+            }
             final validation = _validatePuzzlePayload(selectedType, parsed, accepted);
             if (validation != null) { _notice(validation); return; }
             setDialog(() => saving = true);
@@ -413,7 +559,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
         ],
       )),
     );
-    for (final c in [id,number,title,clue,hint1,hint2,answers,titleEn,clueEn,reward,payloadJson]) { c.dispose(); }
+    for (final c in [id,number,title,clue,imageUrl,hint1,hint2,answers,titleEn,clueEn,reward,payloadJson]) { c.dispose(); }
   }
 
   Future<void> _setPublished(String kind, String id, bool value) async {
@@ -447,8 +593,39 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
-    if (!_authorized) return const SizedBox.shrink();
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('مركز إدارة المحتوى')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!_authorized) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('مركز إدارة المحتوى')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.admin_panel_settings_outlined, size: 44),
+                const SizedBox(height: 12),
+                Text(
+                  _message.isEmpty ? 'هذه الصفحة للمشرفين المعتمدين فقط.' : _message,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: load,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('مركز إدارة المحتوى'),
