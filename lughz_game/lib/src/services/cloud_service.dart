@@ -79,6 +79,7 @@ class CloudService {
   /// Server-recognised administrator status; the server remains authoritative.
   static final ValueNotifier<bool> adminNotifier = ValueNotifier<bool>(false);
   static final ValueNotifier<String?> adminRoleNotifier = ValueNotifier<String?>(null);
+  static String adminStatusMessage = 'لم يتم التحقق من صلاحية الإدارة بعد.';
   static final ValueNotifier<int> authRevisionNotifier = ValueNotifier<int>(0);
   static bool get isAdmin => adminNotifier.value;
   static bool get isOwner => adminRoleNotifier.value == 'owner';
@@ -94,6 +95,7 @@ class CloudService {
       if (state.session == null) {
         adminNotifier.value = false;
         adminRoleNotifier.value = null;
+        adminStatusMessage = 'سجّل الدخول بالبريد الإلكتروني المعتمد للمشرف.';
       } else if (state.event == AuthChangeEvent.signedIn ||
           state.event == AuthChangeEvent.initialSession ||
           state.event == AuthChangeEvent.tokenRefreshed) {
@@ -106,8 +108,18 @@ class CloudService {
   /// Any failure simply means that the interface must not show admin tools.
   static Future<bool> refreshAdminStatus() async {
     final c = client;
-    if (c == null || c.auth.currentUser == null) {
+    if (c == null) {
       adminNotifier.value = false;
+      adminRoleNotifier.value = null;
+      adminStatusMessage = configured
+          ? 'تعذر تهيئة الاتصال بـ Supabase. تحقق من إعدادات الاتصال.'
+          : configurationError;
+      return false;
+    }
+    if (c.auth.currentUser == null) {
+      adminNotifier.value = false;
+      adminRoleNotifier.value = null;
+      adminStatusMessage = 'سجّل الدخول أولاً بالبريد الإلكتروني الذي اعتمدته للمشرف.';
       return false;
     }
     try {
@@ -116,10 +128,30 @@ class CloudService {
           ? Map<String, dynamic>.from(result)
           : <String, dynamic>{};
       adminNotifier.value = data['is_admin'] == true;
-      adminRoleNotifier.value = adminNotifier.value ? (data['role'] as String? ?? 'moderator') : null;
-    } catch (_) {
+      adminRoleNotifier.value = adminNotifier.value
+          ? (data['role'] as String? ?? 'moderator')
+          : null;
+      if (adminNotifier.value) {
+        adminStatusMessage = '';
+      } else {
+        final code = data['code']?.toString();
+        adminStatusMessage = switch (code) {
+          'not_signed_in' => 'انتهت جلسة الدخول. سجّل الدخول مجدداً.',
+          _ => 'هذا البريد غير معتمد كمشرف أو لم يتم تأكيده بعد. '
+              'تحقق من وجوده في private.admin_emails ومن تأكيد البريد في Supabase Auth.',
+        };
+      }
+    } catch (error) {
       adminNotifier.value = false;
       adminRoleNotifier.value = null;
+      final details = error.toString().toLowerCase();
+      if (details.contains('claim_admin_access') || details.contains('pgrst202')) {
+        adminStatusMessage = 'دالة التحقق من المشرف غير موجودة في قاعدة البيانات. '
+            'راجع تطبيق ترحيلات 004 و012 ثم حدّث مخطط Supabase.';
+      } else {
+        adminStatusMessage = 'تعذر التحقق من صلاحية المشرف بسبب خطأ في اتصال قاعدة البيانات. '
+            'تحقق من الاتصال وترحيلات الإدارة وسياسات قاعدة البيانات.';
+      }
     }
     return adminNotifier.value;
   }
