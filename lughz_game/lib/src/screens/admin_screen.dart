@@ -25,6 +25,8 @@ class _AdminScreenState extends State<AdminScreen> {
   final adminEmail = TextEditingController();
   String adminRole = 'moderator';
   List<Map<String, dynamic>> adminEmails = [];
+  Map<String, dynamic> overview = {};
+  bool overviewAvailable = false;
   bool get isOwner => CloudService.isOwner;
 
   @override
@@ -68,6 +70,17 @@ class _AdminScreenState extends State<AdminScreen> {
     List<Map<String, dynamic>> loadedSeasons = seasons;
     List<Map<String, dynamic>> loadedEvents = events;
     List<Map<String, dynamic>> owners = adminEmails;
+    Map<String, dynamic> stats = overview;
+    var statsAvailable = overviewAvailable;
+
+    try {
+      final raw = await client.rpc('admin_overview');
+      final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (data['ok'] == true) { stats = data; statsAvailable = true; }
+      else { warnings.add('تعذر تحميل إحصائيات لوحة الإدارة.'); }
+    } catch (error) {
+      warnings.add(_loadError('الإحصائيات', error));
+    }
 
     try {
       final rows = await client
@@ -105,6 +118,8 @@ class _AdminScreenState extends State<AdminScreen> {
       seasons = loadedSeasons;
       events = loadedEvents;
       adminEmails = owners;
+      overview = stats;
+      overviewAvailable = statsAvailable;
       message = warnings.join('\n');
     });
   }
@@ -206,6 +221,40 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  Future<void> setSeasonEventPublished(String kind, Map<String, dynamic> row, bool published) async {
+    final client = CloudService.client;
+    if (client == null || !isAdmin) return;
+    try {
+      final result = await client.rpc('admin_set_published', params: {
+        'p_kind': kind,
+        'p_id': row['id'].toString(),
+        'p_published': published,
+      });
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (data['ok'] != true) throw StateError('${data['code'] ?? 'رفض العملية'}');
+      if (mounted) setState(() => message = published ? 'تم نشر المحتوى.' : 'تم إيقاف نشر المحتوى.');
+      await load();
+    } catch (_) {
+      if (mounted) setState(() => message = 'تعذر تغيير حالة النشر. تحقق من صلاحيات قاعدة البيانات.');
+    }
+  }
+
+  Widget _statCard(String title, dynamic value, String caption, IconData icon) => Expanded(
+    child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [Icon(icon, color: LughzTheme.mint), const SizedBox(height: 7),
+        Text(value?.toString() ?? '—', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(caption, style: const TextStyle(fontSize: 10, color: LughzTheme.muted)),
+      ],
+    ))),
+  );
+
+  Widget _adminSection(String title, String description, IconData icon) => Card(
+    child: ListTile(leading: Icon(icon, color: LughzTheme.mint), title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+      subtitle: Text(description), isThreeLine: true),
+  );
+
   String dateLabel(DateTime value) => '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
   @override
@@ -232,18 +281,25 @@ class _AdminScreenState extends State<AdminScreen> {
     }
 
     return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(18), children: [
-      const Text('إدارة LUGHZ', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-      const Text('إدارة محتوى اللعبة والمواسم والفعاليات.', style: TextStyle(color: LughzTheme.muted)),
+      const Text('مركز تحكم LUGHZ', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
+      const Text('من هنا تدير محتوى اللعبة وتراقب نشاطها. اختر القسم، نفّذ التعديل، ثم راجع حالة النشر.', style: TextStyle(color: LughzTheme.muted)),
       const SizedBox(height: 12),
-      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-        Text('دليل لوحة المشرف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-        SizedBox(height: 10),
-        _AdminGuideLine(icon: Icons.public, title: 'العوالم والمراحل', description: 'إضافة العوالم وتعديل بياناتها، ثم إنشاء المراحل واختيار نمط اللغز والسؤال والإجابات والتلميحات. النشر يجعل المحتوى متاحاً للاعبين بحسب شروط الفتح.'),
-        _AdminGuideLine(icon: Icons.event, title: 'المواسم والفعاليات', description: 'إنشاء موسم أو فعالية برمز فريد وتحديد تاريخ البداية والنهاية، ثم نشرها لتظهر ضمن محتوى اللعبة خلال المدة المحددة.'),
-        _AdminGuideLine(icon: Icons.admin_panel_settings, title: 'صلاحيات المشرفين', description: 'هذا القسم للمالك فقط. اعتماد بريد يضيف صلاحية إدارية، وإلغاؤها يمنع الحساب من استخدام أدوات الإدارة.'),
-        _AdminGuideLine(icon: Icons.sync, title: 'التحديث', description: 'اسحب الصفحة للأسفل أو استخدم إعادة المحاولة لجلب أحدث البيانات من قاعدة البيانات. ظهور رسالة خطأ يعني أن العملية لم تكتمل.'),
-      ]))),
-      const SizedBox(height: 12),
+      if (overviewAvailable) ...[
+        const Text('ملخص أداء اللعبة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Row(children: [
+          _statCard('اللاعبون المسجلون', overview['players'], 'إجمالي الحسابات', Icons.people_alt_outlined),
+          _statCard('نشطون اليوم', overview['active_today'], 'حسب النشاط اليومي', Icons.bolt),
+        ]),
+        Row(children: [
+          _statCard('نشطون آخر 7 أيام', overview['active_7d'], 'لاعبون مميزون', Icons.calendar_month),
+          _statCard('المراحل المكتملة', overview['completions'], 'إجمالي الإنجازات', Icons.emoji_events_outlined),
+        ]),
+        const SizedBox(height: 8),
+      ] else
+        Card(child: ListTile(leading: const Icon(Icons.analytics_outlined), title: const Text('الإحصائيات غير متاحة حالياً'), subtitle: const Text('تأكد من تطبيق ترحيل قاعدة البيانات 012 وأن دالة admin_overview موجودة.'))),
+      const Text('أقسام الإدارة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      _adminSection('العوالم والمراحل', 'إنشاء العوالم، ترتيبها، تعديل بياناتها، إضافة الألغاز وتحديد النمط والصعوبة والتلميحات والإجابات، ثم نشرها أو إخفاؤها.', Icons.public),
       if (message.isNotEmpty) Card(
         color: Theme.of(context).colorScheme.errorContainer,
         child: Padding(
@@ -263,6 +319,7 @@ class _AdminScreenState extends State<AdminScreen> {
         trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminContentScreen())),
       )),
+      _adminSection('المواسم والفعاليات', 'إنشاء محتوى بوقت بداية ونهاية، ثم تشغيله أو إيقاف ظهوره للاعبين من قائمة العناصر بالأسفل.', Icons.event_available),
       if (isOwner) ...[
         const SizedBox(height: 12),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -305,19 +362,10 @@ class _AdminScreenState extends State<AdminScreen> {
       ]))),
       const SizedBox(height: 14),
       const Text('المواسم', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-      ...seasons.map((s) => Card(child: ListTile(leading: const Icon(Icons.workspace_premium, color: LughzTheme.gold), title: Text('${s['title']}'), subtitle: Text('${s['code']} • ${s['starts_at']}')))),
+      ...seasons.map((s) => Card(child: SwitchListTile(value: s['is_published'] == true, onChanged: saving ? null : (v) => setSeasonEventPublished('season', s, v), secondary: const Icon(Icons.workspace_premium, color: LughzTheme.gold), title: Text('${s['title']}'), subtitle: Text('${s['code']} • ${s['starts_at']}')))),
       const SizedBox(height: 10),
       const Text('الفعاليات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-      ...events.map((e) => Card(child: ListTile(leading: const Icon(Icons.event, color: LughzTheme.violet), title: Text('${e['title']}'), subtitle: Text('${e['code']} • ${e['starts_at']}')))),
+      ...events.map((e) => Card(child: SwitchListTile(value: e['is_published'] == true, onChanged: saving ? null : (v) => setSeasonEventPublished('event', e, v), secondary: const Icon(Icons.event, color: LughzTheme.violet), title: Text('${e['title']}'), subtitle: Text('${e['code']} • ${e['starts_at']}')))),
     ]));
   }
-}
-
-class _AdminGuideLine extends StatelessWidget {
-  const _AdminGuideLine({required this.icon, required this.title, required this.description});
-  final IconData icon;
-  final String title;
-  final String description;
-  @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: LughzTheme.mint, size: 21), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(description, style: const TextStyle(color: LughzTheme.muted, height: 1.45, fontSize: 12))]))]));
 }

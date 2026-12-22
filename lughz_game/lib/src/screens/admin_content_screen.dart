@@ -472,6 +472,11 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
 
   Widget _worldTab() => RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(15), children: [
     _summaryCard('العوالم', _worlds.length, 'من قاعدة البيانات', Icons.public),
+    Card(color: LughzTheme.panel2.withValues(alpha: .55), child: const Padding(padding: EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('ماذا تدير هنا؟', style: TextStyle(fontWeight: FontWeight.w900)),
+      SizedBox(height: 5),
+      Text('أنشئ عالماً أو افتح بطاقة عالم لتعديل الاسم والوصف والرمز واللون والترتيب وشرط الفتح. مفتاح النشر يحدد ظهوره للاعبين. استخدم الإخفاء للأرشفة دون حذف تقدم اللاعبين.'),
+    ]))),
     const SizedBox(height: 10),
     ..._worlds.map((w) {
       final id = (w['id'] as num).toInt();
@@ -493,6 +498,13 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
       DropdownButtonFormField<int?>(value: _worldFilter, decoration: const InputDecoration(labelText: 'تصفية حسب العالم'), items: [const DropdownMenuItem<int?>(value: null, child: Text('كل العوالم')), ..._worlds.map((w) => DropdownMenuItem<int?>(value: (w['id'] as num).toInt(), child: Text('${w['emoji'] ?? '🌍'} ${w['title']}')))], onChanged: (v) => setState(() => _worldFilter = v)),
       const SizedBox(height: 10),
       _summaryCard('المراحل', visible.length, 'مرحلة ضمن التصفية', Icons.extension),
+      Card(color: LughzTheme.panel2.withValues(alpha: .55), child: const Padding(padding: EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('إدارة اللغز خطوة بخطوة', style: TextStyle(fontWeight: FontWeight.w900)),
+        SizedBox(height: 5),
+        Text('اختر العالم ثم أضف مرحلة. حدّد نمط اللعب، واستخدم قالب النمط، واكتب نص السؤال والإجابات المقبولة والتلميحين والمكافأة. راجع تنسيق الإجابة الموضح أسفل الحقول، ثم احفظ واختبر المرحلة قبل نشرها.'),
+        SizedBox(height: 5),
+        Text('تنبيه: إجابات الحل تحفظ في مساحة خاصة ولا تظهر للاعبين. لا تكتب الحل داخل نص السؤال أو البيانات العامة.'),
+      ]))),
       const SizedBox(height: 9),
       ...visible.map((l) {
         final id = l['id'].toString();
