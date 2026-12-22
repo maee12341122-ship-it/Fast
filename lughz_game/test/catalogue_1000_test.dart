@@ -48,7 +48,7 @@ void main() {
       }
     });
 
-    test('every world contains all 19 active engines at least twice', () {
+    test('every world contains all 17 non-math engines at least twice', () {
       for (final world in worlds) {
         final counts = <PuzzleType, int>{};
         for (final level in levelsForWorld(world.id)) {
@@ -88,12 +88,10 @@ void main() {
 
     test('choice modes point to a real option as the correct answer', () {
       const modes = {
-        PuzzleType.numberPattern,
         PuzzleType.visualPattern,
         PuzzleType.quickChoice,
         PuzzleType.logicRiddle,
         PuzzleType.oddOneOut,
-        PuzzleType.sequenceChallenge,
         PuzzleType.pictureLogic,
         PuzzleType.commonLink,
       };
