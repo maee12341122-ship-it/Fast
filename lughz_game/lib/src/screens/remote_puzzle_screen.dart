@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models.dart';
+import '../content.dart';
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
 import '../services/hint_service.dart';
@@ -13,6 +14,7 @@ import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'hard_mode_clock.dart';
 import 'puzzle_guide.dart';
+import 'puzzle_screen.dart';
 
 /// Player for live CMS stages. Accepted answers never leave the private schema.
 /// The widget chooses a suitable interaction from the stage type and public
@@ -213,7 +215,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         );
         if (signedIn) {
           try {
-            await SyncService().syncPending();
+            unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
           } catch (_) {
             // The secure completion already succeeded; the sync snapshot can retry.
           }
@@ -227,6 +229,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               : 'إجابة صحيحة! تم حفظ تقدمك على هذا الجهاز. سجّل لاحقاً لمزامنته والمنافسة.';
         });
         unawaited(GameSettingsService.successFeedback());
+        unawaited(_advanceToNextLevel());
       } else {
         if (!mounted) return;
         final code = result['code']?.toString();
@@ -272,6 +275,22 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         });
       }
     }
+  }
+
+  Future<void> _advanceToNextLevel() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (!mounted) return;
+    final done = await _progress.completed();
+    final next = nextPlayableLevel(done);
+    if (!mounted || next.id == level.id) return;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => next.isRemote
+            ? RemotePuzzleScreen(level: next)
+            : PuzzleScreen(level: next),
+      ),
+    );
   }
 
   Future<void> _firstHint() async {
@@ -678,9 +697,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                                 ),
                                 const SizedBox(height: 14),
                                 _remoteAction(
-                                  label: 'متابعة الرحلة',
+                                  label: 'المرحلة التالية تلقائيًا…',
                                   icon: Icons.rocket_launch_rounded,
-                                  onTap: () => Navigator.pop(context),
+                                  onTap: _advanceToNextLevel,
                                 ),
                               ],
                             ),

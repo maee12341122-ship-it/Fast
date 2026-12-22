@@ -11,6 +11,7 @@ import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
 import '../theme.dart';
 import 'challenge_engine.dart';
+import 'remote_puzzle_screen.dart';
 import 'relation_engine.dart';
 
 class PuzzleScreen extends StatefulWidget {
@@ -116,11 +117,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
       );
       try {
-        await SyncService().syncPending();
+        unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
       } catch (_) {
         // Local progress remains saved when the player is offline.
       }
-      if (mounted) setState(() { _won = true; _feedback = 'أحسنت! فتحت بوابة جديدة.'; _busy = false; });
+      if (mounted) {
+        setState(() { _won = true; _feedback = 'أحسنت! فتحت بوابة جديدة.'; _busy = false; });
+        unawaited(_advanceToNextLevel());
+      }
       unawaited(GameSettingsService.successFeedback());
     } else {
       final attemptState = await _attemptService.recordWrong(widget.level.id);
@@ -139,6 +143,23 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       if (locked) _startAttemptCooldown();
       unawaited(GameSettingsService.wrongFeedback());
     }
+  }
+
+  Future<void> _advanceToNextLevel() async {
+    // Give the player a brief moment to see the reward, then continue in-place.
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (!mounted) return;
+    final done = await _progress.completed();
+    final next = nextPlayableLevel(done);
+    if (!mounted || next.id == widget.level.id) return;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => next.isRemote
+            ? RemotePuzzleScreen(level: next)
+            : PuzzleScreen(level: next),
+      ),
+    );
   }
 
   Future<void> _showHint() async {
@@ -448,7 +469,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       const SizedBox(height: 7),
       Text('+${(5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2} XP', style: const TextStyle(color: LughzTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
-      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.map_rounded), label: const Text('تابع استكشاف العالم'))),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.map_rounded), label: const Text('المرحلة التالية تلقائيًا…'))),
     ]),
   );
 }

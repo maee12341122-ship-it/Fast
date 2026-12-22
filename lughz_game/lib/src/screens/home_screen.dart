@@ -25,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Set<String> completed = {};
   int coins = 0;
+  int xp = 0;
   bool loading = true;
 
   @override
@@ -39,12 +40,14 @@ class _HomeScreenState extends State<HomeScreen> {
       final values = await Future.wait<dynamic>([
         progress.completed(),
         progress.coins(),
+        progress.xp(),
         InAppNotificationService.unreadCount(),
       ]);
       if (!mounted) return;
       setState(() {
         completed = values[0] as Set<String>;
         coins = values[1] as int;
+        xp = values[2] as int;
         loading = false;
       });
     } catch (error, stack) {
@@ -213,6 +216,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
           ]),
         ),
+        _xpPill(xp),
+        const SizedBox(width: 4),
         _coinPill(coins),
         const SizedBox(width: 3),
         ValueListenableBuilder<int>(
@@ -404,8 +409,22 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
       );
 
+  Widget _xpPill(int value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: LughzTheme.violet.withOpacity(.20),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: LughzTheme.violet.withOpacity(.42)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.bolt_rounded, color: LughzTheme.lime, size: 17),
+          const SizedBox(width: 3),
+          Text('$value XP', style: const TextStyle(color: LughzTheme.lime, fontSize: 10, fontWeight: FontWeight.w900)),
+        ]),
+      );
+
   Widget _coinPill(int value) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: LughzTheme.gold.withOpacity(.13),
           borderRadius: BorderRadius.circular(30),

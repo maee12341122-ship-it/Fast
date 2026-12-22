@@ -186,6 +186,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           const Text('حسابي', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
+          if (user == null) _accountCard(),
+          if (user == null) const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -226,7 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _achievementCard('جامع النجوم', 'إتقان المراحل', '⭐', ['stars_bronze', 'stars_silver', 'stars_gold']),
           _achievementCard('بطل المنافسة', 'الفوز في المباريات', '🏆', ['competition_first_win', 'competition_wins_10']),
           const SizedBox(height: 16),
-          if (user == null) _accountCard() else _nameCard(),
+          if (user != null) _nameCard(),
           const SizedBox(height: 16),
           const Card(child: ListTile(leading: Icon(Icons.info_outline, color: LughzTheme.mint), title: Text('عن لُغز'), subtitle: Text('لعبة ألغاز وذكاء عربية. فكّر، اكتشف، وتقدّم.'))),
         ],
@@ -240,9 +242,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   );
 
   Widget _accountCard() => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Text('اربط حسابك للمنافسات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+    const Text('البريد الإلكتروني والتحقق', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
     const SizedBox(height: 5),
-    const Text('اللعب كضيف يبقى متاحًا. سجّل الدخول عند رغبتك في التنافس مع الآخرين.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
+    const Text('أدخل بريدك الإلكتروني واربط حسابك لحفظ تقدمك والمشاركة في المنافسات. يمكنك مواصلة اللعب كضيف.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
     const SizedBox(height: 10),
     TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.email_outlined))),
     if (_awaitingCode) ...[

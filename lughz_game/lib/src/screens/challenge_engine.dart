@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models.dart';
+import '../content.dart';
 import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
@@ -9,6 +10,8 @@ import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
+import 'puzzle_screen.dart';
+import 'remote_puzzle_screen.dart';
 
 class ChallengeEngine extends StatefulWidget {
   const ChallengeEngine({super.key, required this.level});
@@ -153,7 +156,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
               : null,
       xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
     );
-    try { await SyncService().syncPending(); } catch (_) { /* Local progress remains saved. */ }
+    try { unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {})); } catch (_) { /* Local progress remains saved. */ }
     await _attemptService.clear(widget.level.id);
     if (!mounted) return;
     setState(() {
@@ -162,6 +165,23 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       _message = 'ممتاز! حللت التحدي بنجاح.';
     });
     unawaited(GameSettingsService.successFeedback());
+    unawaited(_advanceToNextLevel());
+  }
+
+  Future<void> _advanceToNextLevel() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (!mounted) return;
+    final done = await _progress.completed();
+    final next = nextPlayableLevel(done);
+    if (!mounted || next.id == widget.level.id) return;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => next.isRemote
+            ? RemotePuzzleScreen(level: next)
+            : PuzzleScreen(level: next),
+      ),
+    );
   }
 
   Future<void> _choose(int index) async {
@@ -381,7 +401,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       if (_message.isNotEmpty)
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_message, textAlign: TextAlign.center, style: TextStyle(color: _won ? LughzTheme.mint : LughzTheme.gold, fontWeight: FontWeight.bold))),
       if (_won)
-        FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('متابعة الرحلة'))
+        FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('المرحلة التالية تلقائيًا…'))
       else if (memory) ...[
         if (_memoryPreview) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('احفظ أماكن البطاقات المتطابقة', style: TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800))),
         OutlinedButton(onPressed: !_busy && !_attemptLocked && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),
