@@ -221,6 +221,7 @@ PuzzleLevel _pick({
   required String hint,
   required List<String> options,
   required String answer,
+  String? secondHint,
 }) =>
     PuzzleLevel(
       id: _id(16, number),
@@ -236,6 +237,7 @@ PuzzleLevel _pick({
       hint: hint,
       options: options,
       correctChoice: options.indexOf(answer),
+      secondHintText: secondHint,
     );
 
 final phase4Levels = <PuzzleLevel>[
@@ -798,4 +800,26 @@ final phase4Levels = <PuzzleLevel>[
       hint: 'فرّق بين ما تراه وما تفترضه.',
       options: const ["توجد آثار أقدام قرب الباب", "دخل لص إلى الغرفة", "صاحب الأثر غاضب", "الشخص يحمل حقيبة"],
       answer: 'توجد آثار أقدام قرب الباب'),
+  _pick(
+      number: 9,
+      type: PuzzleType.logicRiddle,
+      difficulty: 5,
+      title: 'ترتيب المقاعد',
+      emoji: '🪑',
+      clue: 'في صف من ثلاثة مقاعد، يجلس فهد في الوسط وراشد على يساره. من يشغل المقعد الأيمن؟',
+      hint: 'ثبّت فهد في الوسط ثم ضع راشد على يساره.',
+      secondHint: 'بعد تحديد المقعدين الأوسط والأيسر، يبقى المقعد الأيمن للشخص الثالث.',
+      options: const ['فهد', 'راشد', 'الشخص الثالث', 'لا أحد'],
+      answer: 'الشخص الثالث'),
+  _pick(
+      number: 10,
+      type: PuzzleType.oddOneOut,
+      difficulty: 5,
+      title: 'أدوات الاتجاه',
+      emoji: '🧭',
+      clue: 'بوصلة، خريطة، لافتة اتجاه، وميزان حرارة: أي أداة لا تساعد مباشرة على معرفة الاتجاه؟',
+      hint: 'ثلاث أدوات تساعد على تحديد الموقع أو المسار.',
+      secondHint: 'ميّز بين أداة قياس درجة الحرارة والأدوات المرتبطة بالملاحة.',
+      options: const ['بوصلة', 'خريطة', 'ميزان الحرارة', 'لافتة اتجاه'],
+      answer: 'ميزان الحرارة'),
 ];

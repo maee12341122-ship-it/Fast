@@ -23,6 +23,30 @@ enum PuzzleType {
   sequenceOrder,
 }
 
+/// Puzzle engines allowed in the current catalogue. [PuzzleType.mathChallenge]
+/// remains in the enum only so older stored records can still be decoded.
+const Set<PuzzleType> activePuzzleTypes = {
+  PuzzleType.pictureWord,
+  PuzzleType.letterGrid,
+  PuzzleType.proverb,
+  PuzzleType.crossword,
+  PuzzleType.treasure,
+  PuzzleType.password,
+  PuzzleType.numberPattern,
+  PuzzleType.memoryMatch,
+  PuzzleType.visualPattern,
+  PuzzleType.quickChoice,
+  PuzzleType.logicRiddle,
+  PuzzleType.mazePath,
+  PuzzleType.oddOneOut,
+  PuzzleType.sequenceChallenge,
+  PuzzleType.pictureLogic,
+  PuzzleType.connectPairs,
+  PuzzleType.commonLink,
+  PuzzleType.multiSelect,
+  PuzzleType.sequenceOrder,
+};
+
 extension PuzzleTypeLabel on PuzzleType {
   String get label => switch (this) {
         PuzzleType.pictureWord => 'صورة وكلمة',
