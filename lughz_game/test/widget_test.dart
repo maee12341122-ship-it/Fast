@@ -4,8 +4,12 @@ import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
 
 void main() {
-  test('content exposes nineteen active puzzle categories', () {
-    expect(activePuzzleTypes.length, 19);
+  test('content exposes seventeen active non-math puzzle categories', () {
+    expect(activePuzzleTypes.length, 17);
+    expect(activePuzzleTypes, isNot(contains(PuzzleType.numberPattern)));
+    expect(activePuzzleTypes, isNot(contains(PuzzleType.sequenceChallenge)));
+    expect(activePuzzleTypes, isNot(contains(PuzzleType.mathChallenge)));
+    expect(activePuzzleTypes, contains(PuzzleType.sequenceOrder));
   });
 
   test('game contains twenty worlds and exactly 1,000 unique levels', () {
@@ -90,7 +94,7 @@ void main() {
       (item) => item.type == PuzzleType.mazePath,
     );
 
-    expect(mazeLevels.length, 55);
+    expect(mazeLevels.length, 73);
 
     for (final level in mazeLevels) {
       expect(

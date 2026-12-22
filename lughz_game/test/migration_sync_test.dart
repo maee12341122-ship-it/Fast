@@ -14,6 +14,7 @@ void main() {
         .toList();
 
     expect(correctedLevels.map((level) => level.id).toSet(), correctedIds);
+    expect(levelById('W01L08')?.type, PuzzleType.logicRiddle);
     for (final level in correctedLevels) {
       expect(sql, contains("'${level.id}'"), reason: level.id);
       expect(sql, contains(level.title), reason: level.id);
