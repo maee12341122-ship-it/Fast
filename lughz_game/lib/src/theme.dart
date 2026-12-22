@@ -2,26 +2,26 @@ import 'package:flutter/material.dart';
 
 /// LUGHZ visual identity: vivid arcade colors over a comfortable midnight canvas.
 class LughzTheme {
-  static const ink = Color(0xFF111329);
-  static const panel = Color(0xFF1C2040);
-  static const panel2 = Color(0xFF292E58);
-  static const mint = Color(0xFF20D6C2); // electric turquoise
-  static const gold = Color(0xFFFFC857); // warm reward gold
-  static const coral = Color(0xFFFF6685); // energetic coral
-  static const violet = Color(0xFF8B6CFF);
-  static const blue = Color(0xFF55A7FF);
-  static const lime = Color(0xFFB8EF62);
-  static const muted = Color(0xFFB5B9D2);
+  static const ink = Color(0xFF130D2B);
+  static const panel = Color(0xFF21143D);
+  static const panel2 = Color(0xFF39265A);
+  static const mint = Color(0xFF00E5FF); // electric cyan
+  static const gold = Color(0xFFFFD166); // reward gold
+  static const coral = Color(0xFFFF4DAD); // neon pink
+  static const violet = Color(0xFF7B2CFF);
+  static const blue = Color(0xFF00E5FF);
+  static const lime = Color(0xFFB6FF00);
+  static const muted = Color(0xFFC7B8E8);
 
   static const List<Color> worldColors = [
     violet,
-    mint,
+    Color(0xFFA855F7),
+    Color(0xFFC77DFF),
     coral,
-    gold,
-    blue,
+    mint,
     lime,
-    Color(0xFFFF8A4C),
-    Color(0xFFE879F9),
+    gold,
+    Color(0xFF6A4C93),
   ];
 
   static ThemeData dark() {
