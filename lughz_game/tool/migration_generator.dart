@@ -4,11 +4,10 @@ import 'package:lughz/src/content_v3.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/relation_logic.dart';
 
-/// Builds `supabase/migrations/004_phase4_relations_admin.sql` from the Dart
-/// content so the app and the database can never drift apart.
-///
-/// Regenerate with:
-///   GENERATE_MIGRATION=1 flutter test test/migration_sync_test.dart
+/// Historical generator for the original phase-4 seed migration (004).
+/// Do not regenerate or overwrite migration 004 after later corrective
+/// migrations have been added. Current bundled content corrections are kept
+/// in the additive migration 015 and checked by migration_sync_test.dart.
 const migrationPath = 'supabase/migrations/004_phase4_relations_admin.sql';
 
 String _q(String value) => "'${value.replaceAll("'", "''")}'";

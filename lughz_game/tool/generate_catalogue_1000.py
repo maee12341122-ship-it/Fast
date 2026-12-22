@@ -21,6 +21,47 @@ SQL_OUT = MIGRATIONS / '007_catalogue_1000.sql'
 REPORT_OUT = ROOT / 'docs' / 'CATALOGUE_1000_REPORT_AR.md'
 INDEX_OUT = ROOT / 'docs' / 'CATALOGUE_1000_INDEX.csv'
 
+# Final metadata for legacy records corrected by later ordered migrations.
+# These values keep the generated inventory consistent with 014/015 without
+# rewriting the historical SQL seed migrations.
+FINAL_LEGACY_OVERRIDES = {
+    'L026': ('logic_riddle', 'لغز الصندوق'),
+    'L703': ('logic_riddle', 'علامة الطريق'),
+    'L709': ('logic_riddle', 'الملاحظة الدقيقة'),
+    'L1003': ('logic_riddle', 'دليل الكاتب'),
+    'L1006': ('logic_riddle', 'سرّ الآلات'),
+    'L1108': ('logic_riddle', 'تقاطع الاهتمامات'),
+    'L1307': ('logic_riddle', 'ترتيب الرسالة'),
+    'L1409': ('logic_riddle', 'اتجاه العودة'),
+    'L1602': ('logic_riddle', 'لغز الغرفة'),
+    'L1608': ('logic_riddle', 'ملاحظة أم احتمال'),
+    'L1609': ('logic_riddle', 'ترتيب المقاعد'),
+    'L1610': ('odd_one_out', 'أدوات الاتجاه'),
+}
+
+FINAL_GENERATED_OVERRIDES = {
+    'W01L08': {
+        'title': 'لغز المفاتيح',
+        'clue': 'ثلاثة مفاتيح لثلاثة أبواب. الفضي للأزرق، والذهبي لا يفتح الأحمر. أي مفتاح يبقى للأحمر؟',
+        'emoji': '🗝️',
+        'answer': 'المفتاح النحاسي',
+        'hint': 'استبعد المفتاحين اللذين عرفت وجهتهما أو استبعدت علاقتهما بالباب الأحمر.',
+        'second': 'المفتاح الفضي للباب الأزرق، والذهبي لا يفتح الأحمر؛ يتبقى النحاسي.',
+        'options': ['لا يمكن تحديده', 'المفتاح النحاسي', 'المفتاح الذهبي', 'المفتاح الفضي'],
+        'correct': 1,
+    },
+    'W02L48': {
+        'title': 'صندوق الملصق الخاطئ',
+        'clue': 'ثلاثة صناديق ملصقاتها تفاح وبرتقال ومختلط، وكل الملصقات خاطئة. من أي صندوق تسحب ثمرة واحدة لكشف محتوياتها؟',
+        'emoji': '📦',
+        'answer': 'المختلط',
+        'hint': 'ابدأ بالصندوق الذي لا يمكن أن يكون مختلطاً وفق ملصقه الخاطئ.',
+        'second': 'صندوق «مختلط» لا يمكن أن يكون مختلطاً، فثمرة واحدة تكشف محتواه.',
+        'options': ['البرتقال', 'أي صندوق', 'المختلط', 'التفاح'],
+        'correct': 2,
+    },
+}
+
 WORLD_DATA = {
     1: ('السعودية', 'بوابة الرمال', '🇸🇦', 'SA', '#29B6A6'),
     2: ('مصر', 'أسرار النيل', '🇪🇬', 'EG', '#E2A94A'),
@@ -883,6 +924,8 @@ def read_existing_rows():
             item['number'] = int(item['number'])
             item['difficulty'] = int(item['difficulty'])
             item['title'] = item['title'].replace("''", "'")
+            if item['id'] in FINAL_LEGACY_OVERRIDES:
+                item['type'], item['title'] = FINAL_LEGACY_OVERRIDES[item['id']]
             rows[item['id']] = item
     return rows
 
@@ -1002,13 +1045,21 @@ def generate():
     if len(existing_rows)!=133:
         raise SystemExit(f'Expected 133 legacy records for safe ID preservation, found {len(existing_rows)}')
     all_stages=build_new_stages(existing, existing_rows)
+    # The offline catalogue reflects the final state after later corrective
+    # migrations; the original 007 SQL seed remains an immutable historical snapshot.
+    offline_stages = [dict(stage) for stage in all_stages]
+    for stage in offline_stages:
+        override = FINAL_GENERATED_OVERRIDES.get(stage['id'])
+        if override:
+            stage.update(override)
+            stage['payload'] = {'emoji': stage['emoji'], 'options': stage['options']}
     # Offline catalogue.
     CONTENT_OUT.write_text(
         "// GENERATED FILE. Source: tool/generate_catalogue_1000.py\n"
-        "// Do not edit by hand; regenerate to keep Dart and SQL in sync.\n"
+        "// Offline copy includes the final post-migration content overrides.\n"
         "import 'models.dart';\n\n"
         "final generatedCatalogueLevels = <PuzzleLevel>[\n"+
-        '\n'.join(dart_level(s) for s in all_stages)+
+        '\n'.join(dart_level(s) for s in offline_stages)+
         "\n];\n",encoding='utf-8')
 
     # Idempotent database seed. Existing admin-managed rows are never overwritten.
@@ -1075,7 +1126,7 @@ def generate():
     for item in existing_rows.values():
         wid=item['world']
         full_rows.append((wid,WORLD_DATA[wid][0],item['number'],item['id'],item['type'],item['difficulty'],item['title'],'موجودة مسبقاً'))
-    for stage in all_stages:
+    for stage in offline_stages:
         full_rows.append((stage['world'],WORLD_DATA[stage['world']][0],stage['number'],stage['id'],DB_TYPE[stage['type']],stage['difficulty'],stage['title'],'إضافة جديدة'))
     full_rows.sort(key=lambda row:(row[0],row[2]))
     if len(full_rows)!=1000 or len({row[3] for row in full_rows})!=1000:
@@ -1085,12 +1136,12 @@ def generate():
         writer.writerow(['world_id','country','level_number','stage_id','type','difficulty','title','source'])
         writer.writerows(full_rows)
     counts=Counter(row[4] for row in full_rows)
-    added_counts=Counter(DB_TYPE[s['type']] for s in all_stages)
+    added_counts=Counter(DB_TYPE[s['type']] for s in offline_stages)
     lines=[
         '# كتالوج LUGHZ — 1,000 مرحلة', '',
         '**المجموع النهائي:** 1,000 مرحلة بالضبط موزعة على 20 عالماً، 50 مرحلة لكل عالم.',
         '**المحافظة على البيانات:** لم تتغير معرّفات المراحل الـ133 القديمة. أُضيفت 867 مرحلة بمعرّفات جديدة تبدأ بـ `WxxLyy`.',
-        '**التنوع:** كل عالم يحتوي الأنماط العشرين المدعومة في محركات اللعبة. تمت مراجعة بيانات كل نمط من حيث الحقول المطلوبة.',
+        '**التنوع:** كل عالم يحتوي الأنماط الـ19 النشطة. نمط math_challenge متوقف ولا توجد له مراحل منشورة؛ بقي تعريفه البرمجي للتوافق مع السجلات التاريخية فقط.',
         '**المزامنة:** يحتوي `generated_catalogue_1000.dart` على 867 مرحلة إضافية لتعمل اللعبة دون اتصال. يحتوي ترحيل `007_catalogue_1000.sql` على نفس الإضافات لقاعدة البيانات.',
         '**حماية الإجابات السحابية:** الإجابات المقبولة تحفظ في `private.level_answers`. لا تكشف حمولة SQL العامة خرائط الأزواج أو ترتيب الإجابة أو فهارس الاختيارات الصحيحة.',
         '', '## التوزيع الكامل للأنماط في 1,000 مرحلة', '', '| النمط | عدد المراحل |', '|---|---:|',
@@ -1106,7 +1157,7 @@ def generate():
               '- `docs/CATALOGUE_1000_INDEX.csv`: فهرس كامل للـ1,000 مرحلة دون كشف الإجابات.',
               '- `test/catalogue_1000_test.dart`: اختبارات عدد المراحل والتنوع واكتمال الحقول.',
               '', '## حدود التحقق', '',
-              'تم التحقق آلياً من تفرّد المعرّفات، اكتمال الأرقام 1–50 في كل عالم، وجود الأنماط العشرين، وصحة مسارات المتاهات والأجوبة المختارة. يلزم تشغيل ترحيل SQL على نسخة قاعدة البيانات ثم اختبار Flutter فعلياً قبل النشر.']
+              'تم التحقق آلياً من تفرّد المعرّفات، اكتمال الأرقام 1–50 في كل عالم، وجود الأنماط الـ19 النشطة، وصحة مسارات المتاهات والأجوبة المختارة. يلزم تشغيل ترحيل SQL على نسخة قاعدة البيانات ثم اختبار Flutter فعلياً قبل النشر.']
     REPORT_OUT.write_text('\n'.join(lines)+'\n',encoding='utf-8')
     print(f'Generated {len(all_stages)} new stages; total catalogue = 1000')
     print('Type distribution:', dict(counts))
