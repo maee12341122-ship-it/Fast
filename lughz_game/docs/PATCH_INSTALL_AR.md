@@ -3,8 +3,9 @@
 1. فك ضغط ZIP فوق مجلد المشروع الحالي، ووافق على استبدال الملفات.
 2. ارفع الملفات إلى GitHub.
 3. تأكد أن مجموعة متغيرات Codemagic اسمها `LUGHZ` وتحتوي `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY`.
-4. طبّق ترحيل قاعدة البيانات `supabase/migrations/011_concise_stage_prompts.sql` مرة واحدة من Supabase SQL Editor إذا لم تكن طبقته من قبل.
-5. شغّل Workflow `lughz_android` ثم اختبر APK على الهاتف.
+4. تأكد أن ترحيلات Supabase حتى `014_remove_math_challenges.sql` مطبّقة.
+5. طبّق الترحيل الجديد `supabase/migrations/015_catalogue_content_sync.sql` مرة واحدة، بعد أخذ نسخة احتياطية ومراجعة سجل الترحيلات. هذا الترحيل لا يحذف بيانات اللاعبين ولا يغير معرّفات المراحل أو تقدمهم.
+6. شغّل Workflow `lughz_android` ثم اختبر APK على الهاتف.
 
 ## الملفات الجديدة أو المعدّلة المهمة في هذا التحديث
 
