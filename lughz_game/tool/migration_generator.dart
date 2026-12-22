@@ -121,7 +121,7 @@ begin;
 alter table public.levels drop constraint if exists levels_game_type_check;
 alter table public.levels add constraint levels_game_type_check check (game_type = any (array[
   'picture_word','letter_grid','proverb','crossword','treasure','password',
-  'number_pattern','math_challenge','memory_match','visual_pattern','quick_choice',
+  'number_pattern','memory_match','visual_pattern','quick_choice',
   'logic_riddle','maze_path','odd_one_out','sequence_challenge','picture_logic',
   'connect_pairs','common_link','multi_select','sequence_order'
 ]));

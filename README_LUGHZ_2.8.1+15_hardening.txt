@@ -1,4 +1,4 @@
-LUGHZ 2.8.1+15 — SECURITY / PLAYER RESET PATCH
+LUGHZ 2.8.1+15 — SECURITY + NON-MATH CONTENT PATCH
 ================================================
 
 This archive contains ONLY modified and newly added files. It is not the full
@@ -29,6 +29,10 @@ WHAT THIS PATCH CHANGES
    30 coins and heart wallets to 5 hearts.
 6. Hardens Android release signing checks and keeps the Android-only Codemagic
    release workflow from the earlier Phase 1 patch.
+7. Adds Supabase migration 014 and replaces all 59 math_challenge stages with
+   distinct non-arithmetic reasoning/observation questions while preserving IDs.
+   Updates the offline 1,000-stage catalogue, legacy Dart content, catalogue
+   generator, admin type picker, catalogue index/report and a regression test.
 
 SUPABASE DEPLOYMENT
 -------------------
@@ -37,10 +41,14 @@ SUPABASE DEPLOYMENT
    It is read-only. Review duplicate relationships and other returned rows.
 3. Apply supabase/migrations/013_security_attempts_hardening.sql.
    This migration is additive and does NOT reset existing player data.
-4. Publish the matching updated Android app. After migration 013, older app
+4. Run supabase/diagnostics/math_removal_preflight.sql (read-only), then apply
+   supabase/migrations/014_remove_math_challenges.sql. It updates the 59
+   bundled arithmetic stages and blocks the retired type. If a custom CMS math
+   stage remains, the migration aborts safely and lists the IDs for review.
+5. Publish the matching updated Android app. After migration 013, older app
    versions that still insert friendships/challenges directly will no longer
    be able to create those records; coordinate the app release accordingly.
-5. ONLY when deliberately ready to erase old player gameplay data, open
+6. ONLY when deliberately ready to erase old player gameplay data, open
    supabase/operations/manual_player_data_reset.sql, review its comments, and
    uncomment the SET LOCAL confirmation line near the top. If that line remains
    commented, the script raises an exception and performs no reset.
@@ -56,19 +64,20 @@ remain. Local device state is cleared automatically once by the new app build.
 
 NOT YET COMPLETED IN THIS PATCH
 -------------------------------
-- Rewriting all 59 math_challenge stages and removing the math type from future
-  content administration.
 - Completing the cosmetic store, ownership catalogue and purchase RPC.
 - Completing season reward claims and their idempotency table/RPC.
 - Full live-match readiness, reconnect/restore and abandoned-match lifecycle.
-- Reworking and independently validating every one of the 1,000 stage contents.
+- Reworking and independently validating every one of the 1,000 stage contents;
+  this phase replaces the 59 arithmetic stages but does not certify all content.
 - Further security work on public answer-guess rate limits and interaction proof
   design (including the memory-match proof model).
 
 VALIDATION LIMITS
 -----------------
-Static source checks and delimiter/import checks were performed on edited Dart
-files. Flutter/Dart and psql were not available in the build container, so
+The catalogue validator passes for 867 generated records, 20 worlds, 50 stages
+per world and 19 active puzzle modes. The prior security static preflight passes
+58/58 checks. A source-level check also confirms 59 unique migration mappings and
+no mathChallenge entries in the bundled 1,000-stage catalogue. Flutter/Dart and psql were not available in the build container, so
 flutter analyze, flutter test, SQL execution against PostgreSQL, Android APK/AAB
 builds, and live two-account Supabase tests were NOT run. Do not treat this
 archive as production-verified until those tests have been run in your own

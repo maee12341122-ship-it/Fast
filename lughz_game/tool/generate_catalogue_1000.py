@@ -46,7 +46,7 @@ WORLD_DATA = {
 
 TYPE_ORDER = [
     'pictureWord', 'letterGrid', 'proverb', 'crossword', 'treasure', 'password',
-    'numberPattern', 'mathChallenge', 'memoryMatch', 'visualPattern',
+    'numberPattern', 'memoryMatch', 'visualPattern',
     'quickChoice', 'logicRiddle', 'mazePath', 'oddOneOut',
     'sequenceChallenge', 'pictureLogic', 'connectPairs', 'commonLink',
     'multiSelect', 'sequenceOrder',
@@ -829,7 +829,7 @@ def make_stage(world,number,typ):
     seed=world*10007+number*131
     if typ in {'pictureWord','letterGrid','proverb','crossword','treasure','password'}:
         stage=make_word(world,number,typ,seed)
-    elif typ in {'numberPattern','mathChallenge','sequenceChallenge'}:
+    elif typ in {'numberPattern','sequenceChallenge'}:
         stage=make_math(world,number,typ,seed)
     elif typ in {'memoryMatch'}:
         stage=make_memory(world,number,seed)
@@ -942,7 +942,7 @@ def build_new_stages(existing, existing_rows):
         already=existing.get(world,set())
         for number in range(1,51):
             if number in already: continue
-            # Every world cycles through all twenty engines. With at least 37
+            # Every world cycles through all active puzzle engines. With at least 37
             # new slots in every legacy world, all modes are guaranteed present.
             typ=TYPE_ORDER[(number-1)%len(TYPE_ORDER)]
             all_stages.append(make_stage(world,number,typ))
@@ -957,6 +957,7 @@ def build_new_stages(existing, existing_rows):
             next((key for key,value in DB_TYPE.items() if value==row['type']),row['type'])
             for row in existing_rows.values() if row['world']==world
         )
+        legacy_types.pop('mathChallenge', None)
         world_stages=[stage for stage in all_stages if stage['world']==world]
         while True:
             total=legacy_types + Counter(stage['type'] for stage in world_stages)
@@ -983,7 +984,8 @@ def build_new_stages(existing, existing_rows):
             raise SystemExit(f'World {w} stage numbering invalid: {len(merged)} stages')
         types={s['type'] for s in all_stages if s['world']==w}
         legacy_types={next((key for key,value in DB_TYPE.items() if value==r['type']),r['type']) for r in existing_rows.values() if r['world']==w}
-        if len(types|legacy_types)!=20:
+        legacy_modes = legacy_types - {'mathChallenge'}
+        if len(types|legacy_modes)!=len(TYPE_ORDER):
             raise SystemExit(f'World {w} is missing one or more modes: {sorted(types|legacy_types)}')
         mode_counts=Counter(
             next((key for key,value in DB_TYPE.items() if value==r['type']),r['type'])

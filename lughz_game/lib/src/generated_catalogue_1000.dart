@@ -4,6 +4,7 @@ import 'models.dart';
 
 final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
+
     id: "W01L05",
     world: 1, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -25,6 +26,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L06",
     world: 1, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -46,6 +48,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L07",
     world: 1, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -67,17 +70,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L08",
     world: 1, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 01/08",
-    clue: "01/08 — بدأت رحلة عند 12:45 واستغرقت ساعتين و15 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "لغز المفاتيح",
+    clue: "ثلاثة مفاتيح متشابهة تفتح ثلاثة أبواب مختلفة. عرفت أن المفتاح الذهبي لا يفتح الباب الأحمر، والمفتاح الفضي يفتح الباب الأزرق. أي معلومة تحسم اختيار المفتاح للباب الأحمر؟",
+    emoji: "🗝️",
     letters: const [],
-    answer: "15:00",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 135 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["15:10", "15:00", "17:00", "16:00"],
+    answer: "المفتاح النحاسي",
+    hint: "استبعد المفتاحين اللذين عرفت وجهتهما أو استبعدت علاقتهما بالباب الأحمر.",
+    secondHintText: "المفتاح الفضي للباب الأزرق، والذهبي لا يفتح الأحمر؛ يتبقى النحاسي.",
+    options: const ["لا يمكن تحديده", "المفتاح النحاسي", "المفتاح الذهبي", "المفتاح الفضي"],
     correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -88,6 +92,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L09",
     world: 1, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -109,6 +114,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L10",
     world: 1, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -130,6 +136,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L11",
     world: 1, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -151,6 +158,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L12",
     world: 1, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -172,6 +180,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L13",
     world: 1, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -193,6 +202,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L14",
     world: 1, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -214,6 +224,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L15",
     world: 1, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -235,6 +246,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L16",
     world: 1, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -256,6 +268,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L17",
     world: 1, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -277,6 +290,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L18",
     world: 1, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -298,6 +312,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L19",
     world: 1, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -319,6 +334,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W01L20",
     world: 1, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -340,6 +356,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L21",
     world: 1, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -361,6 +378,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L22",
     world: 1, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -382,6 +400,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L23",
     world: 1, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -403,6 +422,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L24",
     world: 1, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -424,6 +444,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L25",
     world: 1, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -445,6 +466,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L26",
     world: 1, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -466,6 +488,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L27",
     world: 1, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -487,18 +510,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L28",
     world: 1, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 01/28",
-    clue: "01/28 — مساحة مربع كبير طول ضلعه 19 سم، ومربع صغير طول ضلعه 2 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "صاحب الظل",
+    clue: "دخل شخص غرفة مضاءة بمصباح، فظهر ظله على الحائط. أي شيء لا يمكن أن يصنع ظلاً واضحاً وحده؟",
+    emoji: "💡",
     letters: const [],
-    answer: "357",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 19² ثم 2² واطرح المساحة الأصغر.",
-    options: const ["368", "357", "361", "356"],
-    correctChoice: 1,
+    answer: "شعاع الضوء",
+    hint: "الظل يحتاج جسماً يحجب الضوء.",
+    secondHintText: "الضوء نفسه لا يحجب الضوء عن سطح آخر.",
+    options: const ["كرسي", "كرة", "شعاع الضوء", "كتاب"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -508,6 +532,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L29",
     world: 1, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -529,6 +554,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L30",
     world: 1, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -550,6 +576,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L31",
     world: 1, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -571,6 +598,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L32",
     world: 1, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -592,6 +620,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L33",
     world: 1, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -613,6 +642,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L34",
     world: 1, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -634,6 +664,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L35",
     world: 1, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -655,6 +686,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L36",
     world: 1, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -676,6 +708,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L37",
     world: 1, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -697,6 +730,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L38",
     world: 1, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -718,6 +752,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L39",
     world: 1, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -739,6 +774,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3],
   ),
   PuzzleLevel(
+
     id: "W01L40",
     world: 1, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -760,6 +796,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L41",
     world: 1, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -781,6 +818,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L42",
     world: 1, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -802,6 +840,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L43",
     world: 1, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -823,6 +862,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L44",
     world: 1, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -844,6 +884,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L45",
     world: 1, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -865,6 +906,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L46",
     world: 1, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -886,6 +928,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L47",
     world: 1, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -907,18 +950,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L48",
     world: 1, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 01/48",
-    clue: "01/48 — اشترت مجموعة 14 علب، في كل علبة 9 قطع، ثم أضيفت 7 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "رسالة بلا حروف",
+    clue: "وصلتك رسالة لا تحتوي على كلمات، لكنها تحمل صورة شمس خلف جبل. ما المعنى الأقرب الذي قد تنقله؟",
+    emoji: "🌄",
     letters: const [],
-    answer: "133",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (14 × 9) + 7 مع احترام ترتيب العمليات.",
-    options: const ["141", "132", "133", "144"],
-    correctChoice: 2,
+    answer: "الغروب",
+    hint: "فسّر المشهد كما يظهر في الصورة.",
+    secondHintText: "الشمس خلف الجبل توحي بنهاية النهار.",
+    options: const ["موعد طبي", "عنوان كتاب", "صوت المطر", "الغروب"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -928,6 +972,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L49",
     world: 1, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -949,6 +994,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W01L50",
     world: 1, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -970,6 +1016,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L05",
     world: 2, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -991,6 +1038,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L06",
     world: 2, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -1012,6 +1060,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L07",
     world: 2, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -1033,17 +1082,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L08",
     world: 2, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 02/08",
-    clue: "02/08 — اشترت مجموعة 5 علب، في كل علبة 8 قطع، ثم أضيفت 4 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "المختلف في الرحلة",
+    clue: "أي عنصر لا ينتمي إلى أدوات السفر البرّي؟",
+    emoji: "🎒",
     letters: const [],
-    answer: "44",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (5 × 8) + 4 مع احترام ترتيب العمليات.",
-    options: const ["44", "41", "55", "51"],
+    answer: "ميكروسكوب",
+    hint: "ابحث عن أداة لا تُستخدم عادةً في تجهيز الرحلة.",
+    secondHintText: "الميكروسكوب أداة فحص علمي، والبقية أدوات رحلة.",
+    options: const ["ميكروسكوب", "خيمة", "بوصلة", "مصباح يدوي"],
     correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -1054,6 +1104,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L09",
     world: 2, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -1075,6 +1126,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L10",
     world: 2, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -1096,6 +1148,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L11",
     world: 2, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -1117,6 +1170,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L12",
     world: 2, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -1138,6 +1192,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L13",
     world: 2, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -1159,6 +1214,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L14",
     world: 2, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -1180,6 +1236,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L15",
     world: 2, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -1201,6 +1258,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L16",
     world: 2, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -1222,6 +1280,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L17",
     world: 2, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -1243,6 +1302,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L18",
     world: 2, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -1264,6 +1324,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L19",
     world: 2, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -1285,6 +1346,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W02L20",
     world: 2, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -1306,6 +1368,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L21",
     world: 2, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -1327,6 +1390,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L22",
     world: 2, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -1348,6 +1412,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L23",
     world: 2, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -1369,6 +1434,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L24",
     world: 2, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -1390,6 +1456,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L25",
     world: 2, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -1411,6 +1478,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L26",
     world: 2, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -1432,6 +1500,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L27",
     world: 2, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -1453,17 +1522,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L28",
     world: 2, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 02/28",
-    clue: "02/28 — في مختبر، هناك 16 صناديق، في كل صندوق 13 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "ترتيب الوصول",
+    clue: "وصلت ليلى قبل ندى، ووصلت ندى قبل سارة. من وصلت أخيراً؟",
+    emoji: "🏁",
     letters: const [],
-    answer: "208",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 16 × 13؛ لا تجمع العددين.",
-    options: const ["219", "208", "205", "211"],
+    answer: "سارة",
+    hint: "رتّب الأسماء بحسب علاقات «قبل».",
+    secondHintText: "ليلى ثم ندى ثم سارة.",
+    options: const ["لا يمكن التحديد", "سارة", "ليلى", "ندى"],
     correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -1474,6 +1544,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L29",
     world: 2, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -1495,6 +1566,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L30",
     world: 2, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -1516,6 +1588,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L31",
     world: 2, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -1537,6 +1610,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L32",
     world: 2, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -1558,6 +1632,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L33",
     world: 2, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -1579,6 +1654,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L34",
     world: 2, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -1600,6 +1676,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L35",
     world: 2, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -1621,6 +1698,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L36",
     world: 2, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -1642,6 +1720,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L37",
     world: 2, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -1663,6 +1742,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L38",
     world: 2, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -1684,6 +1764,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L39",
     world: 2, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -1705,6 +1786,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W02L40",
     world: 2, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -1726,6 +1808,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L41",
     world: 2, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -1747,6 +1830,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L42",
     world: 2, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -1768,6 +1852,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L43",
     world: 2, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -1789,6 +1874,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L44",
     world: 2, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -1810,6 +1896,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L45",
     world: 2, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -1831,6 +1918,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L46",
     world: 2, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -1852,6 +1940,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L47",
     world: 2, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -1873,18 +1962,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L48",
     world: 2, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 02/48",
-    clue: "02/48 — ثمن أداة 142 وحدة، وخُفّض سعرها بنسبة 20%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "صندوق الملصق الخاطئ",
+    clue: "ثلاثة صناديق تحمل ملصقات: تفاح، برتقال، ومختلط. كل الملصقات خاطئة. من أي صندوق تسحب ثمرة واحدة لتعرف محتويات الصناديق كلها؟",
+    emoji: "📦",
     letters: const [],
-    answer: "114",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "20% من 142 تساوي 28، اطرحها من الثمن.",
-    options: const ["114", "125", "121", "111"],
-    correctChoice: 0,
+    answer: "المختلط",
+    hint: "ابدأ بالصندوق الذي لا يمكن أن يكون مختلطاً وفق ملصقه الخاطئ.",
+    secondHintText: "صندوق «مختلط» لا يمكن أن يكون مختلطاً، فثمرة واحدة تكشف محتواه.",
+    options: const ["البرتقال", "أي صندوق", "المختلط", "التفاح"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -1894,6 +1984,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L49",
     world: 2, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -1915,6 +2006,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W02L50",
     world: 2, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -1936,6 +2028,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L05",
     world: 3, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -1957,6 +2050,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L06",
     world: 3, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -1978,6 +2072,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L07",
     world: 3, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -1999,17 +2094,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L08",
     world: 3, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 03/08",
-    clue: "03/08 — ثمن أداة 229 وحدة، وخُفّض سعرها بنسبة 30%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "صوت في المكتبة",
+    clue: "سمعت صوت تقليب صفحات، ورأيت كتاباً مفتوحاً، لكن لا يوجد أحد في الغرفة. ما التفسير الأكثر منطقية؟",
+    emoji: "📖",
     letters: const [],
-    answer: "161",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "30% من 229 تساوي 68، اطرحها من الثمن.",
-    options: const ["172", "167", "156", "161"],
+    answer: "تيار هواء حرّك الصفحات",
+    hint: "اختر تفسيراً طبيعياً لا يفترض أمراً خارقاً.",
+    secondHintText: "قد يحرك الهواء الصفحات ويصدر صوتاً.",
+    options: const ["كتاب يقرأ نفسه", "شخص غير مرئي", "الكتاب يصدر صوتاً دائماً", "تيار هواء حرّك الصفحات"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -2020,6 +2116,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L09",
     world: 3, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -2041,6 +2138,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L10",
     world: 3, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -2062,6 +2160,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L11",
     world: 3, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -2083,6 +2182,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L12",
     world: 3, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -2104,6 +2204,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L13",
     world: 3, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -2125,6 +2226,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L14",
     world: 3, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -2146,6 +2248,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L15",
     world: 3, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -2167,6 +2270,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L16",
     world: 3, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -2188,6 +2292,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L17",
     world: 3, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -2209,6 +2314,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L18",
     world: 3, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -2230,6 +2336,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L19",
     world: 3, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -2251,6 +2358,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W03L20",
     world: 3, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -2272,6 +2380,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L21",
     world: 3, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -2293,6 +2402,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L22",
     world: 3, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -2314,6 +2424,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L23",
     world: 3, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -2335,6 +2446,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L24",
     world: 3, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -2356,6 +2468,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L25",
     world: 3, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -2377,6 +2490,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L26",
     world: 3, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -2398,6 +2512,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L27",
     world: 3, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -2419,18 +2534,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L28",
     world: 3, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 03/28",
-    clue: "03/28 — بدأت رحلة عند 16:23 واستغرقت 9 ساعات و45 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "مفتاح المكان",
+    clue: "شيء له أسنان لكنه لا يعض، ويُستخدم لفتح باب. ما هو؟",
+    emoji: "🔑",
     letters: const [],
-    answer: "02:08",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 585 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["03:08", "02:18", "04:08", "02:08"],
-    correctChoice: 3,
+    answer: "المفتاح",
+    hint: "فكّر في شيء معدني يدخل في القفل.",
+    secondHintText: "أسنان المفتاح هي نتوءاته التي تتوافق مع القفل.",
+    options: const ["المفتاح", "المشط", "المنشار", "التمساح"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -2440,6 +2556,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L29",
     world: 3, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -2461,6 +2578,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L30",
     world: 3, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -2482,6 +2600,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L31",
     world: 3, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -2503,6 +2622,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L32",
     world: 3, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -2524,6 +2644,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L33",
     world: 3, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -2545,6 +2666,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L34",
     world: 3, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -2566,6 +2688,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L35",
     world: 3, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -2587,6 +2710,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L36",
     world: 3, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -2608,6 +2732,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L37",
     world: 3, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -2629,6 +2754,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L38",
     world: 3, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -2650,6 +2776,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L39",
     world: 3, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -2671,6 +2798,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3, 5],
   ),
   PuzzleLevel(
+
     id: "W03L40",
     world: 3, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -2692,6 +2820,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L41",
     world: 3, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -2713,6 +2842,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L42",
     world: 3, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -2734,6 +2864,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L43",
     world: 3, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -2755,6 +2886,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L44",
     world: 3, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -2776,6 +2908,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L45",
     world: 3, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -2797,6 +2930,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L46",
     world: 3, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -2818,6 +2952,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L47",
     world: 3, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -2839,18 +2974,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L48",
     world: 3, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 03/48",
-    clue: "03/48 — مساحة مربع كبير طول ضلعه 15 سم، ومربع صغير طول ضلعه 6 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "رسام الألوان",
+    clue: "مزج الرسام لونين فحصل على الأخضر. أي لونين استخدم غالباً في ألوان الرسم التقليدية؟",
+    emoji: "🎨",
     letters: const [],
-    answer: "189",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 15² ثم 6² واطرح المساحة الأصغر.",
-    options: const ["184", "195", "189", "200"],
-    correctChoice: 2,
+    answer: "الأزرق والأصفر",
+    hint: "فكّر في خلط ألوان الرسم التقليدية.",
+    secondHintText: "الأزرق مع الأصفر يعطي الأخضر في مزج الأصباغ.",
+    options: const ["الأسود والبرتقالي", "الأزرق والأصفر", "الأحمر والأسود", "الأبيض والبنفسجي"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -2860,6 +2996,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L49",
     world: 3, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -2881,6 +3018,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W03L50",
     world: 3, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -2902,6 +3040,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L05",
     world: 4, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -2923,6 +3062,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L06",
     world: 4, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -2944,6 +3084,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L07",
     world: 4, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -2965,18 +3106,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L08",
     world: 4, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 04/08",
-    clue: "04/08 — مساحة مربع كبير طول ضلعه 8 سم، ومربع صغير طول ضلعه 3 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "من يملك الريش؟",
+    clue: "أي كائن من الآتي يملك ريشاً ويستطيع الطيران؟",
+    emoji: "🪶",
     letters: const [],
-    answer: "55",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 8² ثم 3² واطرح المساحة الأصغر.",
-    options: const ["60", "53", "66", "55"],
-    correctChoice: 3,
+    answer: "النسر",
+    hint: "ميّز بين الريش والأجنحة الجلدية أو الغشائية.",
+    secondHintText: "النسر طائر، أما الخفاش فثديي والفراشة حشرة.",
+    options: const ["الفراشة", "السنجاب الطائر", "النسر", "الخفاش"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -2986,6 +3128,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L09",
     world: 4, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -3007,6 +3150,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L10",
     world: 4, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -3028,6 +3172,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L11",
     world: 4, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -3049,6 +3194,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L12",
     world: 4, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -3070,6 +3216,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L13",
     world: 4, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -3091,6 +3238,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L14",
     world: 4, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -3112,6 +3260,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L15",
     world: 4, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -3133,6 +3282,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L16",
     world: 4, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -3154,6 +3304,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L17",
     world: 4, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -3175,6 +3326,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L18",
     world: 4, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -3196,6 +3348,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L19",
     world: 4, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -3217,6 +3370,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W04L20",
     world: 4, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -3238,6 +3392,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L21",
     world: 4, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -3259,6 +3414,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L22",
     world: 4, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -3280,6 +3436,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L23",
     world: 4, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -3301,6 +3458,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L24",
     world: 4, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -3322,6 +3480,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L25",
     world: 4, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -3343,6 +3502,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L26",
     world: 4, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -3364,6 +3524,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L27",
     world: 4, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -3385,18 +3546,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L28",
     world: 4, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 04/28",
-    clue: "04/28 — اشترت مجموعة 7 علب، في كل علبة 2 قطع، ثم أضيفت 6 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "سرّ المرآة",
+    clue: "وقفت أمام مرآة ورفعت يدك اليمنى. أي يد تبدو مرفوعة في صورتك؟",
+    emoji: "🪞",
     letters: const [],
-    answer: "20",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (7 × 2) + 6 مع احترام ترتيب العمليات.",
-    options: const ["20", "31", "22", "18"],
-    correctChoice: 0,
+    answer: "اليسرى ظاهرياً",
+    hint: "المرآة تعكس الاتجاه الجانبي ظاهرياً.",
+    secondHintText: "تبدو اليد المقابلة في الانعكاس كأنها اليسرى.",
+    options: const ["اليمنى دائماً", "كلتا اليدين", "لا تظهر يد", "اليسرى ظاهرياً"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -3406,6 +3568,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L29",
     world: 4, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -3427,6 +3590,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L30",
     world: 4, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -3448,6 +3612,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L31",
     world: 4, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -3469,6 +3634,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L32",
     world: 4, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -3490,6 +3656,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L33",
     world: 4, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -3511,6 +3678,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L34",
     world: 4, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -3532,6 +3700,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L35",
     world: 4, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -3553,6 +3722,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L36",
     world: 4, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -3574,6 +3744,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L37",
     world: 4, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -3595,6 +3766,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L38",
     world: 4, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -3616,6 +3788,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L39",
     world: 4, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -3637,6 +3810,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W04L40",
     world: 4, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -3658,6 +3832,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L41",
     world: 4, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -3679,6 +3854,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L42",
     world: 4, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -3700,6 +3876,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L43",
     world: 4, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -3721,6 +3898,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L44",
     world: 4, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -3742,6 +3920,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L45",
     world: 4, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -3763,6 +3942,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L46",
     world: 4, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -3784,6 +3964,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L47",
     world: 4, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -3805,18 +3986,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L48",
     world: 4, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 04/48",
-    clue: "04/48 — في مختبر، هناك 24 صناديق، في كل صندوق 14 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "الطريق المغلق",
+    clue: "أمامك طريقان؛ الأول ينتهي عند جسر مهدّم، والثاني يمر عبر نفق مفتوح. أي طريق تختار للوصول؟",
+    emoji: "🛤️",
     letters: const [],
-    answer: "336",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 24 × 14؛ لا تجمع العددين.",
-    options: const ["347", "336", "341", "334"],
-    correctChoice: 1,
+    answer: "النفق المفتوح",
+    hint: "ابحث عن المسار الذي لا يحتوي عائقاً معروفاً.",
+    secondHintText: "الجسر المهدّم لا يسمح بالعبور.",
+    options: const ["النفق المفتوح", "الجسر المهدّم", "كلاهما", "لا يمكن الاختيار"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -3826,6 +4008,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L49",
     world: 4, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -3847,6 +4030,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W04L50",
     world: 4, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -3868,6 +4052,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L05",
     world: 5, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -3889,6 +4074,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L06",
     world: 5, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -3910,6 +4096,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L07",
     world: 5, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -3931,18 +4118,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L08",
     world: 5, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 05/08",
-    clue: "05/08 — في مختبر، هناك 39 صناديق، في كل صندوق 10 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "كلمة من السياق",
+    clue: "في عبارة «استقبلت المدينة ضيوفها بحفاوة»، ما معنى «حفاوة»؟",
+    emoji: "📚",
     letters: const [],
-    answer: "390",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 39 × 10؛ لا تجمع العددين.",
-    options: const ["394", "386", "401", "390"],
-    correctChoice: 3,
+    answer: "ترحيب واهتمام",
+    hint: "استبدل الكلمة بتعبير قريب يناسب استقبال الضيوف.",
+    secondHintText: "الحفاوة تعني حسن الاستقبال والاهتمام.",
+    options: const ["تأخير", "ترحيب واهتمام", "إهمال", "غضب"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -3952,6 +4140,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L09",
     world: 5, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -3973,6 +4162,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L10",
     world: 5, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -3994,6 +4184,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L11",
     world: 5, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -4015,6 +4206,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L12",
     world: 5, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -4036,6 +4228,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L13",
     world: 5, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -4057,6 +4250,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L14",
     world: 5, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -4078,6 +4272,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L15",
     world: 5, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -4099,6 +4294,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L16",
     world: 5, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -4120,6 +4316,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L17",
     world: 5, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -4141,6 +4338,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L18",
     world: 5, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -4162,6 +4360,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L19",
     world: 5, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -4183,6 +4382,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W05L20",
     world: 5, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -4204,6 +4404,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L21",
     world: 5, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -4225,6 +4426,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L22",
     world: 5, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -4246,6 +4448,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L23",
     world: 5, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -4267,6 +4470,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L24",
     world: 5, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -4288,6 +4492,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L25",
     world: 5, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -4309,6 +4514,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L26",
     world: 5, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -4330,6 +4536,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L27",
     world: 5, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -4351,18 +4558,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L28",
     world: 5, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 05/28",
-    clue: "05/28 — ثمن أداة 183 وحدة، وخُفّض سعرها بنسبة 25%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "أداة القياس",
+    clue: "أي أداة تناسب قياس درجة حرارة الجسم؟",
+    emoji: "🌡️",
     letters: const [],
-    answer: "138",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "25% من 183 تساوي 45، اطرحها من الثمن.",
-    options: const ["138", "134", "146", "149"],
-    correctChoice: 0,
+    answer: "ميزان الحرارة",
+    hint: "اختر الأداة المرتبطة بالحرارة لا الاتجاه أو الشكل.",
+    secondHintText: "ميزان الحرارة مخصص لقياس درجة الحرارة.",
+    options: const ["المنقلة", "المجهر", "ميزان الحرارة", "البوصلة"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -4372,6 +4580,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L29",
     world: 5, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -4393,6 +4602,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L30",
     world: 5, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -4414,6 +4624,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L31",
     world: 5, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -4435,6 +4646,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L32",
     world: 5, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -4456,6 +4668,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L33",
     world: 5, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -4477,6 +4690,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L34",
     world: 5, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -4498,6 +4712,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L35",
     world: 5, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -4519,6 +4734,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L36",
     world: 5, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -4540,6 +4756,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L37",
     world: 5, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -4561,6 +4778,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L38",
     world: 5, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -4582,6 +4800,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L39",
     world: 5, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -4603,6 +4822,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W05L40",
     world: 5, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -4624,6 +4844,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L41",
     world: 5, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -4645,6 +4866,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L42",
     world: 5, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -4666,6 +4888,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L43",
     world: 5, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -4687,6 +4910,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L44",
     world: 5, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -4708,6 +4932,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L45",
     world: 5, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -4729,6 +4954,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L46",
     world: 5, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -4750,6 +4976,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L47",
     world: 5, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -4771,17 +4998,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L48",
     world: 5, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 05/48",
-    clue: "05/48 — بدأت رحلة عند 10:01 واستغرقت 5 ساعات و30 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "سرّ الرسالة",
+    clue: "وجدت ورقة عليها عبارة «افتح النافذة» داخل غرفة مغلقة. ما أول شيء ينبغي التأكد منه قبل تنفيذها؟",
+    emoji: "🪟",
     letters: const [],
-    answer: "15:31",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 330 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["16:31", "17:31", "15:41", "15:31"],
+    answer: "هل المكان آمن والنافذة قابلة للفتح؟",
+    hint: "قيّم سلامة الفعل قبل التفاصيل غير المؤثرة.",
+    secondHintText: "السلامة وإمكانية التنفيذ أهم من شكل الرسالة.",
+    options: const ["لون الورقة", "نوع الحبر", "اسم صانع الورقة", "هل المكان آمن والنافذة قابلة للفتح؟"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -4792,6 +5020,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L49",
     world: 5, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -4813,6 +5042,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W05L50",
     world: 5, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -4834,6 +5064,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L11",
     world: 6, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -4855,6 +5086,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L12",
     world: 6, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -4876,6 +5108,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L13",
     world: 6, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -4897,6 +5130,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L14",
     world: 6, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -4918,6 +5152,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L15",
     world: 6, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -4939,6 +5174,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L16",
     world: 6, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -4960,6 +5196,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L17",
     world: 6, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -4981,6 +5218,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L18",
     world: 6, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -5002,6 +5240,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L19",
     world: 6, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -5023,6 +5262,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W06L20",
     world: 6, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -5044,6 +5284,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L21",
     world: 6, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -5065,6 +5306,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L22",
     world: 6, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -5086,6 +5328,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L23",
     world: 6, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -5107,6 +5350,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L24",
     world: 6, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -5128,6 +5372,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L25",
     world: 6, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -5149,6 +5394,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L26",
     world: 6, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -5170,6 +5416,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L27",
     world: 6, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -5191,18 +5438,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L28",
     world: 6, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 06/28",
-    clue: "06/28 — مساحة مربع كبير طول ضلعه 18 سم، ومربع صغير طول ضلعه 2 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "الموطن الصحيح",
+    clue: "أي حيوان يناسب موطن الصحراء أكثر من الغابة المطيرة؟",
+    emoji: "🐪",
     letters: const [],
-    answer: "320",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 18² ثم 2² واطرح المساحة الأصغر.",
-    options: const ["319", "331", "327", "320"],
-    correctChoice: 3,
+    answer: "الجمل",
+    hint: "ابحث عن الحيوان المتكيف مع الجفاف والرمال.",
+    secondHintText: "الجمل متكيف مع البيئة الصحراوية.",
+    options: const ["الجمل", "الكسلان", "الضفدع الشجري", "الببغاء"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -5212,6 +5460,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L29",
     world: 6, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -5233,6 +5482,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L30",
     world: 6, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -5254,6 +5504,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L31",
     world: 6, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -5275,6 +5526,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L32",
     world: 6, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -5296,6 +5548,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L33",
     world: 6, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -5317,6 +5570,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L34",
     world: 6, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -5338,6 +5592,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L35",
     world: 6, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -5359,6 +5614,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L36",
     world: 6, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -5380,6 +5636,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L37",
     world: 6, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -5401,6 +5658,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L38",
     world: 6, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -5422,6 +5680,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L39",
     world: 6, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -5443,6 +5702,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W06L40",
     world: 6, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -5464,6 +5724,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L41",
     world: 6, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -5485,6 +5746,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L42",
     world: 6, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -5506,6 +5768,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L43",
     world: 6, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -5527,6 +5790,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L44",
     world: 6, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -5548,6 +5812,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L45",
     world: 6, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -5569,6 +5834,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L46",
     world: 6, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -5590,6 +5856,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L47",
     world: 6, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -5611,18 +5878,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L48",
     world: 6, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 06/48",
-    clue: "06/48 — اشترت مجموعة 9 علب، في كل علبة 4 قطع، ثم أضيفت 2 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "علامة الاتجاه",
+    clue: "إذا كانت الشمس تشرق من جهة الشرق، فأين يكون الغرب بالنسبة لمن يواجه الشرق؟",
+    emoji: "🧭",
     letters: const [],
-    answer: "38",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (9 × 4) + 2 مع احترام ترتيب العمليات.",
-    options: const ["41", "49", "38", "37"],
-    correctChoice: 2,
+    answer: "خلفه",
+    hint: "تخيّل نفسك واقفاً وتنظر نحو شروق الشمس.",
+    secondHintText: "الغرب يكون خلف من يواجه الشرق.",
+    options: const ["أمامه", "خلفه", "عن يمينه", "عن يساره"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -5632,6 +5900,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L49",
     world: 6, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -5653,6 +5922,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W06L50",
     world: 6, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -5674,6 +5944,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L11",
     world: 7, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -5695,6 +5966,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L12",
     world: 7, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -5716,6 +5988,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L13",
     world: 7, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -5737,6 +6010,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L14",
     world: 7, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -5758,6 +6032,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L15",
     world: 7, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -5779,6 +6054,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L16",
     world: 7, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -5800,6 +6076,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L17",
     world: 7, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -5821,6 +6098,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L18",
     world: 7, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -5842,6 +6120,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L19",
     world: 7, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -5863,6 +6142,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W07L20",
     world: 7, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -5884,6 +6164,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L21",
     world: 7, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -5905,6 +6186,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L22",
     world: 7, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -5926,6 +6208,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L23",
     world: 7, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -5947,6 +6230,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L24",
     world: 7, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -5968,6 +6252,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L25",
     world: 7, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -5989,6 +6274,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L26",
     world: 7, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -6010,6 +6296,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L27",
     world: 7, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -6031,18 +6318,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L28",
     world: 7, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 07/28",
-    clue: "07/28 — في مختبر، هناك 20 صناديق، في كل صندوق 11 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "من يحمل الرسالة؟",
+    clue: "في قصة، أرسل الملك رسالة مختومة مع رسول إلى القلعة. من الذي ينقل الرسالة؟",
+    emoji: "📜",
     letters: const [],
-    answer: "220",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 20 × 11؛ لا تجمع العددين.",
-    options: const ["231", "226", "217", "220"],
-    correctChoice: 3,
+    answer: "الرسول",
+    hint: "ميّز بين من كتب الرسالة ومن حملها.",
+    secondHintText: "الرسول هو الشخص المكلف بنقلها.",
+    options: const ["حارس القلعة", "كاتب الرسالة", "الرسول", "الملك"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -6052,6 +6340,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L29",
     world: 7, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -6073,6 +6362,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L30",
     world: 7, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -6094,6 +6384,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L31",
     world: 7, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -6115,6 +6406,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L32",
     world: 7, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -6136,6 +6428,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L33",
     world: 7, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -6157,6 +6450,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L34",
     world: 7, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -6178,6 +6472,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L35",
     world: 7, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -6199,6 +6494,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L36",
     world: 7, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -6220,6 +6516,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L37",
     world: 7, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -6241,6 +6538,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L38",
     world: 7, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -6262,6 +6560,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L39",
     world: 7, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -6283,6 +6582,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2],
   ),
   PuzzleLevel(
+
     id: "W07L40",
     world: 7, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -6304,6 +6604,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L41",
     world: 7, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -6325,6 +6626,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L42",
     world: 7, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -6346,6 +6648,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L43",
     world: 7, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -6367,6 +6670,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L44",
     world: 7, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -6388,6 +6692,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L45",
     world: 7, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -6409,6 +6714,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L46",
     world: 7, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -6430,6 +6736,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L47",
     world: 7, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -6451,17 +6758,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L48",
     world: 7, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 07/48",
-    clue: "07/48 — ثمن أداة 137 وحدة، وخُفّض سعرها بنسبة 20%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "مادة شفافة",
+    clue: "أي مادة تسمح برؤية ما خلفها بوضوح غالباً؟",
+    emoji: "🪟",
     letters: const [],
-    answer: "110",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "20% من 137 تساوي 27، اطرحها من الثمن.",
-    options: const ["112", "107", "121", "110"],
+    answer: "الزجاج الصافي",
+    hint: "اختر مادة تنفذ الضوء وتحافظ على وضوح الصورة.",
+    secondHintText: "الزجاج الصافي شفاف.",
+    options: const ["الخشب", "الحجر", "القماش السميك", "الزجاج الصافي"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -6472,6 +6780,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L49",
     world: 7, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -6493,6 +6802,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W07L50",
     world: 7, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -6514,6 +6824,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L14",
     world: 8, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -6535,6 +6846,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L15",
     world: 8, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -6556,6 +6868,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L16",
     world: 8, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -6577,6 +6890,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L17",
     world: 8, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -6598,6 +6912,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L18",
     world: 8, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -6619,6 +6934,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L19",
     world: 8, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -6640,6 +6956,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3, 4],
   ),
   PuzzleLevel(
+
     id: "W08L20",
     world: 8, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -6661,6 +6978,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L21",
     world: 8, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -6682,6 +7000,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L22",
     world: 8, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -6703,6 +7022,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L23",
     world: 8, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -6724,6 +7044,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L24",
     world: 8, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -6745,6 +7066,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L25",
     world: 8, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -6766,6 +7088,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L26",
     world: 8, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -6787,6 +7110,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L27",
     world: 8, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -6808,17 +7132,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L28",
     world: 8, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 08/28",
-    clue: "08/28 — بدأت رحلة عند 11:48 واستغرقت 5 ساعات و15 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "أثر القدم",
+    clue: "وجد المحقق آثار أقدام مبللة تبدأ عند الباب وتتجه إلى الداخل. ما الاستنتاج الأقرب؟",
+    emoji: "👣",
     letters: const [],
-    answer: "17:03",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 315 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["17:03", "17:13", "18:03", "19:03"],
+    answer: "دخل شخص بحذاء مبلل",
+    hint: "اتبع اتجاه الأثر وحالته دون إضافة افتراضات.",
+    secondHintText: "الأثر يبدأ من الباب ويتجه للداخل وهو مبلل.",
+    options: const ["دخل شخص بحذاء مبلل", "خرج شخص جاف", "طار شخص إلى الداخل", "لا يوجد أحد مرّ"],
     correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -6829,6 +7154,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L29",
     world: 8, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -6850,6 +7176,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L30",
     world: 8, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -6871,6 +7198,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L31",
     world: 8, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -6892,6 +7220,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L32",
     world: 8, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -6913,6 +7242,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L33",
     world: 8, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -6934,6 +7264,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L34",
     world: 8, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -6955,6 +7286,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L35",
     world: 8, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -6976,6 +7308,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L36",
     world: 8, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -6997,6 +7330,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L37",
     world: 8, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -7018,6 +7352,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L38",
     world: 8, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -7039,6 +7374,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L39",
     world: 8, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -7060,6 +7396,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W08L40",
     world: 8, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -7081,6 +7418,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L41",
     world: 8, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -7102,6 +7440,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L42",
     world: 8, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -7123,6 +7462,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L43",
     world: 8, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -7144,6 +7484,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L44",
     world: 8, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -7165,6 +7506,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L45",
     world: 8, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -7186,6 +7528,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L46",
     world: 8, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -7207,6 +7550,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L47",
     world: 8, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -7228,18 +7572,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L48",
     world: 8, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 08/48",
-    clue: "08/48 — مساحة مربع كبير طول ضلعه 14 سم، ومربع صغير طول ضلعه 6 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "المجموعة المتجانسة",
+    clue: "أي كلمة لا تنتمي إلى مجموعة وسائل النقل؟",
+    emoji: "🚦",
     letters: const [],
-    answer: "160",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 14² ثم 6² واطرح المساحة الأصغر.",
-    options: const ["162", "155", "160", "171"],
-    correctChoice: 2,
+    answer: "وسادة",
+    hint: "ثلاثة خيارات تنقل الأشخاص أو الأشياء.",
+    secondHintText: "الوسادة ليست وسيلة نقل.",
+    options: const ["دراجة", "وسادة", "قطار", "سفينة"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -7249,6 +7594,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L49",
     world: 8, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -7270,6 +7616,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W08L50",
     world: 8, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -7291,6 +7638,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L11",
     world: 9, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -7312,6 +7660,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L12",
     world: 9, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -7333,6 +7682,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L13",
     world: 9, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -7354,6 +7704,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L14",
     world: 9, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -7375,6 +7726,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L15",
     world: 9, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -7396,6 +7748,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L16",
     world: 9, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -7417,6 +7770,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L17",
     world: 9, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -7438,6 +7792,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L18",
     world: 9, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -7459,6 +7814,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L19",
     world: 9, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -7480,6 +7836,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W09L20",
     world: 9, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -7501,6 +7858,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L21",
     world: 9, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -7522,6 +7880,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L22",
     world: 9, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -7543,6 +7902,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L23",
     world: 9, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -7564,6 +7924,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L24",
     world: 9, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -7585,6 +7946,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L25",
     world: 9, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -7606,6 +7968,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L26",
     world: 9, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -7627,6 +7990,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L27",
     world: 9, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -7648,18 +8012,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L28",
     world: 9, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 09/28",
-    clue: "09/28 — اشترت مجموعة 14 علب، في كل علبة 5 قطع، ثم أضيفت 7 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "الطبيب والمريض",
+    clue: "قال الطبيب: «هذا الدواء يؤخذ بعد الطعام». متى يكون الوقت المناسب؟",
+    emoji: "🩺",
     letters: const [],
-    answer: "77",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (14 × 5) + 7 مع احترام ترتيب العمليات.",
-    options: const ["77", "88", "81", "75"],
-    correctChoice: 0,
+    answer: "بعد الانتهاء من الأكل",
+    hint: "خذ التعليمات كما وردت دون تغيير.",
+    secondHintText: "عبارة بعد الطعام تعني عقب تناول الوجبة.",
+    options: const ["بدلاً من الطعام", "وقت النوم دائماً", "بعد الانتهاء من الأكل", "قبل الأكل مباشرة"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -7669,6 +8034,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L29",
     world: 9, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -7690,6 +8056,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L30",
     world: 9, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -7711,6 +8078,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L31",
     world: 9, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -7732,6 +8100,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L32",
     world: 9, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -7753,6 +8122,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L33",
     world: 9, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -7774,6 +8144,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L34",
     world: 9, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -7795,6 +8166,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L35",
     world: 9, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -7816,6 +8188,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L36",
     world: 9, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -7837,6 +8210,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L37",
     world: 9, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -7858,6 +8232,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L38",
     world: 9, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -7879,6 +8254,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L39",
     world: 9, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -7900,6 +8276,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W09L40",
     world: 9, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -7921,6 +8298,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L41",
     world: 9, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -7942,6 +8320,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L42",
     world: 9, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -7963,6 +8342,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L43",
     world: 9, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -7984,6 +8364,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L44",
     world: 9, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -8005,6 +8386,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L45",
     world: 9, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -8026,6 +8408,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L46",
     world: 9, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -8047,6 +8430,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L47",
     world: 9, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -8068,18 +8452,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L48",
     world: 9, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 09/48",
-    clue: "09/48 — في مختبر، هناك 28 صناديق، في كل صندوق 12 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "نافذة القطار",
+    clue: "رأيت الأشجار تتحرك إلى الخلف أثناء جلوسك في قطار يسير للأمام. ما السبب؟",
+    emoji: "🚆",
     letters: const [],
-    answer: "336",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 28 × 12؛ لا تجمع العددين.",
-    options: const ["334", "336", "344", "347"],
-    correctChoice: 1,
+    answer: "حركة القطار بالنسبة للأرض",
+    hint: "فكّر في الحركة النسبية بين الراكب والمشهد.",
+    secondHintText: "الأشجار تبدو متحركة بسبب حركة القطار.",
+    options: const ["الأشجار تتحرك فعلاً", "النافذة تدور", "الريح تدفع الأشجار", "حركة القطار بالنسبة للأرض"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -8089,6 +8474,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L49",
     world: 9, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -8110,6 +8496,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W09L50",
     world: 9, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -8131,6 +8518,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L11",
     world: 10, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -8152,6 +8540,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L12",
     world: 10, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -8173,6 +8562,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L13",
     world: 10, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -8194,6 +8584,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L14",
     world: 10, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -8215,6 +8606,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L15",
     world: 10, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -8236,6 +8628,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L16",
     world: 10, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -8257,6 +8650,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L17",
     world: 10, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -8278,6 +8672,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L18",
     world: 10, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -8299,6 +8694,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L19",
     world: 10, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -8320,6 +8716,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W10L20",
     world: 10, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -8341,6 +8738,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L21",
     world: 10, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -8362,6 +8760,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L22",
     world: 10, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -8383,6 +8782,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L23",
     world: 10, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -8404,6 +8804,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L24",
     world: 10, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -8425,6 +8826,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L25",
     world: 10, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -8446,6 +8848,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L26",
     world: 10, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -8467,6 +8870,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L27",
     world: 10, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -8488,18 +8892,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L28",
     world: 10, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 10/28",
-    clue: "10/28 — ثمن أداة 178 وحدة، وخُفّض سعرها بنسبة 25%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "ماذا يذوب؟",
+    clue: "أي شيء يذوب عادةً عند وضعه في الماء؟",
+    emoji: "🧂",
     letters: const [],
-    answer: "134",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "25% من 178 تساوي 44، اطرحها من الثمن.",
-    options: const ["145", "134", "130", "137"],
-    correctChoice: 1,
+    answer: "الملح",
+    hint: "ابحث عن مادة تمتزج بالماء ولا تبقى حبيباتها ظاهرة.",
+    secondHintText: "الملح يذوب في الماء.",
+    options: const ["الملح", "الرمل", "الحصى", "الزجاج"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -8509,6 +8914,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L29",
     world: 10, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -8530,6 +8936,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L30",
     world: 10, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -8551,6 +8958,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L31",
     world: 10, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -8572,6 +8980,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L32",
     world: 10, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -8593,6 +9002,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L33",
     world: 10, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -8614,6 +9024,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L34",
     world: 10, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -8635,6 +9046,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L35",
     world: 10, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -8656,6 +9068,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L36",
     world: 10, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -8677,6 +9090,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L37",
     world: 10, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -8698,6 +9112,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L38",
     world: 10, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -8719,6 +9134,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L39",
     world: 10, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -8740,6 +9156,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W10L40",
     world: 10, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -8761,6 +9178,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L41",
     world: 10, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -8782,6 +9200,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L42",
     world: 10, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -8803,6 +9222,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L43",
     world: 10, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -8824,6 +9244,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L44",
     world: 10, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -8845,6 +9266,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L45",
     world: 10, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -8866,6 +9288,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L46",
     world: 10, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -8887,6 +9310,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L47",
     world: 10, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -8908,18 +9332,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L48",
     world: 10, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 10/48",
-    clue: "10/48 — بدأت رحلة عند 15:26 واستغرقت 12 ساعات و45 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "دليل المكتبة",
+    clue: "كتاب موضوع على رف التاريخ بين كتابين عن الحضارات القديمة. ما القسم الأرجح؟",
+    emoji: "🏛️",
     letters: const [],
-    answer: "04:11",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 765 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["04:11", "06:11", "04:21", "05:11"],
-    correctChoice: 0,
+    answer: "التاريخ",
+    hint: "استدل من موضوع الكتب المجاورة.",
+    secondHintText: "الحضارات القديمة موضوع تاريخي.",
+    options: const ["الموسيقى", "التاريخ", "الطبخ", "الرياضة"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -8929,6 +9354,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L49",
     world: 10, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -8950,6 +9376,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W10L50",
     world: 10, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -8971,6 +9398,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L10",
     world: 11, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -8992,6 +9420,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L11",
     world: 11, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -9013,6 +9442,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L12",
     world: 11, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -9034,6 +9464,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L13",
     world: 11, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -9055,6 +9486,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L14",
     world: 11, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -9076,6 +9508,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L15",
     world: 11, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -9097,6 +9530,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L16",
     world: 11, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -9118,6 +9552,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L17",
     world: 11, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -9139,6 +9574,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L18",
     world: 11, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -9160,6 +9596,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L19",
     world: 11, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -9181,6 +9618,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W11L20",
     world: 11, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -9202,6 +9640,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L21",
     world: 11, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -9223,6 +9662,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L22",
     world: 11, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -9244,6 +9684,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L23",
     world: 11, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -9265,6 +9706,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L24",
     world: 11, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -9286,6 +9728,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L25",
     world: 11, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -9307,6 +9750,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L26",
     world: 11, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -9328,6 +9772,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L27",
     world: 11, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -9349,18 +9794,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L28",
     world: 11, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 11/28",
-    clue: "11/28 — مساحة مربع كبير طول ضلعه 17 سم، ومربع صغير طول ضلعه 2 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "الشيء الذي لا يبتل",
+    clue: "أي شيء يرافقك عند السباحة لكنه لا يبتل؟",
+    emoji: "🏊",
     letters: const [],
-    answer: "285",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 17² ثم 2² واطرح المساحة الأصغر.",
-    options: const ["285", "287", "296", "284"],
-    correctChoice: 0,
+    answer: "الظل",
+    hint: "ابحث عن شيء يظهر معك لكنه ليس جسماً مادياً.",
+    secondHintText: "الظل ليس جسماً حتى يبتل.",
+    options: const ["القدم", "اليد", "الظل", "الشعر"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -9370,6 +9816,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L29",
     world: 11, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -9391,6 +9838,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L30",
     world: 11, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -9412,6 +9860,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L31",
     world: 11, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -9433,6 +9882,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L32",
     world: 11, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -9454,6 +9904,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L33",
     world: 11, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -9475,6 +9926,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L34",
     world: 11, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -9496,6 +9948,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L35",
     world: 11, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -9517,6 +9970,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L36",
     world: 11, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -9538,6 +9992,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L37",
     world: 11, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -9559,6 +10014,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L38",
     world: 11, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -9580,6 +10036,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L39",
     world: 11, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -9601,6 +10058,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W11L40",
     world: 11, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -9622,6 +10080,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L41",
     world: 11, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -9643,6 +10102,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L42",
     world: 11, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -9664,6 +10124,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L43",
     world: 11, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -9685,6 +10146,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L44",
     world: 11, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -9706,6 +10168,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L45",
     world: 11, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -9727,6 +10190,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L46",
     world: 11, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -9748,6 +10212,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L47",
     world: 11, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -9769,17 +10234,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L48",
     world: 11, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 11/48",
-    clue: "11/48 — اشترت مجموعة 4 علب، في كل علبة 7 قطع، ثم أضيفت 3 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "الطائر والبيضة",
+    clue: "أي عبارة أدق عن تكاثر الطيور؟",
+    emoji: "🥚",
     letters: const [],
-    answer: "31",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (4 × 7) + 3 مع احترام ترتيب العمليات.",
-    options: const ["37", "42", "30", "31"],
+    answer: "تضع الطيور البيض",
+    hint: "تذكّر السمة العامة للطيور.",
+    secondHintText: "الطيور من الحيوانات التي تضع البيض.",
+    options: const ["تلد كل الطيور صغاراً", "تتكاثر بلا بيض", "كل الطيور تعيش في الماء", "تضع الطيور البيض"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -9790,6 +10256,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L49",
     world: 11, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -9811,6 +10278,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W11L50",
     world: 11, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -9832,6 +10300,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L13",
     world: 12, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -9853,6 +10322,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L14",
     world: 12, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -9874,6 +10344,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L15",
     world: 12, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -9895,6 +10366,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L16",
     world: 12, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -9916,6 +10388,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L17",
     world: 12, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -9937,6 +10410,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L18",
     world: 12, number: 18,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -9958,6 +10432,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L19",
     world: 12, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -9979,6 +10454,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W12L20",
     world: 12, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -10000,6 +10476,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L21",
     world: 12, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -10021,6 +10498,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L22",
     world: 12, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -10042,6 +10520,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L23",
     world: 12, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -10063,6 +10542,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L24",
     world: 12, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -10084,6 +10564,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L25",
     world: 12, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -10105,6 +10586,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L26",
     world: 12, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -10126,6 +10608,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L27",
     world: 12, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -10147,18 +10630,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L28",
     world: 12, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 12/28",
-    clue: "12/28 — في مختبر، هناك 24 صناديق، في كل صندوق 9 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "حارس البوابة",
+    clue: "الحارس لا يسمح إلا لمن يحمل بطاقة زرقاء. أي شخص يمكنه الدخول؟",
+    emoji: "🪪",
     letters: const [],
-    answer: "216",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 24 × 9؛ لا تجمع العددين.",
-    options: const ["213", "218", "216", "227"],
-    correctChoice: 2,
+    answer: "صاحب البطاقة الزرقاء",
+    hint: "طبّق الشرط المذكور حرفياً.",
+    secondHintText: "الدخول مشروط بالبطاقة الزرقاء.",
+    options: const ["صاحب البطاقة الزرقاء", "صاحب البطاقة الحمراء", "من لا يحمل بطاقة", "صاحب البطاقة الخضراء"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -10168,6 +10652,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L29",
     world: 12, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -10189,6 +10674,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L30",
     world: 12, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -10210,6 +10696,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L31",
     world: 12, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -10231,6 +10718,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L32",
     world: 12, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -10252,6 +10740,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L33",
     world: 12, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -10273,6 +10762,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L34",
     world: 12, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -10294,6 +10784,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L35",
     world: 12, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -10315,6 +10806,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L36",
     world: 12, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -10336,6 +10828,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L37",
     world: 12, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -10357,6 +10850,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L38",
     world: 12, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -10378,6 +10872,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L39",
     world: 12, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -10399,6 +10894,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W12L40",
     world: 12, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -10420,6 +10916,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L41",
     world: 12, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -10441,6 +10938,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L42",
     world: 12, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -10462,6 +10960,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L43",
     world: 12, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -10483,6 +10982,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L44",
     world: 12, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -10504,6 +11004,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L45",
     world: 12, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -10525,6 +11026,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L46",
     world: 12, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -10546,6 +11048,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L47",
     world: 12, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -10567,18 +11070,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L48",
     world: 12, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 12/48",
-    clue: "12/48 — ثمن أداة 132 وحدة، وخُفّض سعرها بنسبة 20%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "ماذا تسمع؟",
+    clue: "في غرفة هادئة سقط دبوس على الأرض فسمعت صوتاً خفيفاً. ما الذي جعل الصوت مسموعاً؟",
+    emoji: "🔔",
     letters: const [],
-    answer: "106",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "20% من 132 تساوي 26، اطرحها من الثمن.",
-    options: const ["106", "117", "111", "103"],
-    correctChoice: 0,
+    answer: "اهتزازات انتقلت عبر الهواء",
+    hint: "الصوت ينتقل على هيئة اهتزازات.",
+    secondHintText: "اهتزاز الجسم والهواء ينقل الصوت إلى الأذن.",
+    options: const ["رائحة المعدن", "اهتزازات انتقلت عبر الهواء", "لون الدبوس", "ظل الدبوس"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -10588,6 +11092,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L49",
     world: 12, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -10609,6 +11114,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W12L50",
     world: 12, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -10630,6 +11136,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L10",
     world: 13, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -10651,6 +11158,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L11",
     world: 13, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -10672,6 +11180,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L12",
     world: 13, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -10693,6 +11202,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L13",
     world: 13, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -10714,6 +11224,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L14",
     world: 13, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -10735,6 +11246,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L15",
     world: 13, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -10756,6 +11268,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L16",
     world: 13, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -10777,6 +11290,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L17",
     world: 13, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -10798,6 +11312,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L18",
     world: 13, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -10819,6 +11334,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L19",
     world: 13, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -10840,6 +11356,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W13L20",
     world: 13, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -10861,6 +11378,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L21",
     world: 13, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -10882,6 +11400,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L22",
     world: 13, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -10903,6 +11422,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L23",
     world: 13, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -10924,6 +11444,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L24",
     world: 13, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -10945,6 +11466,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L25",
     world: 13, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -10966,6 +11488,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L26",
     world: 13, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -10987,6 +11510,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L27",
     world: 13, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -11008,17 +11532,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L28",
     world: 13, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 13/28",
-    clue: "13/28 — بدأت رحلة عند 16:13 واستغرقت 12 ساعات و30 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "خريطة الكنز",
+    clue: "الخريطة تقول: اتجه شمالاً حتى الشجرة، ثم شرقاً إلى الصخرة. أين تبحث بعد الوصول إلى الشجرة؟",
+    emoji: "🗺️",
     letters: const [],
-    answer: "04:43",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 750 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["04:53", "05:43", "04:43", "06:43"],
+    answer: "شرق الشجرة",
+    hint: "اتبع التعليمات بالترتيب.",
+    secondHintText: "الخطوة الثانية هي الاتجاه شرقاً.",
+    options: const ["غرب الشجرة", "داخل الشجرة", "شرق الشجرة", "جنوب الشجرة"],
     correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -11029,6 +11554,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L29",
     world: 13, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -11050,6 +11576,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L30",
     world: 13, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -11071,6 +11598,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L31",
     world: 13, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -11092,6 +11620,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L32",
     world: 13, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -11113,6 +11642,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L33",
     world: 13, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -11134,6 +11664,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L34",
     world: 13, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -11155,6 +11686,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L35",
     world: 13, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -11176,6 +11708,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L36",
     world: 13, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -11197,6 +11730,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L37",
     world: 13, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -11218,6 +11752,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L38",
     world: 13, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -11239,6 +11774,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L39",
     world: 13, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -11260,6 +11796,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W13L40",
     world: 13, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -11281,6 +11818,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L41",
     world: 13, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -11302,6 +11840,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L42",
     world: 13, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -11323,6 +11862,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L43",
     world: 13, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -11344,6 +11884,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L44",
     world: 13, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -11365,6 +11906,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L45",
     world: 13, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -11386,6 +11928,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L46",
     world: 13, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -11407,6 +11950,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L47",
     world: 13, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -11428,18 +11972,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L48",
     world: 13, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 13/48",
-    clue: "13/48 — مساحة مربع كبير طول ضلعه 13 سم، ومربع صغير طول ضلعه 6 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "الاسم المستعار",
+    clue: "استخدم الكاتب اسماً مستعاراً بدلاً من اسمه الحقيقي. ما السبب المحتمل؟",
+    emoji: "✍️",
     letters: const [],
-    answer: "133",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 13² ثم 6² واطرح المساحة الأصغر.",
-    options: const ["133", "128", "137", "144"],
-    correctChoice: 0,
+    answer: "إخفاء هويته",
+    hint: "فكّر في وظيفة الاسم المستعار.",
+    secondHintText: "الاسم المستعار يُستخدم لإخفاء الاسم الحقيقي أو تمييز الكتابة.",
+    options: const ["تغيير لغة الكتاب", "زيادة عدد الصفحات", "تبديل نوع الورق", "إخفاء هويته"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -11449,6 +11994,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L49",
     world: 13, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -11470,6 +12016,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W13L50",
     world: 13, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -11491,6 +12038,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L10",
     world: 14, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -11512,6 +12060,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L11",
     world: 14, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -11533,6 +12082,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L12",
     world: 14, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -11554,6 +12104,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L13",
     world: 14, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -11575,6 +12126,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L14",
     world: 14, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -11596,6 +12148,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L15",
     world: 14, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -11617,6 +12170,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L16",
     world: 14, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -11638,6 +12192,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L17",
     world: 14, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -11659,6 +12214,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L18",
     world: 14, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -11680,6 +12236,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L19",
     world: 14, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -11701,6 +12258,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3],
   ),
   PuzzleLevel(
+
     id: "W14L20",
     world: 14, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -11722,6 +12280,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L21",
     world: 14, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -11743,6 +12302,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L22",
     world: 14, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -11764,6 +12324,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L23",
     world: 14, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -11785,6 +12346,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L24",
     world: 14, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -11806,6 +12368,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L25",
     world: 14, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -11827,6 +12390,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L26",
     world: 14, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -11848,6 +12412,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L27",
     world: 14, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -11869,18 +12434,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L28",
     world: 14, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 14/28",
-    clue: "14/28 — اشترت مجموعة 9 علب، في كل علبة 8 قطع، ثم أضيفت 2 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "حاسة التذوق",
+    clue: "أي عضو يساعدك على تمييز طعم الطعام؟",
+    emoji: "👅",
     letters: const [],
-    answer: "74",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (9 × 8) + 2 مع احترام ترتيب العمليات.",
-    options: const ["85", "81", "72", "74"],
-    correctChoice: 3,
+    answer: "اللسان",
+    hint: "اختر العضو المرتبط مباشرة بالتذوق.",
+    secondHintText: "براعم التذوق توجد على اللسان.",
+    options: const ["اللسان", "الأذن", "الركبة", "الكوع"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -11890,6 +12456,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L29",
     world: 14, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -11911,6 +12478,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L30",
     world: 14, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -11932,6 +12500,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L31",
     world: 14, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -11953,6 +12522,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L32",
     world: 14, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -11974,6 +12544,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L33",
     world: 14, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -11995,6 +12566,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L34",
     world: 14, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -12016,6 +12588,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L35",
     world: 14, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -12037,6 +12610,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L36",
     world: 14, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -12058,6 +12632,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L37",
     world: 14, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -12079,6 +12654,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L38",
     world: 14, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -12100,6 +12676,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L39",
     world: 14, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -12121,6 +12698,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4, 5],
   ),
   PuzzleLevel(
+
     id: "W14L40",
     world: 14, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -12142,6 +12720,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L41",
     world: 14, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -12163,6 +12742,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L42",
     world: 14, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -12184,6 +12764,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L43",
     world: 14, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -12205,6 +12786,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L44",
     world: 14, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -12226,6 +12808,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L45",
     world: 14, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -12247,6 +12830,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L46",
     world: 14, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -12268,6 +12852,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L47",
     world: 14, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -12289,18 +12874,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L48",
     world: 14, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 14/48",
-    clue: "14/48 — في مختبر، هناك 32 صناديق، في كل صندوق 10 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "العلامة المفقودة",
+    clue: "على باب غرفة هادئة توجد علامة أذن مشطوبة. ما التعليمات الأقرب؟",
+    emoji: "🤫",
     letters: const [],
-    answer: "320",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 32 × 10؛ لا تجمع العددين.",
-    options: const ["331", "323", "318", "320"],
-    correctChoice: 3,
+    answer: "ممنوع إصدار الضوضاء",
+    hint: "فسّر الرمز وفق معناه الشائع.",
+    secondHintText: "الأذن المشطوبة ترمز إلى منع الضوضاء.",
+    options: const ["ممنوع الدخول بالأحذية", "ممنوع إصدار الضوضاء", "ممنوع التصوير", "ممنوع الطعام"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -12310,6 +12896,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L49",
     world: 14, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -12331,6 +12918,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W14L50",
     world: 14, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -12352,6 +12940,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L12",
     world: 15, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -12373,6 +12962,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L13",
     world: 15, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -12394,6 +12984,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L14",
     world: 15, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -12415,6 +13006,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L15",
     world: 15, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -12436,6 +13028,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L16",
     world: 15, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -12457,6 +13050,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L17",
     world: 15, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -12478,6 +13072,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L18",
     world: 15, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -12499,6 +13094,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L19",
     world: 15, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -12520,6 +13116,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W15L20",
     world: 15, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -12541,6 +13138,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L21",
     world: 15, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -12562,6 +13160,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L22",
     world: 15, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -12583,6 +13182,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L23",
     world: 15, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -12604,6 +13204,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L24",
     world: 15, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -12625,6 +13226,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L25",
     world: 15, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -12646,6 +13248,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L26",
     world: 15, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -12667,6 +13270,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L27",
     world: 15, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -12688,17 +13292,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L28",
     world: 15, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 15/28",
-    clue: "15/28 — ثمن أداة 173 وحدة، وخُفّض سعرها بنسبة 25%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "أيها أقدم؟",
+    clue: "في متحف، عُرضت مخطوطة ورقية وكتاب مطبوع حديثاً. أيهما غالباً أقدم؟",
+    emoji: "📜",
     letters: const [],
-    answer: "130",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "25% من 173 تساوي 43، اطرحها من الثمن.",
-    options: const ["136", "126", "130", "141"],
+    answer: "المخطوطة الورقية",
+    hint: "استدل من طبيعة القطعتين المعروضتين.",
+    secondHintText: "المخطوطة المكتوبة يدوياً غالباً أقدم من الكتاب الحديث.",
+    options: const ["كلاهما حديث", "لا يمكن أن تكون المخطوطة قديمة", "المخطوطة الورقية", "الكتاب الحديث"],
     correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -12709,6 +13314,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L29",
     world: 15, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -12730,6 +13336,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L30",
     world: 15, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -12751,6 +13358,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L31",
     world: 15, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -12772,6 +13380,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L32",
     world: 15, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -12793,6 +13402,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L33",
     world: 15, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -12814,6 +13424,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L34",
     world: 15, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -12835,6 +13446,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L35",
     world: 15, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -12856,6 +13468,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L36",
     world: 15, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -12877,6 +13490,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L37",
     world: 15, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -12898,6 +13512,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L38",
     world: 15, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -12919,6 +13534,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L39",
     world: 15, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -12940,6 +13556,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3, 4],
   ),
   PuzzleLevel(
+
     id: "W15L40",
     world: 15, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -12961,6 +13578,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L41",
     world: 15, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -12982,6 +13600,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L42",
     world: 15, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -13003,6 +13622,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L43",
     world: 15, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -13024,6 +13644,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L44",
     world: 15, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -13045,6 +13666,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L45",
     world: 15, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -13066,6 +13688,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L46",
     world: 15, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -13087,6 +13710,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L47",
     world: 15, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -13108,18 +13732,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L48",
     world: 15, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 15/48",
-    clue: "15/48 — بدأت رحلة عند 10:51 واستغرقت 8 ساعات و15 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "الطريق إلى الضوء",
+    clue: "نبتة موضوعة قرب نافذة مالت أوراقها نحو الزجاج. ما التفسير الأقرب؟",
+    emoji: "🌱",
     letters: const [],
-    answer: "19:06",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 495 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["21:06", "20:06", "19:06", "19:16"],
-    correctChoice: 2,
+    answer: "تنمو باتجاه مصدر الضوء",
+    hint: "لاحظ اتجاه نمو النبات بالنسبة للنافذة.",
+    secondHintText: "النبات يستجيب للضوء ويميل باتجاهه.",
+    options: const ["تبحث عن الماء داخل الزجاج", "تبتعد عن الهواء", "تقلّد شكل النافذة", "تنمو باتجاه مصدر الضوء"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -13129,6 +13754,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L49",
     world: 15, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -13150,6 +13776,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W15L50",
     world: 15, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -13171,6 +13798,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L11",
     world: 16, number: 11,
     type: PuzzleType.quickChoice, difficulty: 5,
@@ -13192,6 +13820,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L12",
     world: 16, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 5,
@@ -13213,6 +13842,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L13",
     world: 16, number: 13,
     type: PuzzleType.mazePath, difficulty: 5,
@@ -13234,6 +13864,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L14",
     world: 16, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 5,
@@ -13255,6 +13886,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L15",
     world: 16, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 5,
@@ -13276,6 +13908,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L16",
     world: 16, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 5,
@@ -13297,6 +13930,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L17",
     world: 16, number: 17,
     type: PuzzleType.connectPairs, difficulty: 5,
@@ -13318,6 +13952,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L18",
     world: 16, number: 18,
     type: PuzzleType.commonLink, difficulty: 5,
@@ -13339,6 +13974,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L19",
     world: 16, number: 19,
     type: PuzzleType.multiSelect, difficulty: 5,
@@ -13360,6 +13996,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 3, 5],
   ),
   PuzzleLevel(
+
     id: "W16L20",
     world: 16, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -13381,6 +14018,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L21",
     world: 16, number: 21,
     type: PuzzleType.pictureWord, difficulty: 4,
@@ -13402,6 +14040,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L22",
     world: 16, number: 22,
     type: PuzzleType.letterGrid, difficulty: 4,
@@ -13423,6 +14062,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L23",
     world: 16, number: 23,
     type: PuzzleType.proverb, difficulty: 4,
@@ -13444,6 +14084,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L24",
     world: 16, number: 24,
     type: PuzzleType.crossword, difficulty: 4,
@@ -13465,6 +14106,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L25",
     world: 16, number: 25,
     type: PuzzleType.treasure, difficulty: 4,
@@ -13486,6 +14128,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L26",
     world: 16, number: 26,
     type: PuzzleType.password, difficulty: 4,
@@ -13507,6 +14150,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L27",
     world: 16, number: 27,
     type: PuzzleType.numberPattern, difficulty: 4,
@@ -13528,18 +14172,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L28",
     world: 16, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 4,
-    title: "مسألة متعددة الخطوات • 16/28",
-    clue: "16/28 — مساحة مربع كبير طول ضلعه 16 سم، ومربع صغير طول ضلعه 2 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 4,
+    title: "صندوق الصوت",
+    clue: "أي شيء ينتج صوتاً عند اهتزازه؟",
+    emoji: "🎻",
     letters: const [],
-    answer: "252",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 16² ثم 2² واطرح المساحة الأصغر.",
-    options: const ["257", "252", "251", "263"],
-    correctChoice: 1,
+    answer: "وتر مشدود",
+    hint: "الصوت ينتج عن اهتزاز.",
+    secondHintText: "الوتر المهتز يصدر نغمة.",
+    options: const ["وتر مشدود", "ورقة ثابتة تماماً", "حجر ساكن", "قطعة قماش مطوية"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -13549,6 +14194,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L29",
     world: 16, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 4,
@@ -13570,6 +14216,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L30",
     world: 16, number: 30,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -13591,6 +14238,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L31",
     world: 16, number: 31,
     type: PuzzleType.quickChoice, difficulty: 5,
@@ -13612,6 +14260,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L32",
     world: 16, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 5,
@@ -13633,6 +14282,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L33",
     world: 16, number: 33,
     type: PuzzleType.mazePath, difficulty: 5,
@@ -13654,6 +14304,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L34",
     world: 16, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 5,
@@ -13675,6 +14326,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L35",
     world: 16, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 5,
@@ -13696,6 +14348,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L36",
     world: 16, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 5,
@@ -13717,6 +14370,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L37",
     world: 16, number: 37,
     type: PuzzleType.connectPairs, difficulty: 5,
@@ -13738,6 +14392,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L38",
     world: 16, number: 38,
     type: PuzzleType.commonLink, difficulty: 5,
@@ -13759,6 +14414,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L39",
     world: 16, number: 39,
     type: PuzzleType.multiSelect, difficulty: 5,
@@ -13780,6 +14436,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W16L40",
     world: 16, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -13801,6 +14458,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L41",
     world: 16, number: 41,
     type: PuzzleType.pictureWord, difficulty: 4,
@@ -13822,6 +14480,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L42",
     world: 16, number: 42,
     type: PuzzleType.letterGrid, difficulty: 4,
@@ -13843,6 +14502,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L43",
     world: 16, number: 43,
     type: PuzzleType.proverb, difficulty: 4,
@@ -13864,6 +14524,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L44",
     world: 16, number: 44,
     type: PuzzleType.crossword, difficulty: 4,
@@ -13885,6 +14546,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L45",
     world: 16, number: 45,
     type: PuzzleType.treasure, difficulty: 4,
@@ -13906,6 +14568,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L46",
     world: 16, number: 46,
     type: PuzzleType.password, difficulty: 4,
@@ -13927,6 +14590,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L47",
     world: 16, number: 47,
     type: PuzzleType.numberPattern, difficulty: 4,
@@ -13948,18 +14612,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L48",
     world: 16, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 4,
-    title: "مسألة متعددة الخطوات • 16/48",
-    clue: "16/48 — اشترت مجموعة 11 علب، في كل علبة 2 قطع، ثم أضيفت 4 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 4,
+    title: "الاختيار الآمن",
+    clue: "وجدت سلكاً كهربائياً مكشوفاً على الأرض. ما التصرف الصحيح؟",
+    emoji: "⚡",
     letters: const [],
-    answer: "26",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (11 × 2) + 4 مع احترام ترتيب العمليات.",
-    options: const ["28", "25", "37", "26"],
-    correctChoice: 3,
+    answer: "الابتعاد وإبلاغ شخص مختص",
+    hint: "السلامة أولاً، ولا تقترب من السلك.",
+    secondHintText: "لا تلمس السلك المكشوف وأبلغ المسؤول.",
+    options: const ["سحبه باليد", "الابتعاد وإبلاغ شخص مختص", "لمسه للتأكد", "سكبه بالماء"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -13969,6 +14634,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L49",
     world: 16, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 4,
@@ -13990,6 +14656,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W16L50",
     world: 16, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -14011,6 +14678,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L01",
     world: 17, number: 1,
     type: PuzzleType.pictureWord, difficulty: 1,
@@ -14032,6 +14700,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L02",
     world: 17, number: 2,
     type: PuzzleType.letterGrid, difficulty: 1,
@@ -14053,6 +14722,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L03",
     world: 17, number: 3,
     type: PuzzleType.proverb, difficulty: 1,
@@ -14074,6 +14744,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L04",
     world: 17, number: 4,
     type: PuzzleType.crossword, difficulty: 1,
@@ -14095,6 +14766,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L05",
     world: 17, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -14116,6 +14788,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L06",
     world: 17, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -14137,6 +14810,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L07",
     world: 17, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -14158,18 +14832,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L08",
     world: 17, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 17/08",
-    clue: "17/08 — اشترت مجموعة 14 علب، في كل علبة 9 قطع، ثم أضيفت 7 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "من يسبح؟",
+    clue: "أي حيوان من الآتي يتنفس بالخياشيم طوال حياته؟",
+    emoji: "🐟",
     letters: const [],
-    answer: "133",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (14 × 9) + 7 مع احترام ترتيب العمليات.",
-    options: const ["130", "133", "144", "141"],
-    correctChoice: 1,
+    answer: "السمكة",
+    hint: "ميّز الأسماك عن الثدييات البحرية.",
+    secondHintText: "الأسماك تتنفس بالخياشيم، والدلافين والحيتان ثدييات.",
+    options: const ["الحوت", "الخفاش", "السمكة", "الدلفين"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -14179,6 +14854,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L09",
     world: 17, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -14200,6 +14876,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L10",
     world: 17, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -14221,6 +14898,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L11",
     world: 17, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -14242,6 +14920,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L12",
     world: 17, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -14263,6 +14942,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L13",
     world: 17, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -14284,6 +14964,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L14",
     world: 17, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -14305,6 +14986,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L15",
     world: 17, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -14326,6 +15008,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L16",
     world: 17, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -14347,6 +15030,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L17",
     world: 17, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -14368,6 +15052,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L18",
     world: 17, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -14389,6 +15074,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L19",
     world: 17, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -14410,6 +15096,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W17L20",
     world: 17, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -14431,6 +15118,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L21",
     world: 17, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -14452,6 +15140,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L22",
     world: 17, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -14473,6 +15162,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L23",
     world: 17, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -14494,6 +15184,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L24",
     world: 17, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -14515,6 +15206,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L25",
     world: 17, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -14536,6 +15228,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L26",
     world: 17, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -14557,6 +15250,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L27",
     world: 17, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -14578,17 +15272,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L28",
     world: 17, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 17/28",
-    clue: "17/28 — في مختبر، هناك 28 صناديق، في كل صندوق 7 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "عنوان مناسب",
+    clue: "نص يتحدث عن حماية الأشجار وتقليل قطع الغابات. أي عنوان أنسب؟",
+    emoji: "🌳",
     letters: const [],
-    answer: "196",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 28 × 7؛ لا تجمع العددين.",
-    options: const ["193", "200", "207", "196"],
+    answer: "حماية الغابات",
+    hint: "اختر عنواناً يعكس الفكرة الأساسية للنص.",
+    secondHintText: "موضوع النص هو حماية الغابات.",
+    options: const ["أسرار أعماق البحار", "رحلة إلى القمر", "فن صناعة الزجاج", "حماية الغابات"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -14599,6 +15294,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L29",
     world: 17, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -14620,6 +15316,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L30",
     world: 17, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -14641,6 +15338,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L31",
     world: 17, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -14662,6 +15360,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L32",
     world: 17, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -14683,6 +15382,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L33",
     world: 17, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -14704,6 +15404,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L34",
     world: 17, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -14725,6 +15426,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L35",
     world: 17, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -14746,6 +15448,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L36",
     world: 17, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -14767,6 +15470,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L37",
     world: 17, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -14788,6 +15492,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L38",
     world: 17, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -14809,6 +15514,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L39",
     world: 17, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -14830,6 +15536,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 3],
   ),
   PuzzleLevel(
+
     id: "W17L40",
     world: 17, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -14851,6 +15558,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L41",
     world: 17, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -14872,6 +15580,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L42",
     world: 17, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -14893,6 +15602,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L43",
     world: 17, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -14914,6 +15624,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L44",
     world: 17, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -14935,6 +15646,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L45",
     world: 17, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -14956,6 +15668,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L46",
     world: 17, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -14977,6 +15690,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L47",
     world: 17, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -14998,18 +15712,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L48",
     world: 17, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 17/48",
-    clue: "17/48 — ثمن أداة 127 وحدة، وخُفّض سعرها بنسبة 20%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "سرّ البوصلة",
+    clue: "إبرة البوصلة تتجه غالباً نحو الشمال. ما فائدتها الأساسية؟",
+    emoji: "🧭",
     letters: const [],
-    answer: "102",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "20% من 127 تساوي 25، اطرحها من الثمن.",
-    options: const ["99", "113", "102", "110"],
-    correctChoice: 2,
+    answer: "تحديد الاتجاهات",
+    hint: "ابحث عن الاستخدام الملاحي للأداة.",
+    secondHintText: "البوصلة تساعد على معرفة الجهات.",
+    options: const ["تحديد الاتجاهات", "قياس الحرارة", "معرفة الوقت", "تكبير الأشياء"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -15019,6 +15734,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L49",
     world: 17, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -15040,6 +15756,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W17L50",
     world: 17, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -15061,6 +15778,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L01",
     world: 18, number: 1,
     type: PuzzleType.pictureWord, difficulty: 1,
@@ -15082,6 +15800,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L02",
     world: 18, number: 2,
     type: PuzzleType.letterGrid, difficulty: 1,
@@ -15103,6 +15822,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L03",
     world: 18, number: 3,
     type: PuzzleType.proverb, difficulty: 1,
@@ -15124,6 +15844,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L04",
     world: 18, number: 4,
     type: PuzzleType.crossword, difficulty: 1,
@@ -15145,6 +15866,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L05",
     world: 18, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -15166,6 +15888,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L06",
     world: 18, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -15187,6 +15910,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L07",
     world: 18, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -15208,18 +15932,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L08",
     world: 18, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 18/08",
-    clue: "18/08 — ثمن أداة 214 وحدة، وخُفّض سعرها بنسبة 30%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "الرسالة الناقصة",
+    clue: "وصلت رسالة تقول: «لا تدخل الغرفة حتى...» لكن نهايتها ممزقة. ما أفضل تصرف؟",
+    emoji: "📩",
     letters: const [],
-    answer: "150",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "30% من 214 تساوي 64، اطرحها من الثمن.",
-    options: const ["161", "145", "157", "150"],
-    correctChoice: 3,
+    answer: "انتظار توضيح التعليمات",
+    hint: "لا تكمل معلومة ناقصة بالتخمين.",
+    secondHintText: "انتظر تعليمات مكتملة قبل التصرف.",
+    options: const ["تمزيق الرسالة", "انتظار توضيح التعليمات", "الدخول فوراً", "افتراض النهاية"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -15229,6 +15954,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L09",
     world: 18, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -15250,6 +15976,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L10",
     world: 18, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -15271,6 +15998,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L11",
     world: 18, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -15292,6 +16020,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L12",
     world: 18, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -15313,6 +16042,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L13",
     world: 18, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -15334,6 +16064,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L14",
     world: 18, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -15355,6 +16086,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L15",
     world: 18, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -15376,6 +16108,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L16",
     world: 18, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -15397,6 +16130,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L17",
     world: 18, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -15418,6 +16152,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L18",
     world: 18, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -15439,6 +16174,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L19",
     world: 18, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -15460,6 +16196,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W18L20",
     world: 18, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -15481,6 +16218,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L21",
     world: 18, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -15502,6 +16240,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L22",
     world: 18, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -15523,6 +16262,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L23",
     world: 18, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -15544,6 +16284,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L24",
     world: 18, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -15565,6 +16306,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L25",
     world: 18, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -15586,6 +16328,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L26",
     world: 18, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -15607,6 +16350,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L27",
     world: 18, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -15628,17 +16372,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L28",
     world: 18, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 18/28",
-    clue: "18/28 — بدأت رحلة عند 11:38 واستغرقت 8 ساعات و45 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "اللون في الظلام",
+    clue: "أطفئت الأنوار تماماً ولم يدخل أي ضوء. ما الذي يحدث للألوان؟",
+    emoji: "🌑",
     letters: const [],
-    answer: "20:23",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 525 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["21:23", "20:33", "20:23", "22:23"],
+    answer: "يصعب تمييزها",
+    hint: "رؤية اللون تحتاج إلى ضوء منعكس.",
+    secondHintText: "في الظلام التام لا تستطيع العين تمييز الألوان.",
+    options: const ["تتوهج وحدها", "تتغير مادتها", "يصعب تمييزها", "تصبح كلها بيضاء"],
     correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -15649,6 +16394,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L29",
     world: 18, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -15670,6 +16416,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L30",
     world: 18, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -15691,6 +16438,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L31",
     world: 18, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -15712,6 +16460,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L32",
     world: 18, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -15733,6 +16482,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L33",
     world: 18, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -15754,6 +16504,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L34",
     world: 18, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -15775,6 +16526,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L35",
     world: 18, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -15796,6 +16548,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L36",
     world: 18, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -15817,6 +16570,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L37",
     world: 18, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -15838,6 +16592,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L38",
     world: 18, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -15859,6 +16614,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L39",
     world: 18, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -15880,6 +16636,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W18L40",
     world: 18, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -15901,6 +16658,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L41",
     world: 18, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -15922,6 +16680,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L42",
     world: 18, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -15943,6 +16702,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L43",
     world: 18, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -15964,6 +16724,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L44",
     world: 18, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -15985,6 +16746,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L45",
     world: 18, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -16006,6 +16768,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L46",
     world: 18, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -16027,6 +16790,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L47",
     world: 18, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -16048,17 +16812,18 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L48",
     world: 18, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 18/48",
-    clue: "18/48 — مساحة مربع كبير طول ضلعه 12 سم، ومربع صغير طول ضلعه 6 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "مفتاح القصة",
+    clue: "في حكاية، وجد البطل مفتاحاً بجانب باب مغلق. ما الخطوة الأكثر ارتباطاً بالمفتاح؟",
+    emoji: "🚪",
     letters: const [],
-    answer: "108",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 12² ثم 6² واطرح المساحة الأصغر.",
-    options: const ["119", "103", "115", "108"],
+    answer: "تجربة فتح القفل بحذر",
+    hint: "اربط وظيفة المفتاح بالباب المغلق.",
+    secondHintText: "المفتاح يُستخدم لفتح القفل.",
+    options: const ["رمي المفتاح بعيداً", "طلاء الباب", "إطفاء الشمس", "تجربة فتح القفل بحذر"],
     correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
@@ -16069,6 +16834,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L49",
     world: 18, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -16090,6 +16856,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W18L50",
     world: 18, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -16111,6 +16878,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L01",
     world: 19, number: 1,
     type: PuzzleType.pictureWord, difficulty: 1,
@@ -16132,6 +16900,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L02",
     world: 19, number: 2,
     type: PuzzleType.letterGrid, difficulty: 1,
@@ -16153,6 +16922,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L03",
     world: 19, number: 3,
     type: PuzzleType.proverb, difficulty: 1,
@@ -16174,6 +16944,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L04",
     world: 19, number: 4,
     type: PuzzleType.crossword, difficulty: 1,
@@ -16195,6 +16966,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L05",
     world: 19, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -16216,6 +16988,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L06",
     world: 19, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -16237,6 +17010,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L07",
     world: 19, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -16258,18 +17032,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L08",
     world: 19, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 19/08",
-    clue: "19/08 — مساحة مربع كبير طول ضلعه 19 سم، ومربع صغير طول ضلعه 3 سم. ما الفرق بين المساحتين؟",
-    emoji: "📐",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "المكان الصحيح",
+    clue: "أين تحفظ الأدوية عادةً بعيداً عن الحرارة والرطوبة وبحسب تعليماتها؟",
+    emoji: "💊",
     letters: const [],
-    answer: "352",
-    hint: "مساحة المربع تساوي طول الضلع مضروباً في نفسه.",
-    secondHintText: "احسب 19² ثم 3² واطرح المساحة الأصغر.",
-    options: const ["350", "358", "352", "363"],
-    correctChoice: 2,
+    answer: "مكان التخزين الموصى به على العبوة",
+    hint: "اتبع تعليمات التخزين المكتوبة.",
+    secondHintText: "العبوة تحدد شروط الحفظ الآمنة.",
+    options: const ["مكان التخزين الموصى به على العبوة", "قرب الموقد", "داخل السيارة تحت الشمس", "بجانب مصدر الماء"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -16279,6 +17054,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L09",
     world: 19, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -16300,6 +17076,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L10",
     world: 19, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -16321,6 +17098,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L11",
     world: 19, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -16342,6 +17120,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L12",
     world: 19, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -16363,6 +17142,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L13",
     world: 19, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -16384,6 +17164,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L14",
     world: 19, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -16405,6 +17186,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L15",
     world: 19, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -16426,6 +17208,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L16",
     world: 19, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -16447,6 +17230,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L17",
     world: 19, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -16468,6 +17252,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L18",
     world: 19, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -16489,6 +17274,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L19",
     world: 19, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -16510,6 +17296,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W19L20",
     world: 19, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -16531,6 +17318,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L21",
     world: 19, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -16552,6 +17340,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L22",
     world: 19, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -16573,6 +17362,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L23",
     world: 19, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -16594,6 +17384,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L24",
     world: 19, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -16615,6 +17406,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L25",
     world: 19, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -16636,6 +17428,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L26",
     world: 19, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -16657,6 +17450,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L27",
     world: 19, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -16678,18 +17472,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L28",
     world: 19, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 19/28",
-    clue: "19/28 — اشترت مجموعة 4 علب، في كل علبة 3 قطع، ثم أضيفت 3 قطع منفردة. كم قطعة أصبح لديها؟",
-    emoji: "🧩",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "ماذا يرى الفلكي؟",
+    clue: "أي أداة يستخدمها الفلكي لرصد الأجرام البعيدة؟",
+    emoji: "🔭",
     letters: const [],
-    answer: "15",
-    hint: "ابدأ بالضرب لحساب محتوى العلب، ثم أضف القطع المنفردة.",
-    secondHintText: "احسب (4 × 3) + 3 مع احترام ترتيب العمليات.",
-    options: const ["17", "26", "15", "13"],
-    correctChoice: 2,
+    answer: "التلسكوب",
+    hint: "اختر أداة مراقبة السماء.",
+    secondHintText: "التلسكوب مخصص لرصد الأجرام السماوية.",
+    options: const ["الترمومتر", "التلسكوب", "المجهر", "الميزان"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -16699,6 +17494,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L29",
     world: 19, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -16720,6 +17516,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L30",
     world: 19, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -16741,6 +17538,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L31",
     world: 19, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -16762,6 +17560,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L32",
     world: 19, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -16783,6 +17582,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L33",
     world: 19, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -16804,6 +17604,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L34",
     world: 19, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -16825,6 +17626,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L35",
     world: 19, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -16846,6 +17648,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L36",
     world: 19, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -16867,6 +17670,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L37",
     world: 19, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -16888,6 +17692,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L38",
     world: 19, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -16909,6 +17714,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L39",
     world: 19, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -16930,6 +17736,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W19L40",
     world: 19, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -16951,6 +17758,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L41",
     world: 19, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -16972,6 +17780,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L42",
     world: 19, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -16993,6 +17802,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L43",
     world: 19, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -17014,6 +17824,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L44",
     world: 19, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -17035,6 +17846,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L45",
     world: 19, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -17056,6 +17868,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L46",
     world: 19, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -17077,6 +17890,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L47",
     world: 19, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -17098,18 +17912,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L48",
     world: 19, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 19/48",
-    clue: "19/48 — في مختبر، هناك 36 صناديق، في كل صندوق 8 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "إشارة المرور",
+    clue: "ظهر الضوء الأحمر في إشارة المرور. ما التصرف الصحيح؟",
+    emoji: "🚦",
     letters: const [],
-    answer: "288",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 36 × 8؛ لا تجمع العددين.",
-    options: const ["294", "288", "286", "299"],
-    correctChoice: 1,
+    answer: "التوقف",
+    hint: "تذكّر معنى ألوان الإشارة المرورية.",
+    secondHintText: "الأحمر يعني التوقف.",
+    options: const ["الانعطاف عشوائياً", "تجاهل الإشارة", "التوقف", "زيادة السرعة"],
+    correctChoice: 2,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -17119,6 +17934,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L49",
     world: 19, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -17140,6 +17956,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W19L50",
     world: 19, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,
@@ -17161,6 +17978,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L01",
     world: 20, number: 1,
     type: PuzzleType.pictureWord, difficulty: 1,
@@ -17182,6 +18000,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L02",
     world: 20, number: 2,
     type: PuzzleType.letterGrid, difficulty: 1,
@@ -17203,6 +18022,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L03",
     world: 20, number: 3,
     type: PuzzleType.proverb, difficulty: 1,
@@ -17224,6 +18044,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L04",
     world: 20, number: 4,
     type: PuzzleType.crossword, difficulty: 1,
@@ -17245,6 +18066,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L05",
     world: 20, number: 5,
     type: PuzzleType.treasure, difficulty: 1,
@@ -17266,6 +18088,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L06",
     world: 20, number: 6,
     type: PuzzleType.password, difficulty: 1,
@@ -17287,6 +18110,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L07",
     world: 20, number: 7,
     type: PuzzleType.numberPattern, difficulty: 1,
@@ -17308,18 +18132,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L08",
     world: 20, number: 8,
-    type: PuzzleType.mathChallenge, difficulty: 1,
-    title: "مسألة متعددة الخطوات • 20/08",
-    clue: "20/08 — في مختبر، هناك 24 صناديق، في كل صندوق 4 أدوات. كم أداة في المجموع؟",
-    emoji: "🧮",
+    type: PuzzleType.logicRiddle, difficulty: 1,
+    title: "الشيء الذي يطفو",
+    clue: "أي مادة تطفو غالباً على سطح الماء؟",
+    emoji: "🪵",
     letters: const [],
-    answer: "96",
-    hint: "عدد المجموعات × عدد العناصر في كل مجموعة.",
-    secondHintText: "احسب 24 × 4؛ لا تجمع العددين.",
-    options: const ["101", "96", "107", "92"],
-    correctChoice: 1,
+    answer: "قطعة خشب جافة",
+    hint: "قارن بين المواد الخفيفة والكثيفة بالنسبة للماء.",
+    secondHintText: "الخشب الجاف غالباً يطفو.",
+    options: const ["قطعة حديد", "حجر كثيف", "قطعة رخام", "قطعة خشب جافة"],
+    correctChoice: 3,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -17329,6 +18154,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L09",
     world: 20, number: 9,
     type: PuzzleType.memoryMatch, difficulty: 1,
@@ -17350,6 +18176,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L10",
     world: 20, number: 10,
     type: PuzzleType.visualPattern, difficulty: 1,
@@ -17371,6 +18198,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L11",
     world: 20, number: 11,
     type: PuzzleType.quickChoice, difficulty: 2,
@@ -17392,6 +18220,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L12",
     world: 20, number: 12,
     type: PuzzleType.logicRiddle, difficulty: 2,
@@ -17413,6 +18242,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L13",
     world: 20, number: 13,
     type: PuzzleType.mazePath, difficulty: 2,
@@ -17434,6 +18264,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L14",
     world: 20, number: 14,
     type: PuzzleType.oddOneOut, difficulty: 2,
@@ -17455,6 +18286,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L15",
     world: 20, number: 15,
     type: PuzzleType.sequenceChallenge, difficulty: 2,
@@ -17476,6 +18308,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L16",
     world: 20, number: 16,
     type: PuzzleType.pictureLogic, difficulty: 2,
@@ -17497,6 +18330,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L17",
     world: 20, number: 17,
     type: PuzzleType.connectPairs, difficulty: 2,
@@ -17518,6 +18352,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L18",
     world: 20, number: 18,
     type: PuzzleType.commonLink, difficulty: 2,
@@ -17539,6 +18374,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L19",
     world: 20, number: 19,
     type: PuzzleType.multiSelect, difficulty: 2,
@@ -17560,6 +18396,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2],
   ),
   PuzzleLevel(
+
     id: "W20L20",
     world: 20, number: 20,
     type: PuzzleType.sequenceOrder, difficulty: 2,
@@ -17581,6 +18418,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L21",
     world: 20, number: 21,
     type: PuzzleType.pictureWord, difficulty: 3,
@@ -17602,6 +18440,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L22",
     world: 20, number: 22,
     type: PuzzleType.letterGrid, difficulty: 3,
@@ -17623,6 +18462,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L23",
     world: 20, number: 23,
     type: PuzzleType.proverb, difficulty: 3,
@@ -17644,6 +18484,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L24",
     world: 20, number: 24,
     type: PuzzleType.crossword, difficulty: 3,
@@ -17665,6 +18506,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L25",
     world: 20, number: 25,
     type: PuzzleType.treasure, difficulty: 3,
@@ -17686,6 +18528,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L26",
     world: 20, number: 26,
     type: PuzzleType.password, difficulty: 3,
@@ -17707,6 +18550,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L27",
     world: 20, number: 27,
     type: PuzzleType.numberPattern, difficulty: 3,
@@ -17728,18 +18572,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L28",
     world: 20, number: 28,
-    type: PuzzleType.mathChallenge, difficulty: 3,
-    title: "مسألة متعددة الخطوات • 20/28",
-    clue: "20/28 — ثمن أداة 168 وحدة، وخُفّض سعرها بنسبة 25%. ما السعر بعد الخصم؟",
-    emoji: "💰",
+    type: PuzzleType.logicRiddle, difficulty: 3,
+    title: "حقيقة أم رأي",
+    clue: "«هذا أجمل كتاب في العالم»؛ أي نوع من العبارات؟",
+    emoji: "💬",
     letters: const [],
-    answer: "126",
-    hint: "احسب مقدار الخصم أولاً ثم اطرحه من السعر الأصلي.",
-    secondHintText: "25% من 168 تساوي 42، اطرحها من الثمن.",
-    options: const ["128", "122", "137", "126"],
-    correctChoice: 3,
+    answer: "رأي شخصي",
+    hint: "الجمال يختلف باختلاف الأشخاص.",
+    secondHintText: "وصف الأجمل حكم ذوقي وليس حقيقة موضوعية.",
+    options: const ["رأي شخصي", "حقيقة قابلة للقياس", "تعليمات سلامة", "تعريف علمي"],
+    correctChoice: 0,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -17749,6 +18594,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L29",
     world: 20, number: 29,
     type: PuzzleType.memoryMatch, difficulty: 3,
@@ -17770,6 +18616,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L30",
     world: 20, number: 30,
     type: PuzzleType.visualPattern, difficulty: 3,
@@ -17791,6 +18638,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L31",
     world: 20, number: 31,
     type: PuzzleType.quickChoice, difficulty: 4,
@@ -17812,6 +18660,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L32",
     world: 20, number: 32,
     type: PuzzleType.logicRiddle, difficulty: 4,
@@ -17833,6 +18682,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L33",
     world: 20, number: 33,
     type: PuzzleType.mazePath, difficulty: 4,
@@ -17854,6 +18704,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L34",
     world: 20, number: 34,
     type: PuzzleType.oddOneOut, difficulty: 4,
@@ -17875,6 +18726,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L35",
     world: 20, number: 35,
     type: PuzzleType.sequenceChallenge, difficulty: 4,
@@ -17896,6 +18748,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L36",
     world: 20, number: 36,
     type: PuzzleType.pictureLogic, difficulty: 4,
@@ -17917,6 +18770,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L37",
     world: 20, number: 37,
     type: PuzzleType.connectPairs, difficulty: 4,
@@ -17938,6 +18792,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L38",
     world: 20, number: 38,
     type: PuzzleType.commonLink, difficulty: 4,
@@ -17959,6 +18814,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L39",
     world: 20, number: 39,
     type: PuzzleType.multiSelect, difficulty: 4,
@@ -17980,6 +18836,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [0, 1, 2, 4],
   ),
   PuzzleLevel(
+
     id: "W20L40",
     world: 20, number: 40,
     type: PuzzleType.sequenceOrder, difficulty: 4,
@@ -18001,6 +18858,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L41",
     world: 20, number: 41,
     type: PuzzleType.pictureWord, difficulty: 5,
@@ -18022,6 +18880,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L42",
     world: 20, number: 42,
     type: PuzzleType.letterGrid, difficulty: 5,
@@ -18043,6 +18902,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L43",
     world: 20, number: 43,
     type: PuzzleType.proverb, difficulty: 5,
@@ -18064,6 +18924,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L44",
     world: 20, number: 44,
     type: PuzzleType.crossword, difficulty: 5,
@@ -18085,6 +18946,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L45",
     world: 20, number: 45,
     type: PuzzleType.treasure, difficulty: 5,
@@ -18106,6 +18968,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L46",
     world: 20, number: 46,
     type: PuzzleType.password, difficulty: 5,
@@ -18127,6 +18990,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L47",
     world: 20, number: 47,
     type: PuzzleType.numberPattern, difficulty: 5,
@@ -18148,18 +19012,19 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L48",
     world: 20, number: 48,
-    type: PuzzleType.mathChallenge, difficulty: 5,
-    title: "مسألة متعددة الخطوات • 20/48",
-    clue: "20/48 — بدأت رحلة عند 15:16 واستغرقت 4 ساعات و30 دقيقة. متى انتهت؟",
-    emoji: "⏱️",
+    type: PuzzleType.logicRiddle, difficulty: 5,
+    title: "أثر المطر",
+    clue: "بعد المطر ظهرت بركة ماء في منخفض الطريق. ما السبب الأقرب؟",
+    emoji: "🌧️",
     letters: const [],
-    answer: "19:46",
-    hint: "حوّل المدة إلى ساعات ودقائق ثم أضفها إلى وقت البداية.",
-    secondHintText: "المدة الكلية 270 دقيقة؛ اجمعها مع وقت الانطلاق مع مراعاة تجاوز الساعة.",
-    options: const ["21:46", "20:46", "19:56", "19:46"],
-    correctChoice: 3,
+    answer: "تجمع الماء في المكان المنخفض",
+    hint: "الماء يتحرك ويتجمع في المنخفضات.",
+    secondHintText: "الجاذبية تجعل الماء يتجمع في الجزء المنخفض.",
+    options: const ["اختفاء التربة", "تجمع الماء في المكان المنخفض", "صعود الماء من السماء بعد المطر", "تحول الإسفلت إلى ماء"],
+    correctChoice: 1,
     memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
@@ -18169,6 +19034,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L49",
     world: 20, number: 49,
     type: PuzzleType.memoryMatch, difficulty: 5,
@@ -18190,6 +19056,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     correctIndexes: const [],
   ),
   PuzzleLevel(
+
     id: "W20L50",
     world: 20, number: 50,
     type: PuzzleType.visualPattern, difficulty: 5,

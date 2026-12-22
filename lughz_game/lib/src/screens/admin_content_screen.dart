@@ -333,7 +333,8 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
     final clueEn = TextEditingController(text: row?['clue_en']?.toString() ?? '');
     final reward = TextEditingController(text: row?['reward_coins']?.toString() ?? '7');
     final payloadJson = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(payload));
-    PuzzleType selectedType = PuzzleType.values.firstWhere((t) => t.dbName == row?['game_type'], orElse: () => PuzzleType.quickChoice);
+    final storedType = PuzzleType.values.firstWhere((t) => t.dbName == row?['game_type'], orElse: () => PuzzleType.quickChoice);
+    PuzzleType selectedType = storedType == PuzzleType.mathChallenge ? PuzzleType.logicRiddle : storedType;
     var worldId = (row?['world_id'] as num?)?.toInt() ?? (_worldFilter ?? (_worlds.first['id'] as num).toInt());
     var difficulty = (row?['difficulty'] as num?)?.toInt() ?? 2;
     var published = row?['is_published'] == true;
@@ -360,7 +361,7 @@ class _AdminContentScreenState extends State<AdminContentScreen> with SingleTick
           _field(number, 'رقم المرحلة داخل العالم', keyboard: TextInputType.number),
           _field(title, 'عنوان المرحلة *'),
           _field(clue, 'نص اللغز *', maxLines: 3),
-          DropdownButtonFormField<PuzzleType>(value: selectedType, decoration: const InputDecoration(labelText: 'نمط اللغز'), items: PuzzleType.values.map((t) => DropdownMenuItem(value: t, child: Text('${t.icon} ${t.label}'))).toList(), onChanged: (v) { if (v != null) setDialog(() => selectedType = v); }),
+          DropdownButtonFormField<PuzzleType>(value: selectedType, decoration: const InputDecoration(labelText: 'نمط اللغز'), items: PuzzleType.values.where((t) => t != PuzzleType.mathChallenge).map((t) => DropdownMenuItem(value: t, child: Text('${t.icon} ${t.label}'))).toList(), onChanged: (v) { if (v != null) setDialog(() => selectedType = v); }),
           Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => setDialog(() => payloadJson.text = _payloadTemplate(selectedType)), icon: const Icon(Icons.auto_awesome), label: const Text('إنشاء قالب تفاعلي لهذا النمط'))),
           Row(children: [Expanded(child: DropdownButtonFormField<int>(value: difficulty, decoration: const InputDecoration(labelText: 'الصعوبة'), items: [1,2,3,4,5].map((v) => DropdownMenuItem(value: v, child: Text('$v / 5'))).toList(), onChanged: (v) { if (v != null) setDialog(() => difficulty = v); })), const SizedBox(width: 8), Expanded(child: _field(reward, 'وزن الخبرة', keyboard: TextInputType.number))]),
           _field(hint1, 'التلميح الأول'),

@@ -213,8 +213,8 @@ def main() -> None:
 
     print('CATALOGUE DATA VALIDATION: PASS')
     print('Generated records:', len(stages))
-    print('Worlds: 20; stages per world: 50; puzzle modes per world: 20 (minimum 2 each)')
-    print('Type-specific checks: distinct choices, answer semantics for math/sequences, word letters, pair maps, selection indexes, order lists, memory pairs, maze solution routes')
+    print(f'Worlds: 20; stages per world: 50; active puzzle modes per world: {len(GEN.TYPE_ORDER)} (minimum 2 each)')
+    print('Type-specific checks: distinct choices, sequence semantics, word letters, pair maps, selection indexes, order lists, memory pairs, maze solution routes')
     print('Uniqueness checks: generated IDs, titles and clues; difficulty bands per stage')
     print('Difficulty: 1–5; world 16: 4–5')
 

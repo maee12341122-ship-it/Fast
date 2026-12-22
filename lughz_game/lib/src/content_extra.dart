@@ -81,7 +81,7 @@ PuzzleLevel _maze(int number, String title, String clue, List<int> blocked) =>
     );
 
 final extraLevels = <PuzzleLevel>[
-  // World 7: reasoning, sequences and mathematics.
+  // World 7: reasoning, sequences and observation.
   _choice(
       world: 7,
       number: 1,
@@ -107,14 +107,14 @@ final extraLevels = <PuzzleLevel>[
   _choice(
       world: 7,
       number: 3,
-      type: PuzzleType.mathChallenge,
+      type: PuzzleType.logicRiddle,
       difficulty: 3,
-      title: 'تقسيم متساوٍ',
-      clue: '24 قطعة وُزعت بالتساوي على 6 أشخاص. كم قطعة لكل شخص؟',
-      emoji: '➗',
-      hint: 'اقسم 24 على 6.',
-      options: ['3', '4', '5', '6'],
-      answer: '4'),
+      title: 'علامة الطريق',
+      clue: 'رأيت لافتة عليها رمز شوكة وسكين. إلى أي مكان تشير غالباً؟',
+      emoji: '🍽️',
+      hint: 'اربط الرمز بالخدمة التي يقدمها المكان.',
+      options: ["مطعم", "مستشفى", "مكتبة", "محطة قطار"],
+      answer: 'مطعم'),
   _choice(
       world: 7,
       number: 4,
@@ -175,14 +175,14 @@ final extraLevels = <PuzzleLevel>[
   _choice(
       world: 7,
       number: 9,
-      type: PuzzleType.mathChallenge,
+      type: PuzzleType.logicRiddle,
       difficulty: 5,
-      title: 'الوقت المتبقي',
-      clue: 'بدأ نشاط الساعة 10:20 واستمر 50 دقيقة. متى انتهى؟',
-      emoji: '⏱️',
-      hint: 'أضف 40 دقيقة لتصل إلى 11:00 ثم 10 دقائق.',
-      options: ['11:00', '11:10', '11:20', '12:10'],
-      answer: '11:10'),
+      title: 'الملاحظة الدقيقة',
+      clue: 'أي شيء لا يمكن أن تراه في غرفة مظلمة تماماً دون أي مصدر ضوء؟',
+      emoji: '🌑',
+      hint: 'رؤية الأشياء تعتمد على وصول الضوء إلى العين.',
+      options: ["لون الأشياء", "الأثاث", "الجدار", "الباب"],
+      answer: 'لون الأشياء'),
   _choice(
       world: 7,
       number: 10,
@@ -359,14 +359,14 @@ final extraLevels = <PuzzleLevel>[
   _choice(
       world: 10,
       number: 3,
-      type: PuzzleType.mathChallenge,
+      type: PuzzleType.logicRiddle,
       difficulty: 4,
-      title: 'سعر بعد الخصم',
-      clue: 'سعر كتاب 200، حصلت على خصم 25%. كم تدفع؟',
-      emoji: '💰',
-      hint: 'ربع 200 يساوي 50.',
-      options: ['125', '150', '160', '175'],
-      answer: '150'),
+      title: 'دليل الكاتب',
+      clue: 'كاتب يصف مكاناً بأنه «هادئ، مليء بالرفوف والكتب». ما المكان الأرجح؟',
+      emoji: '📚',
+      hint: 'ابحث عن المكان الذي يجمع الكتب والرفوف.',
+      options: ["مكتبة", "ملعب", "مطار", "مصنع"],
+      answer: 'مكتبة'),
   _choice(
       world: 10,
       number: 4,
@@ -397,9 +397,9 @@ final extraLevels = <PuzzleLevel>[
   _choice(
       world: 10,
       number: 6,
-      type: PuzzleType.mathChallenge,
+      type: PuzzleType.logicRiddle,
       difficulty: 5,
-      title: 'مسألة إنتاج',
+      title: 'سرّ الآلات',
       clue:
           '5 آلات تصنع 5 قطع في 5 دقائق. كم دقيقة تحتاج 100 آلة لصنع 100 قطعة؟',
       emoji: '⚙️',
@@ -412,11 +412,11 @@ final extraLevels = <PuzzleLevel>[
       type: PuzzleType.oddOneOut,
       difficulty: 5,
       title: 'تصنيف الأعداد',
-      clue: 'أي عدد ليس أولياً؟',
-      emoji: '🧮',
-      hint: 'العدد الأولي له قاسمان موجبان فقط.',
-      options: ['11', '13', '17', '21'],
-      answer: '21'),
+      clue: 'في ورشة تعمل آلة واحدة بينما تتوقف بقية الآلات. ما أول شيء ينبغي فحصه؟',
+      emoji: '⚙️',
+      hint: 'ابدأ بالسبب الذي قد يمنع تشغيل الجهاز.',
+      options: ["مصدر الطاقة والتوصيل", "لون الآلات", "اسم المصنع", "شكل الأرضية"],
+      answer: 'مصدر الطاقة والتوصيل'),
   _choice(
       world: 10,
       number: 8,
