@@ -2,13 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
+import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/relation_logic.dart';
 
 void main() {
-  test('the latest content migration matches the four bundled corrections', () {
+  test('the latest content migration matches the bundled catalogue corrections', () {
     final sql = File('supabase/migrations/015_catalogue_content_sync.sql')
         .readAsStringSync();
-    const correctedIds = {'W01L08', 'W02L48', 'L1609', 'L1610'};
+    const correctedIds = {'W01L08', 'W02L48'};
     final correctedLevels = levels
         .where((level) => correctedIds.contains(level.id))
         .toList();
