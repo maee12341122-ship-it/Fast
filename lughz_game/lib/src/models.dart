@@ -23,8 +23,9 @@ enum PuzzleType {
   sequenceOrder,
 }
 
-/// Puzzle engines allowed in the current catalogue. [PuzzleType.mathChallenge]
-/// remains in the enum only so older stored records can still be decoded.
+/// Puzzle engines allowed in the current catalogue. The retired
+/// numberPattern, sequenceChallenge and mathChallenge enum values remain only
+/// for decoding older stored records; they are not offered for new stages.
 const Set<PuzzleType> activePuzzleTypes = {
   PuzzleType.pictureWord,
   PuzzleType.letterGrid,
@@ -32,14 +33,12 @@ const Set<PuzzleType> activePuzzleTypes = {
   PuzzleType.crossword,
   PuzzleType.treasure,
   PuzzleType.password,
-  PuzzleType.numberPattern,
   PuzzleType.memoryMatch,
   PuzzleType.visualPattern,
   PuzzleType.quickChoice,
   PuzzleType.logicRiddle,
   PuzzleType.mazePath,
   PuzzleType.oddOneOut,
-  PuzzleType.sequenceChallenge,
   PuzzleType.pictureLogic,
   PuzzleType.connectPairs,
   PuzzleType.commonLink,
