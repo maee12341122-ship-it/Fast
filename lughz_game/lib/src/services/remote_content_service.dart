@@ -173,6 +173,7 @@ class RemoteContentService {
           title: row['title'] as String? ?? 'مرحلة جديدة',
           clue: row['clue'] as String? ?? '',
           emoji: payload['emoji']?.toString() ?? '🧩',
+          imageUrl: payload['imageUrl']?.toString() ?? payload['image_url']?.toString() ?? '',
           letters: letters,
           answer: '', // The accepted answer is only kept in private.level_answers.
           hint: row['hint_first'] as String? ?? '',

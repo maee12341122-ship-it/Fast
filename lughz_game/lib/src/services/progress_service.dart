@@ -61,6 +61,7 @@ class ProgressService {
   Map<String, dynamic> _emptyWeekly() => {
         'week': _weekKey(),
         'completedIds': <String>[],
+        'withoutHintIds': <String>[],
         'solved': 0,
         'withoutHint': 0,
         'coinsEarned': 0,
@@ -133,15 +134,43 @@ class ProgressService {
     return data;
   }
 
+  Future<void> saveDailyChallengeLevel(String levelId, {String? scope}) async {
+    final ownerId = scope ?? _activeScope;
+    final p = await _preferences(scope: ownerId);
+    final daily = await dailyState(scope: ownerId);
+    daily['challengeLevelId'] = levelId;
+    await p.setString(_dailyKey, jsonEncode(daily));
+  }
+
   Map<String, dynamic> _emptyDaily() => {
         'day': _dayKey(),
         'completedIds': <String>[],
+        'withoutHintIds': <String>[],
+        'challengeLevelId': null,
         'solved': 0,
         'withoutHint': 0,
         'hints': 0,
         'coinsEarned': 0,
         'claimed': <String>[],
       };
+
+  Set<String> _activityIds(
+    Map<String, dynamic> state,
+    String idsKey,
+    String countKey,
+    String legacyPrefix,
+  ) {
+    final ids = (state[idsKey] as List? ?? const [])
+        .whereType<String>()
+        .toSet();
+    // Older saves stored counters before storing the exact no-hint IDs. Keep
+    // those earned counts when upgrading rather than unexpectedly resetting a mission.
+    final legacyCount = (state[countKey] as num?)?.toInt() ?? 0;
+    for (var i = 0; ids.length < legacyCount; i++) {
+      ids.add('$legacyPrefix$i');
+    }
+    return ids;
+  }
 
   Future<void> complete(
     String levelId, {
@@ -159,10 +188,14 @@ class ProgressService {
     final done = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     final isNew = done.add(levelId);
     final daily = await dailyState(scope: ownerId);
-    final dailyIds = (daily['completedIds'] as List).cast<String>().toSet();
-    // Missions count newly completed stages only; replay farming is not
-    // accepted locally when the server's idempotent ledger rejects it.
-    final newToday = isNew && dailyIds.add(levelId);
+    final dailyIds = _activityIds(daily, 'completedIds', 'solved', 'legacy_daily_solved_');
+    // A stage may contribute once per calendar day even if it was completed
+    // on an earlier day. Replaying it repeatedly on the same day is deduplicated.
+    final newToday = dailyIds.add(levelId);
+    final dailyNoHintIds = _activityIds(
+      daily, 'withoutHintIds', 'withoutHint', 'legacy_daily_no_hint_',
+    );
+    final newDailyNoHint = !usedHint && dailyNoHintIds.add(levelId);
     if (isNew) {
       await p.setStringList(_completedKey, done.toList()..sort());
       await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + awardedXp);
@@ -194,13 +227,17 @@ class ProgressService {
       }
     }
     final weekly = await weeklyState(scope: ownerId);
-    final weeklyIds = (weekly['completedIds'] as List).cast<String>().toSet();
-    if (isNew && weeklyIds.add(levelId)) {
+    final weeklyIds = _activityIds(weekly, 'completedIds', 'solved', 'legacy_weekly_solved_');
+    final newThisWeek = weeklyIds.add(levelId);
+    final weeklyNoHintIds = _activityIds(
+      weekly, 'withoutHintIds', 'withoutHint', 'legacy_weekly_no_hint_',
+    );
+    final newWeeklyNoHint = !usedHint && weeklyNoHintIds.add(levelId);
+    if (newThisWeek || newWeeklyNoHint) {
       weekly['completedIds'] = weeklyIds.toList();
+      weekly['withoutHintIds'] = weeklyNoHintIds.toList();
       weekly['solved'] = weeklyIds.length;
-      if (!usedHint) {
-        weekly['withoutHint'] = (weekly['withoutHint'] as int? ?? 0) + 1;
-      }
+      weekly['withoutHint'] = weeklyNoHintIds.length;
       await p.setString(_weeklyKey, jsonEncode(weekly));
     }
 
@@ -273,29 +310,29 @@ class ProgressService {
       }
     }
 
-    if (newToday) {
-      dailyIds.add(levelId);
+    if (newToday || newDailyNoHint) {
       daily['completedIds'] = dailyIds.toList();
+      daily['withoutHintIds'] = dailyNoHintIds.toList();
       daily['solved'] = dailyIds.length;
-      if (!usedHint) {
-        daily['withoutHint'] = (daily['withoutHint'] as int? ?? 0) + 1;
-      }
+      daily['withoutHint'] = dailyNoHintIds.length;
       await p.setString(_dailyKey, jsonEncode(daily));
     }
 
     // Every completion is queued, even when an interaction puzzle has no
     // textual answer. The proof is validated by a dedicated server RPC.
     final queue = await pendingSync(scope: ownerId);
+    final activityDate = _dayKey();
+    final activityQueueKey = 'level:$levelId:$activityDate';
     final pendingIndex = queue.indexWhere(
-      (item) => item['queueKey'] == 'level:$levelId',
+      (item) => item['queueKey'] == activityQueueKey,
     );
     if (pendingIndex < 0) {
       queue.add({
         'type': 'level',
         'ownerId': ownerId,
-        'queueKey': 'level:$levelId',
+        'queueKey': activityQueueKey,
         'levelId': levelId,
-        'activityDate': _dayKey(),
+        'activityDate': activityDate,
         'answer': answer ?? '',
         if (proof != null) 'proof': proof,
         'usedHint': usedHint,
@@ -315,6 +352,9 @@ class ProgressService {
       pending['starsEarned'] = queuedStars > starsEarned
           ? queuedStars
           : starsEarned.clamp(1, 3);
+      // If any successful replay today was completed without a hint, preserve
+      // that stronger daily-mission fact for the server.
+      pending['usedHint'] = pending['usedHint'] == true && usedHint;
       await p.setString(_pendingKey, jsonEncode(queue));
     }
   }
@@ -335,7 +375,7 @@ class ProgressService {
       HintService.instance.hasSecondHint(levelId);
 
   Future<bool> claimDailyMission(String code,
-      {required int rewardXp}) async {
+      {required int rewardXp, String? challengeLevelId}) async {
     final ownerId = _activeScope;
     final p = await _preferences(scope: ownerId);
     final daily = await dailyState(scope: ownerId);
@@ -344,7 +384,12 @@ class ProgressService {
     if (claimed.contains(code)) return false;
     final solved = daily['solved'] as int? ?? 0;
     final noHint = daily['withoutHint'] as int? ?? 0;
+    final dailyCompletedIds = _activityIds(
+      daily, 'completedIds', 'solved', 'legacy_daily_solved_',
+    );
     final eligible = switch (code) {
+      'daily_challenge' => challengeLevelId != null &&
+          dailyCompletedIds.contains(challengeLevelId),
       'solve_three' => solved >= 3,
       'no_hint' => noHint >= 1,
       _ => false,
@@ -363,6 +408,8 @@ class ProgressService {
         'queueKey': queueKey,
         'missionCode': code,
         'activityDate': _dayKey(),
+        if (code == 'daily_challenge' && challengeLevelId != null)
+          'levelId': challengeLevelId,
         'xpEarned': rewardXp,
         'queuedAt': DateTime.now().toUtc().toIso8601String()
       });

@@ -57,10 +57,15 @@ class SyncService {
           final code = item['missionCode'] as String?;
           if (code == null) continue;
           final result = type == 'mission'
-              ? await client.rpc('claim_daily_mission_secure', params: {
-                  'p_code': code,
-                  'p_activity_date': item['activityDate'],
-                })
+              ? code == 'daily_challenge'
+                  ? await client.rpc('claim_daily_challenge_secure', params: {
+                      'p_level_id': item['levelId'],
+                      'p_activity_date': item['activityDate'],
+                    })
+                  : await client.rpc('claim_daily_mission_secure', params: {
+                      'p_code': code,
+                      'p_activity_date': item['activityDate'],
+                    })
               : await client.rpc('claim_weekly_mission_secure', params: {
                   'p_code': code,
                   'p_week_start': item['weekStart'],
