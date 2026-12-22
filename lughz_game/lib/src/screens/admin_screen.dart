@@ -235,6 +235,15 @@ class _AdminScreenState extends State<AdminScreen> {
       const Text('إدارة LUGHZ', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
       const Text('إدارة محتوى اللعبة والمواسم والفعاليات.', style: TextStyle(color: LughzTheme.muted)),
       const SizedBox(height: 12),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+        Text('دليل لوحة المشرف', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        SizedBox(height: 10),
+        _AdminGuideLine(icon: Icons.public, title: 'العوالم والمراحل', description: 'إضافة العوالم وتعديل بياناتها، ثم إنشاء المراحل واختيار نمط اللغز والسؤال والإجابات والتلميحات. النشر يجعل المحتوى متاحاً للاعبين بحسب شروط الفتح.'),
+        _AdminGuideLine(icon: Icons.event, title: 'المواسم والفعاليات', description: 'إنشاء موسم أو فعالية برمز فريد وتحديد تاريخ البداية والنهاية، ثم نشرها لتظهر ضمن محتوى اللعبة خلال المدة المحددة.'),
+        _AdminGuideLine(icon: Icons.admin_panel_settings, title: 'صلاحيات المشرفين', description: 'هذا القسم للمالك فقط. اعتماد بريد يضيف صلاحية إدارية، وإلغاؤها يمنع الحساب من استخدام أدوات الإدارة.'),
+        _AdminGuideLine(icon: Icons.sync, title: 'التحديث', description: 'اسحب الصفحة للأسفل أو استخدم إعادة المحاولة لجلب أحدث البيانات من قاعدة البيانات. ظهور رسالة خطأ يعني أن العملية لم تكتمل.'),
+      ]))),
+      const SizedBox(height: 12),
       if (message.isNotEmpty) Card(
         color: Theme.of(context).colorScheme.errorContainer,
         child: Padding(
@@ -302,4 +311,13 @@ class _AdminScreenState extends State<AdminScreen> {
       ...events.map((e) => Card(child: ListTile(leading: const Icon(Icons.event, color: LughzTheme.violet), title: Text('${e['title']}'), subtitle: Text('${e['code']} • ${e['starts_at']}')))),
     ]));
   }
+}
+
+class _AdminGuideLine extends StatelessWidget {
+  const _AdminGuideLine({required this.icon, required this.title, required this.description});
+  final IconData icon;
+  final String title;
+  final String description;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: LughzTheme.mint, size: 21), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 3), Text(description, style: const TextStyle(color: LughzTheme.muted, height: 1.45, fontSize: 12))]))]));
 }

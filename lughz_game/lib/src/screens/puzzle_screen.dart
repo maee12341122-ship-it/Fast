@@ -36,6 +36,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   int _totalFailedAttempts = 0;
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
+  final Set<int> _hintRevealedLetterIndexes = {}; 
 
   int get _starsEarned => _hintShown || _totalFailedAttempts >= 2
       ? 1
@@ -155,13 +156,37 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     setState(() {
       _hintBusy = false;
       _hintShown = _hintShown || unlocked;
+      if (unlocked && widget.level.letters.isNotEmpty) {
+        final answer = widget.level.answer.runes.toList();
+        final current = _selected.map((i) => _letters[i]).join().runes.toList();
+        final nextPosition = current.length;
+        if (nextPosition < answer.length) {
+          final expected = String.fromCharCode(answer[nextPosition]);
+          for (var i = 0; i < _letters.length; i++) {
+            if (_letters[i] == expected && !_selected.contains(i)) {
+              _selected.add(i);
+              _hintRevealedLetterIndexes.add(i);
+              break;
+            }
+          }
+        }
+      }
       _feedback = unlocked
-          ? widget.level.hint
+          ? (widget.level.letters.isNotEmpty ? 'كشفنا لك حرفًا صحيحًا في مكانه.' : _hintTextForType(widget.level.type, widget.level.hint))
           : remaining == 0
               ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
               : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
     });
   }
+
+  String _hintTextForType(PuzzleType type, String fallback) => switch (type) {
+    PuzzleType.memoryMatch => 'تذكّر أن كل رمز يظهر على بطاقتين متطابقتين.',
+    PuzzleType.connectPairs => 'ابدأ بالطرف الذي تعرف علاقته بوضوح، ثم أكمل بقية التوصيلات.',
+    PuzzleType.sequenceOrder => 'ابحث عن العنصر الذي يجب أن يأتي أولاً قبل ترتيب البقية.',
+    PuzzleType.multiSelect => 'تحقق من صفة المجموعة، ولا تختَر عنصراً لمجرد تشابهه في الشكل.',
+    PuzzleType.mazePath => 'اتبع الخانات المتجاورة وتجنب الحواجز.',
+    _ => fallback,
+  };
 
   Future<void> _showSecondHint() async {
     if (_busy || _hintBusy || _won) return;
@@ -183,7 +208,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
-        _feedback = widget.level.secondHint;
+        _feedback = _hintTextForType(widget.level.type, widget.level.secondHint);
       } else {
         _feedback = RewardedHintAds.canRequestAds
             ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
@@ -357,13 +382,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       boxShadow: [BoxShadow(color: LughzTheme.coral.withOpacity(.07), blurRadius: 18, offset: const Offset(0, 7))],
     ),
     child: Column(children: [
-      Container(width: 88, height: 88, decoration: BoxDecoration(color: Colors.white.withOpacity(.07), shape: BoxShape.circle, border: Border.all(color: LughzTheme.gold.withOpacity(.22))), alignment: Alignment.center, child: Text(level.emoji, style: const TextStyle(fontSize: 52))),
-      const SizedBox(height: 15),
-      Text(level.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8),
       Text(level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.65)),
-      const SizedBox(height: 13),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(5, (index) => Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: Icon(Icons.bolt_rounded, size: 15, color: index < level.difficulty ? LughzTheme.gold : Colors.white12)))),
+      const SizedBox(height: 8),
     ]),
   );
 

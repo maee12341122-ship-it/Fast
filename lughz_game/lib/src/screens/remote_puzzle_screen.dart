@@ -38,6 +38,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   bool _hintBusy = false;
   bool _secondHintUnlocked = false;
   bool _memoryResolving = false;
+  bool _memoryPreview = false;
+  Timer? _memoryPreviewTimer;
+  Timer? _memoryHintRevealTimer;
   int _attempts = 0;
   int _totalWrongAttempts = 0;
   int _cooldownSeconds = 0;
@@ -58,6 +61,13 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     super.initState();
     _orderedItems = [...level.groupItems]..shuffle(math.Random());
     _mazePath.add(level.mazeStart);
+    if (level.type == PuzzleType.memoryMatch) {
+      _memoryPreview = true;
+      _revealedCards.addAll(List<int>.generate(level.memoryCards.length, (i) => i));
+      _memoryPreviewTimer = Timer(const Duration(milliseconds: 2600), () {
+        if (mounted) setState(() { _memoryPreview = false; _revealedCards.clear(); _feedback = 'انتهت المعاينة؛ ابحث عن الأزواج المتطابقة.'; });
+      });
+    }
     _restoreHints();
     _restoreAttempts();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -68,6 +78,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   @override
   void dispose() {
     _attemptTimer?.cancel();
+    _memoryPreviewTimer?.cancel();
+    _memoryHintRevealTimer?.cancel();
     _answer.dispose();
     super.dispose();
   }
@@ -263,7 +275,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   }
 
   Future<void> _firstHint() async {
-    if (_hintBusy || _won) return;
+    if (_hintBusy || _won || _memoryPreview) return;
     setState(() => _hintBusy = true);
     var unlocked = false;
     try {
@@ -278,7 +290,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       _hintBusy = false;
       _hintShown = _hintShown || unlocked;
       _feedback = unlocked
-          ? level.hint
+          ? _contextualHint(second: false)
           : remaining == 0
               ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
               : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
@@ -305,13 +317,46 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
-        _feedback = level.secondHint;
+        _feedback = _contextualHint(second: true);
       } else {
         _feedback = RewardedHintAds.canRequestAds
             ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
             : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+  }
+
+  String _contextualHint({required bool second}) {
+    switch (level.type) {
+      case PuzzleType.memoryMatch:
+        final remaining = List<int>.generate(level.memoryCards.length, (i) => i).where((i) => !_matchedCards.contains(i)).toList();
+        if (remaining.length >= 2) {
+          final symbol = level.memoryCards[remaining.first];
+          final pair = remaining.where((i) => level.memoryCards[i] == symbol).take(2).toList();
+          if (pair.length == 2) {
+            _memoryHintRevealTimer?.cancel();
+            _revealedCards
+              ..clear()
+              ..addAll(pair);
+            _memoryResolving = true;
+            _memoryHintRevealTimer = Timer(const Duration(milliseconds: 1300), () {
+              if (mounted) setState(() { _revealedCards.clear(); _memoryResolving = false; });
+            });
+            return 'كشفنا لك زوجاً متطابقاً؛ لاحظ موضعي البطاقتين.';
+          }
+        }
+        return 'طابق كل رمز مع البطاقة التي تحمل الرمز نفسه.';
+      case PuzzleType.connectPairs:
+        return second ? level.secondHint : 'ابدأ بالعلاقة الأكثر وضوحاً، ثم صِل كل عنصر بمقابله.';
+      case PuzzleType.sequenceOrder:
+        return second ? level.secondHint : 'حدد نقطة البداية في التسلسل قبل ترتيب بقية العناصر.';
+      case PuzzleType.multiSelect:
+        return second ? level.secondHint : 'اختر العناصر التي تحقق الشرط نفسه فقط.';
+      case PuzzleType.mazePath:
+        return second ? level.secondHint : 'تحرك بين الخانات المتجاورة وتجنب الحواجز.';
+      default:
+        return second ? level.secondHint : level.hint;
+    }
   }
 
   Map<String, dynamic>? _interactiveProof() {
@@ -344,7 +389,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
 
   Future<void> _tapMemoryCard(int index) async {
     final cards = level.memoryCards;
-    if (_won ||
+    if (_memoryPreview ||
+        _won ||
         _busy ||
         _memoryResolving ||
         _matchedCards.contains(index) ||
@@ -427,7 +473,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ),
           IconButton(
             tooltip: 'التلميح الثاني بإعلان مكافأة',
-            onPressed: _hintBusy || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
+            onPressed: _hintBusy || _memoryPreview || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
             icon: const Icon(
               Icons.ondemand_video_rounded,
               color: LughzTheme.mint,
@@ -532,18 +578,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                     ),
                     child: Column(
                       children: [
-                        Text(
+                        if (level.type != PuzzleType.memoryMatch) Text(
                           level.emoji,
                           style: const TextStyle(fontSize: 64),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          level.title,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w900,
-                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -1019,9 +1056,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     }
     return Column(
       children: [
-        const Text(
-          'اكشف البطاقات وطابق الرموز المتشابهة',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        Text(
+          _memoryPreview ? 'احفظ أماكن البطاقات المتطابقة' : 'اختر بطاقتين متطابقتين',
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
         GridView.builder(
@@ -1037,7 +1074,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             final shown = _matchedCards.contains(index) ||
                 _revealedCards.contains(index);
             return InkWell(
-              onTap: shown || _memoryResolving || _busy || _won
+              onTap: _memoryPreview || shown || _memoryResolving || _busy || _won
                   ? null
                   : () => _tapMemoryCard(index),
               borderRadius: BorderRadius.circular(16),

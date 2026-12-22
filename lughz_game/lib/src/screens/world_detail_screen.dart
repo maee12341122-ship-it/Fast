@@ -17,6 +17,8 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
   final service = ProgressService();
   Set<String> completed = {};
   PuzzleType? filter;
+  String loadError = '';
+  bool loading = true;
 
   @override
   void initState() {
@@ -25,8 +27,17 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
   }
 
   Future<void> load() async {
-    final c = await service.completed();
-    if (mounted) setState(() => completed = c);
+    if (mounted) setState(() { loading = true; loadError = ''; });
+    try {
+      final c = await service.completed();
+      if (mounted) setState(() => completed = c);
+    } catch (error, stack) {
+      debugPrint('WORLD DETAIL LOAD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) setState(() => loadError = 'تعذر تحميل تقدم العالم. يمكنك متابعة المراحل، أو المحاولة مجدداً.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
@@ -55,6 +66,8 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(17, 8, 17, 28),
           children: [
+            if (loadError.isNotEmpty) Card(child: ListTile(leading: const Icon(Icons.warning_amber_rounded), title: Text(loadError), trailing: IconButton(onPressed: load, icon: const Icon(Icons.refresh)))),
+            if (loading) const LinearProgressIndicator(minHeight: 2),
             _worldHero(done: done, total: allItems.length, progress: progress),
             const SizedBox(height: 18),
             Row(children: [

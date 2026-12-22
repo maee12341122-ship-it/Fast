@@ -30,6 +30,10 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   bool _won = false;
   bool _hintShown = false;
   bool _mismatchPending = false;
+  bool _memoryPreview = false;
+  Timer? _memoryPreviewTimer;
+  Timer? _hintRevealTimer;
+  final Set<int> _hintEliminatedChoices = {};
   Timer? _mismatchTimer;
   Timer? _attemptTimer;
   int _mistakes = 0; // Total mistakes for star calculation.
@@ -46,6 +50,12 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   void initState() {
     super.initState();
     _deck = [...widget.level.memoryCards]..shuffle(Random());
+    if (widget.level.type == PuzzleType.memoryMatch) {
+      _memoryPreview = true;
+      _memoryPreviewTimer = Timer(const Duration(milliseconds: 2600), () {
+        if (mounted) setState(() { _memoryPreview = false; _message = 'انتهت المعاينة؛ ابحث عن الأزواج المتطابقة.'; });
+      });
+    }
     if (widget.level.type == PuzzleType.mazePath) {
       _mazePath.add(widget.level.mazeStart);
     }
@@ -179,7 +189,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       _hintBusy = false;
       _hintShown = _hintShown || unlocked;
       _message = unlocked
-          ? widget.level.hint
+          ? _contextualHint(second: false)
           : remaining == 0
               ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
               : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
@@ -206,13 +216,51 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       if (earned) {
         _hintShown = true;
         _hasSecondHintCached = true;
-        _message = widget.level.secondHint;
+        _message = _contextualHint(second: true);
       } else {
         _message = RewardedHintAds.canRequestAds
             ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
             : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+  }
+
+  String _contextualHint({required bool second}) {
+    final level = widget.level;
+    switch (level.type) {
+      case PuzzleType.memoryMatch:
+        final remaining = List<int>.generate(_deck.length, (i) => i).where((i) => !_matched.contains(i)).toList();
+        if (remaining.length >= 2) {
+          final target = _deck[remaining.first];
+          final pair = remaining.where((i) => _deck[i] == target).take(2).toList();
+          if (pair.length == 2) {
+            _hintRevealTimer?.cancel();
+            _flipped
+              ..clear()
+              ..addAll(pair);
+            _mismatchPending = true;
+            _hintRevealTimer = Timer(const Duration(milliseconds: 1300), () {
+              if (mounted) setState(() { _flipped.clear(); _mismatchPending = false; });
+            });
+            return 'كشفنا لك زوجاً متطابقاً؛ لاحظ موضعي البطاقتين.';
+          }
+        }
+        return 'ابحث عن بطاقتين تحملان الرمز نفسه.';
+      case PuzzleType.mazePath:
+        return second ? 'تحرك من نقطة البداية إلى النهاية عبر الخانات المتجاورة فقط.' : 'راقب الخانات المغلقة، ولا تتحرك إلا أفقياً أو عمودياً.';
+      case PuzzleType.quickChoice:
+      case PuzzleType.oddOneOut:
+      case PuzzleType.logicRiddle:
+      case PuzzleType.visualPattern:
+      case PuzzleType.pictureLogic:
+        if (_hintEliminatedChoices.isEmpty && level.options.length > 2) {
+          final wrong = List<int>.generate(level.options.length, (i) => i).where((i) => i != level.correctChoice).toList();
+          if (wrong.isNotEmpty) _hintEliminatedChoices.add(wrong.last);
+        }
+        return second ? level.secondHint : 'استبعد أحد الخيارات غير الصحيحة، ثم قارن ما تبقى بالسؤال.';
+      default:
+        return second ? level.secondHint : level.hint;
+    }
   }
 
   List<List<int>> _memoryPairs() {
@@ -224,7 +272,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   void _flip(int index) {
-    if (_won || _attemptLocked || _mismatchPending || _matched.contains(index) || _flipped.contains(index) || _flipped.length == 2) return;
+    if (_memoryPreview || _won || _attemptLocked || _mismatchPending || _matched.contains(index) || _flipped.contains(index) || _flipped.length == 2) return;
     unawaited(GameSettingsService.selectionFeedback());
     var completed = false;
     var mismatch = false;
@@ -265,6 +313,8 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   @override
   void dispose() {
     _mismatchTimer?.cancel();
+    _memoryPreviewTimer?.cancel();
+    _hintRevealTimer?.cancel();
     _attemptTimer?.cancel();
     super.dispose();
   }
@@ -320,10 +370,8 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       onWillPop: _confirmExit,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(child: Center(child: SingleChildScrollView(child: Column(children: [
-        Text(widget.level.emoji, style: const TextStyle(fontSize: 76)),
-        const SizedBox(height: 16),
-        Text(widget.level.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 10),
+        if (!memory) Text(widget.level.emoji, style: const TextStyle(fontSize: 76)),
+        if (!memory) const SizedBox(height: 16),
         Text(widget.level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.6)),
         const SizedBox(height: 24),
         if (memory) _memoryBoard() else if (maze) _mazeBoard() else _choiceBoard(),
@@ -335,6 +383,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       if (_won)
         FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('متابعة الرحلة'))
       else if (memory) ...[
+        if (_memoryPreview) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('احفظ أماكن البطاقات المتطابقة', style: TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800))),
         OutlinedButton(onPressed: !_busy && !_attemptLocked && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),
         if (maze == false) const SizedBox.shrink(),
         _hintButtons(),
@@ -352,12 +401,12 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         runSpacing: 6,
         children: [
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy ? null : _showHint,
+            onPressed: _busy || _hintBusy || _memoryPreview ? null : _showHint,
             icon: const Icon(Icons.lightbulb_outline),
             label: const Text('التلميح الأول • قلب'),
           ),
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy
+            onPressed: _busy || _hintBusy || _memoryPreview
                 ? null
                 : RewardedHintAds.canRequestAds || _secondHintUnlocked
                     ? _showSecondHint
@@ -376,9 +425,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     return Column(children: List.generate(options.length, (i) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SizedBox(width: double.infinity, child: FilledButton.tonal(
-        onPressed: _busy || _won || _attemptLocked ? null : () => _choose(i),
+        onPressed: _busy || _won || _attemptLocked || _hintEliminatedChoices.contains(i) ? null : () => _choose(i),
         style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16), backgroundColor: const Color(0xFF493343), foregroundColor: Colors.white),
-        child: Text(options[i], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        child: Text(_hintEliminatedChoices.contains(i) ? 'تم استبعاد هذا الخيار' : options[i], style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _hintEliminatedChoices.contains(i) ? Colors.white38 : Colors.white, decoration: _hintEliminatedChoices.contains(i) ? TextDecoration.lineThrough : null)),
       )),
     )));
   }
@@ -391,10 +440,10 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       itemCount: _deck.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 1.1),
       itemBuilder: (context, i) {
-        final visible = _matched.contains(i) || _flipped.contains(i);
+        final visible = _memoryPreview || _matched.contains(i) || _flipped.contains(i);
         return InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: _attemptLocked ? null : () => _flip(i),
+          onTap: _memoryPreview || _attemptLocked ? null : () => _flip(i),
           child: Container(
             decoration: BoxDecoration(color: visible ? LughzTheme.mint.withOpacity(.2) : const Color(0xFF493343), borderRadius: BorderRadius.circular(14), border: Border.all(color: LughzTheme.mint.withOpacity(.35))),
             alignment: Alignment.center,
