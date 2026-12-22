@@ -151,6 +151,7 @@ class PuzzleLevel {
     this.correctIndexes = const [],
     this.isRemote = false,
     this.secondHintText,
+    this.imageUrl = '',
   });
 
   final String id;
@@ -184,6 +185,8 @@ class PuzzleLevel {
   final List<int> correctIndexes;
   final bool isRemote;
   final String? secondHintText;
+  /// Public HTTPS image used by image-and-question stages.
+  final String imageUrl;
 
   /// A second, stronger hint for the rewarded-hint slot. It narrows the
   /// reasoning path without directly exposing the answer. Content authors can
