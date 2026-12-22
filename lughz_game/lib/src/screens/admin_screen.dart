@@ -37,40 +37,89 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<void> load() async {
     final client = CloudService.client;
+    if (!mounted) return;
     if (client == null || CloudService.currentUser == null) {
-      if (mounted) setState(() { loading = false; isAdmin = false; message = ''; });
+      setState(() {
+        loading = false;
+        isAdmin = false;
+        message = client == null
+            ? 'الاتصال السحابي غير مهيأ. تحقق من إعدادات Supabase.'
+            : 'سجّل الدخول بالبريد الإلكتروني المعتمد للمشرف.';
+      });
       return;
     }
+
     setState(() { loading = true; message = ''; });
-    try {
-      final allowed = await CloudService.refreshAdminStatus();
-      if (!allowed) {
-        if (mounted) setState(() { isAdmin = false; loading = false; });
-        return;
-      }
-      final values = await Future.wait([
-        client.from('seasons').select('id,code,title,starts_at,ends_at,is_published').order('starts_at', ascending: false),
-        client.from('game_events').select('id,code,title,description,starts_at,ends_at,event_type,is_published').order('starts_at', ascending: false),
-      ]);
-      List<Map<String, dynamic>> owners = [];
-      if (CloudService.isOwner) {
-        try {
-          final rows = await client.rpc('admin_list_admin_emails_secure');
-          owners = (rows as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        } catch (_) {}
-      }
-      if (!mounted) return;
+    final allowed = await CloudService.refreshAdminStatus();
+    if (!mounted) return;
+    if (!allowed) {
       setState(() {
-        isAdmin = true;
-        seasons = (values[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        events = (values[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        adminEmails = owners;
+        isAdmin = false;
+        loading = false;
+        message = CloudService.adminStatusMessage;
       });
-    } catch (e) {
-      if (mounted) setState(() => message = 'تعذر تحميل لوحة الإدارة. تأكد من تنفيذ ترحيل قاعدة البيانات.');
-    } finally {
-      if (mounted) setState(() => loading = false);
+      return;
     }
+
+    // Authorization is confirmed by the server. Keep the dashboard visible even
+    // if one optional data table is blocked by RLS or a migration is missing.
+    setState(() { isAdmin = true; loading = false; });
+    final warnings = <String>[];
+    List<Map<String, dynamic>> loadedSeasons = seasons;
+    List<Map<String, dynamic>> loadedEvents = events;
+    List<Map<String, dynamic>> owners = adminEmails;
+
+    try {
+      final rows = await client
+          .from('seasons')
+          .select('id,code,title,starts_at,ends_at,is_published')
+          .order('starts_at', ascending: false);
+      loadedSeasons = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (error) {
+      warnings.add(_loadError('المواسم', error));
+    }
+
+    try {
+      final rows = await client
+          .from('game_events')
+          .select('id,code,title,description,starts_at,ends_at,event_type,is_published')
+          .order('starts_at', ascending: false);
+      loadedEvents = rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (error) {
+      warnings.add(_loadError('الفعاليات', error));
+    }
+
+    if (CloudService.isOwner) {
+      try {
+        final rows = await client.rpc('admin_list_admin_emails_secure');
+        owners = (rows as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      } catch (error) {
+        warnings.add(_loadError('قائمة المشرفين', error));
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      seasons = loadedSeasons;
+      events = loadedEvents;
+      adminEmails = owners;
+      message = warnings.join('\n');
+    });
+  }
+
+  String _loadError(String section, Object error) {
+    final detail = error.toString().toLowerCase();
+    if (detail.contains('permission denied') || detail.contains('42501') ||
+        detail.contains('row-level security')) {
+      return 'تم التحقق من المشرف، لكن قراءة $section مرفوضة بسياسات RLS. راجع صلاحيات القراءة للمشرف.';
+    }
+    if (detail.contains('does not exist') || detail.contains('42p01') ||
+        detail.contains('pgrst205')) {
+      return 'تعذر تحميل $section لأن الجدول غير موجود أو أن ترحيله غير مطبق.';
+    }
+    return 'تم التحقق من المشرف، لكن تعذر تحميل $section. تحقق من الاتصال وترحيلات قاعدة البيانات.';
   }
 
   Future<void> chooseDate({required bool isStart}) async {
@@ -162,12 +211,42 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator());
-    if (!isAdmin) return const SizedBox.shrink();
+    if (!isAdmin) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.admin_panel_settings_outlined, size: 44),
+              const SizedBox(height: 12),
+              const Text('لوحة الإدارة غير متاحة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Text(message.isEmpty ? CloudService.adminStatusMessage : message, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton.icon(onPressed: loading ? null : load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+            ],
+          ),
+        ),
+      );
+    }
 
     return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(18), children: [
       const Text('إدارة LUGHZ', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
       const Text('إدارة محتوى اللعبة والمواسم والفعاليات.', style: TextStyle(color: LughzTheme.muted)),
       const SizedBox(height: 12),
+      if (message.isNotEmpty) Card(
+        color: Theme.of(context).colorScheme.errorContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+            IconButton(tooltip: 'إعادة تحميل البيانات', onPressed: load, icon: const Icon(Icons.refresh)),
+          ]),
+        ),
+      ),
       Card(child: ListTile(
         leading: const Icon(Icons.library_books_rounded, color: LughzTheme.mint),
         title: const Text('إدارة العوالم والمراحل'),
@@ -214,7 +293,6 @@ class _AdminScreenState extends State<AdminScreen> {
         ]),
         const SizedBox(height: 12),
         FilledButton.icon(onPressed: saving ? null : publish, icon: const Icon(Icons.publish), label: Text(saving ? 'جارٍ النشر...' : 'نشر المحتوى')),
-        if (message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(message, style: const TextStyle(color: LughzTheme.gold))),
       ]))),
       const SizedBox(height: 14),
       const Text('المواسم', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
