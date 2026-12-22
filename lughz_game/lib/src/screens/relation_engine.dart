@@ -4,6 +4,7 @@ import '../models.dart';
 import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/level_rules.dart';
+import '../services/level_attempt_service.dart';
 import '../services/relation_logic.dart';
 import '../services/sync_service.dart';
 import '../services/rewarded_hint_ads.dart';
@@ -40,6 +41,8 @@ class _RelationEngineState extends State<RelationEngine> {
   ];
 
   final _progress = ProgressService();
+  final _attemptService = LevelAttemptService();
+  Timer? _attemptTimer;
 
   // Shared state.
   String _message = '';
@@ -48,8 +51,11 @@ class _RelationEngineState extends State<RelationEngine> {
   bool _hintShown = false;
   bool _secondHintUnlocked = false;
   bool _hintBusy = false;
-  int _mistakes = 0;
-  bool get _attemptsExhausted => _mistakes >= LevelRules.maxMistakes;
+  int _mistakes = 0; // Total mistakes for star calculation.
+  int _wrongAttempts = 0;
+  int _cooldownSeconds = 0;
+  bool _attemptLocked = false;
+  bool get _attemptsExhausted => _attemptLocked;
 
   // connectPairs.
   late final List<int> _rightOrder;
@@ -63,11 +69,9 @@ class _RelationEngineState extends State<RelationEngine> {
   final List<int> _placed = [];
 
   PuzzleLevel get _level => widget.level;
-  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= LevelRules.maxMistakes
+  int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 2
       ? 1
-      : _mistakes > 0
-          ? 2
-          : 3;
+      : _mistakes == 1 ? 2 : 3;
 
   @override
   void initState() {
@@ -76,6 +80,7 @@ class _RelationEngineState extends State<RelationEngine> {
     _displayOrder =
         deterministicOrder(_level.groupItems.length, '${_level.id}:items');
     _restoreHintState();
+    _restoreAttemptState();
   }
 
   Future<void> _restoreHintState() async {
@@ -85,6 +90,34 @@ class _RelationEngineState extends State<RelationEngine> {
     setState(() {
       _hintShown = first || second;
       _secondHintUnlocked = second;
+    });
+  }
+
+  Future<void> _restoreAttemptState() async {
+    final state = await _attemptService.state(_level.id);
+    if (!mounted) return;
+    setState(() {
+      _mistakes = (state['totalWrongAttempts'] as num?)?.toInt() ?? 0;
+      _wrongAttempts = (state['wrongAttempts'] as num?)?.toInt() ?? 0;
+      _cooldownSeconds = (state['remainingSeconds'] as num?)?.toInt() ?? 0;
+      _attemptLocked = state['locked'] == true;
+    });
+    if (_attemptLocked) _startAttemptCooldown();
+  }
+
+  void _startAttemptCooldown() {
+    _attemptTimer?.cancel();
+    _attemptTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        _restoreAttemptState();
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
     });
   }
 
@@ -106,7 +139,7 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   Future<void> _finish() async {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptsExhausted) return;
     setState(() => _busy = true);
     final level = _level;
     await _progress.complete(
@@ -122,6 +155,7 @@ class _RelationEngineState extends State<RelationEngine> {
     } catch (_) {
       // Local progress stays saved when the cloud is unreachable.
     }
+    await _attemptService.clear(level.id);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -131,30 +165,29 @@ class _RelationEngineState extends State<RelationEngine> {
     unawaited(GameSettingsService.successFeedback());
   }
 
-  void _mistake(String message) {
+  Future<void> _mistake(String message) async {
     if (_attemptsExhausted || _won || _busy) return;
+    final state = await _attemptService.recordWrong(_level.id);
+    if (!mounted) return;
+    final locked = state['locked'] == true;
+    final seconds = (state['remainingSeconds'] as num?)?.toInt() ?? 0;
     setState(() {
-      _mistakes++;
-      _message = _attemptsExhausted
-          ? 'انتهت المحاولات.'
-          : '$message تبقّى ${LevelRules.remainingAttempts(_mistakes)} من ${LevelRules.maxMistakes} محاولات.';
+      _mistakes = (state['totalWrongAttempts'] as num?)?.toInt() ?? (_mistakes + 1);
+      _wrongAttempts = (state['wrongAttempts'] as num?)?.toInt() ?? (_wrongAttempts + 1);
+      _attemptLocked = locked;
+      _cooldownSeconds = seconds;
+      _message = locked
+          ? 'استخدمت المحاولتين. انتظر $seconds ثانية ثم واصل اللعب.'
+          : '$message تبقّت ${state['attemptsRemaining']} محاولة.';
     });
+    if (locked) _startAttemptCooldown();
     unawaited(GameSettingsService.wrongFeedback());
-    if (_attemptsExhausted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('انتهت المحاولات'),
-            content: const Text('استخدمت 3 محاولات. أعد المرحلة وحاول من جديد.'),
-            actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('العودة للمراحل'))],
-          ),
-        );
-        if (mounted) Navigator.pop(context);
-      });
-    }
+  }
+
+  @override
+  void dispose() {
+    _attemptTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _showHint() async {
@@ -235,7 +268,7 @@ class _RelationEngineState extends State<RelationEngine> {
         _selectedLeft = null;
         _selectedRight = null;
       });
-      _mistake('هذه العلاقة غير صحيحة. فكّر في الرابط بين العنصرين.');
+      unawaited(_mistake('هذه العلاقة غير صحيحة. فكّر في الرابط بين العنصرين.'));
     }
   }
 
@@ -313,7 +346,7 @@ class _RelationEngineState extends State<RelationEngine> {
     if (index == _level.correctChoice) {
       await _finish();
     } else {
-      _mistake('ليس هذا هو الرابط. تأمّل العناصر مرة أخرى.');
+      unawaited(_mistake('ليس هذا هو الرابط. تأمّل العناصر مرة أخرى.'));
     }
   }
 
@@ -412,9 +445,9 @@ class _RelationEngineState extends State<RelationEngine> {
       return;
     }
     final diagnosis = selectionDiagnosis(_selected, _level.correctIndexes);
-    _mistake(diagnosis == 'extra'
+    unawaited(_mistake(diagnosis == 'extra'
         ? 'بين اختياراتك عنصر أو أكثر لا ينتمي إلى المجموعة.'
-        : 'اختياراتك صحيحة حتى الآن، لكن ما زالت هناك عناصر ناقصة.');
+        : 'اختياراتك صحيحة حتى الآن، لكن ما زالت هناك عناصر ناقصة.'));
   }
 
   Widget _selectBoard() {
@@ -452,7 +485,7 @@ class _RelationEngineState extends State<RelationEngine> {
     if (orderIsCorrect(_placed, _level.groupItems.length)) {
       unawaited(_finish());
     } else {
-      _mistake('الترتيب غير صحيح. أزل العناصر الخاطئة وأعد المحاولة.');
+      unawaited(_mistake('الترتيب غير صحيح. أزل العناصر الخاطئة وأعد المحاولة.'));
     }
   }
 
@@ -637,7 +670,7 @@ class _RelationEngineState extends State<RelationEngine> {
                   Text(_level.clue, textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.6)),
                   const SizedBox(height: 8),
-                  Text('المحاولات المتبقية: ${LevelRules.remainingAttempts(_mistakes)}',
+                  Text('المحاولات المتبقية: ${LevelRules.remainingAttempts(_wrongAttempts)}',
                       style: const TextStyle(color: LughzTheme.gold, fontSize: 12, fontWeight: FontWeight.w800)),
                 ]),
               ),

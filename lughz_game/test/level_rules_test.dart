@@ -3,12 +3,11 @@ import 'package:lughz/src/services/level_rules.dart';
 
 void main() {
   group('LevelRules', () {
-    test('allows exactly three mistakes in every mode', () {
-      expect(LevelRules.maxMistakes, 3);
-      expect(LevelRules.remainingAttempts(0), 3);
-      expect(LevelRules.remainingAttempts(1), 2);
-      expect(LevelRules.remainingAttempts(2), 1);
-      expect(LevelRules.remainingAttempts(3), 0);
+    test('allows two wrong attempts before the cooldown', () {
+      expect(LevelRules.maxMistakes, 2);
+      expect(LevelRules.remainingAttempts(0), 2);
+      expect(LevelRules.remainingAttempts(1), 1);
+      expect(LevelRules.remainingAttempts(2), 0);
       expect(LevelRules.remainingAttempts(9), 0);
     });
 

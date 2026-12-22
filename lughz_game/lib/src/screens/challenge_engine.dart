@@ -6,6 +6,7 @@ import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
+import '../services/level_attempt_service.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
 
@@ -18,6 +19,7 @@ class ChallengeEngine extends StatefulWidget {
 
 class _ChallengeEngineState extends State<ChallengeEngine> {
   final _progress = ProgressService();
+  final _attemptService = LevelAttemptService();
   final Set<int> _matched = {};
   final List<int> _flipped = [];
   final List<int> _mazePath = [];
@@ -29,12 +31,16 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   bool _hintShown = false;
   bool _mismatchPending = false;
   Timer? _mismatchTimer;
-  int _mistakes = 0;
+  Timer? _attemptTimer;
+  int _mistakes = 0; // Total mistakes for star calculation.
+  int _wrongAttempts = 0;
+  int _cooldownSeconds = 0;
+  bool _attemptLocked = false;
 
   bool get _secondHintUnlocked => _hasSecondHintCached;
   bool _hasSecondHintCached = false;
 
-  int get _starsEarned => _hintShown || _mistakes >= 3 ? 1 : _mistakes > 0 ? 2 : 3;
+  int get _starsEarned => _hintShown || _mistakes >= 2 ? 1 : _mistakes == 1 ? 2 : 3;
 
   @override
   void initState() {
@@ -44,12 +50,60 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       _mazePath.add(widget.level.mazeStart);
     }
     _restoreHints();
+    _restoreAttemptState();
   }
 
   Future<void> _restoreHints() async {
     final first = await HintService.instance.hasFirstHint(widget.level.id);
     final second = await HintService.instance.hasSecondHint(widget.level.id);
     if (mounted) setState(() { _hintShown = first || second; _hasSecondHintCached = second; });
+  }
+
+  Future<void> _restoreAttemptState() async {
+    final state = await _attemptService.state(widget.level.id);
+    if (!mounted) return;
+    setState(() {
+      _mistakes = (state['totalWrongAttempts'] as num?)?.toInt() ?? 0;
+      _wrongAttempts = (state['wrongAttempts'] as num?)?.toInt() ?? 0;
+      _cooldownSeconds = (state['remainingSeconds'] as num?)?.toInt() ?? 0;
+      _attemptLocked = state['locked'] == true;
+    });
+    if (_attemptLocked) _startAttemptCooldown();
+  }
+
+  void _startAttemptCooldown() {
+    _attemptTimer?.cancel();
+    _attemptTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        _restoreAttemptState();
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
+    });
+  }
+
+  Future<void> _registerMistake(String message) async {
+    if (_attemptLocked || _won || _busy) return;
+    final state = await _attemptService.recordWrong(widget.level.id);
+    if (!mounted) return;
+    final locked = state['locked'] == true;
+    final seconds = (state['remainingSeconds'] as num?)?.toInt() ?? 0;
+    setState(() {
+      _mistakes = (state['totalWrongAttempts'] as num?)?.toInt() ?? (_mistakes + 1);
+      _wrongAttempts = (state['wrongAttempts'] as num?)?.toInt() ?? (_wrongAttempts + 1);
+      _attemptLocked = locked;
+      _cooldownSeconds = seconds;
+      _message = locked
+          ? 'استخدمت المحاولتين. انتظر $seconds ثانية ثم واصل اللعب.'
+          : '$message تبقّت ${state['attemptsRemaining']} محاولة.';
+    });
+    if (locked) _startAttemptCooldown();
+    unawaited(GameSettingsService.wrongFeedback());
   }
 
   Future<bool> _confirmExit() async {
@@ -70,7 +124,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   Future<void> _finish() async {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptLocked) return;
     setState(() => _busy = true);
     await _progress.complete(
       widget.level.id,
@@ -90,6 +144,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
     );
     try { await SyncService().syncPending(); } catch (_) { /* Local progress remains saved. */ }
+    await _attemptService.clear(widget.level.id);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -100,11 +155,11 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   Future<void> _choose(int index) async {
-    if (_busy || _won) return;
+    if (_busy || _won || _attemptLocked) return;
     if (index == widget.level.correctChoice) {
       await _finish();
     } else {
-      setState(() { _mistakes++; _message = 'ليست هذه الإجابة. حلّل اللغز وحاول مجدداً.'; });
+      await _registerMistake('ليست هذه الإجابة. حلّل اللغز وحاول مجدداً.');
     }
   }
 
@@ -169,7 +224,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   void _flip(int index) {
-    if (_won || _mismatchPending || _matched.contains(index) || _flipped.contains(index) || _flipped.length == 2) return;
+    if (_won || _attemptLocked || _mismatchPending || _matched.contains(index) || _flipped.contains(index) || _flipped.length == 2) return;
     unawaited(GameSettingsService.selectionFeedback());
     var completed = false;
     var mismatch = false;
@@ -181,7 +236,6 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _flipped.clear();
         completed = _matched.length == _deck.length;
       } else if (_flipped.length == 2) {
-        _mistakes++;
         _mismatchPending = true;
         mismatch = true;
         _message = 'ركز في موضعي البطاقتين؛ ستختفيان تلقائياً.';
@@ -189,6 +243,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     });
     if (completed) unawaited(_finish());
     if (mismatch) {
+      unawaited(_registerMistake('ركز في موضعي البطاقتين؛ ستختفيان تلقائياً.'));
       _mismatchTimer?.cancel();
       _mismatchTimer = Timer(const Duration(milliseconds: 900), () {
         if (mounted) _hideMismatch(clearMessage: true);
@@ -210,15 +265,15 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   @override
   void dispose() {
     _mismatchTimer?.cancel();
+    _attemptTimer?.cancel();
     super.dispose();
   }
 
   void _tapMazeCell(int index) {
-    if (_won || _busy) return;
+    if (_won || _busy || _attemptLocked) return;
     final level = widget.level;
     if (level.mazeBlocked.contains(index)) {
-      unawaited(GameSettingsService.wrongFeedback());
-      setState(() { _mistakes++; _message = 'هذا الطريق مغلق. ارجع خطوة أو أعد المحاولة.'; });
+      unawaited(_registerMistake('هذا الطريق مغلق. ارجع خطوة أو أعد المحاولة.'));
       return;
     }
     if (_mazePath.length > 1 && index == _mazePath[_mazePath.length - 2]) {
@@ -236,7 +291,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     final nextCol = index % level.mazeCols;
     final adjacent = (currentRow - nextRow).abs() + (currentCol - nextCol).abs() == 1;
     if (!adjacent) {
-      setState(() { _mistakes++; _message = 'تحرك إلى خانة مجاورة فقط.'; });
+      unawaited(_registerMistake('تحرك إلى خانة مجاورة فقط.'));
       return;
     }
     setState(() {
@@ -273,17 +328,19 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         const SizedBox(height: 24),
         if (memory) _memoryBoard() else if (maze) _mazeBoard() else _choiceBoard(),
       ])))),
+      if (_attemptLocked)
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('انتظر $_cooldownSeconds ثانية قبل المحاولة التالية.', textAlign: TextAlign.center, style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800))),
       if (_message.isNotEmpty)
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_message, textAlign: TextAlign.center, style: TextStyle(color: _won ? LughzTheme.mint : LughzTheme.gold, fontWeight: FontWeight.bold))),
       if (_won)
         FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('متابعة الرحلة'))
       else if (memory) ...[
-        OutlinedButton(onPressed: !_busy && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),
+        OutlinedButton(onPressed: !_busy && !_attemptLocked && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),
         if (maze == false) const SizedBox.shrink(),
         _hintButtons(),
       ]
       else ...[
-        if (maze) OutlinedButton(onPressed: _busy ? null : _resetMaze, child: const Text('إعادة المسار')),
+        if (maze) OutlinedButton(onPressed: _busy || _attemptLocked ? null : _resetMaze, child: const Text('إعادة المسار')),
         _hintButtons(),
       ],
     ]));
@@ -319,7 +376,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     return Column(children: List.generate(options.length, (i) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: SizedBox(width: double.infinity, child: FilledButton.tonal(
-        onPressed: _busy || _won ? null : () => _choose(i),
+        onPressed: _busy || _won || _attemptLocked ? null : () => _choose(i),
         style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16), backgroundColor: const Color(0xFF493343), foregroundColor: Colors.white),
         child: Text(options[i], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       )),
@@ -337,7 +394,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         final visible = _matched.contains(i) || _flipped.contains(i);
         return InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () => _flip(i),
+          onTap: _attemptLocked ? null : () => _flip(i),
           child: Container(
             decoration: BoxDecoration(color: visible ? LughzTheme.mint.withOpacity(.2) : const Color(0xFF493343), borderRadius: BorderRadius.circular(14), border: Border.all(color: LughzTheme.mint.withOpacity(.35))),
             alignment: Alignment.center,
@@ -372,7 +429,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
             final color = blocked ? const Color(0xFF17121B) : visited ? LughzTheme.mint.withOpacity(.35) : const Color(0xFF493343);
             return InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: blocked ? null : () => _tapMazeCell(index),
+              onTap: blocked || _attemptLocked ? null : () => _tapMazeCell(index),
               child: Container(
                 decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14), border: Border.all(color: start ? LughzTheme.mint : end ? LughzTheme.gold : Colors.white12, width: start || end ? 2 : 1)),
                 alignment: Alignment.center,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'cloud_service.dart';
 import 'hint_service.dart';
@@ -7,25 +9,46 @@ import 'progress_service.dart';
 /// is called; transient failures deliberately leave queued work untouched.
 class SyncService {
   final ProgressService _progress = ProgressService();
+  static Future<void> _syncTail = Future<void>.value();
 
+  /// Serialize all sync entry points (startup, resume, reconnect and UI).
+  /// This prevents two callers from consuming the same queue concurrently.
   Future<int> syncPending() async {
+    final previous = _syncTail;
+    final release = Completer<void>();
+    _syncTail = release.future;
+    await previous;
+    try {
+      return await _syncPendingForCurrentAccount();
+    } finally {
+      release.complete();
+    }
+  }
+
+  Future<int> _syncPendingForCurrentAccount() async {
     final client = CloudService.client;
     final user = CloudService.currentUser;
     if (client == null || user == null) return 0;
-    final queue = await _progress.pendingSync();
+    final ownerId = user.id;
+    final queue = await _progress.pendingSync(scope: ownerId);
+    // Never upload legacy/unowned entries or records created by another
+    // account. They remain in their own local namespace for later recovery.
+    final ownedQueue = queue.where((item) => item['ownerId'] == ownerId).toList();
     var synced = 0;
 
     // Register offline hint use before level completions so the server can
     // derive no-hint eligibility from its own hint ledger.
-    await _syncHintEntitlements(client);
+    await _syncHintEntitlements(client, ownerId);
+    if (CloudService.currentUser?.id != ownerId) return 0;
 
-    final ordered = [...queue]..sort((a, b) {
+    final ordered = [...ownedQueue]..sort((a, b) {
       final aMission = a['type'] == 'mission' || a['type'] == 'weekly_mission' ? 1 : 0;
       final bMission = b['type'] == 'mission' || b['type'] == 'weekly_mission' ? 1 : 0;
       return aMission.compareTo(bMission);
     });
 
     for (final item in ordered) {
+      if (CloudService.currentUser?.id != ownerId) break;
       final type = item['type'] as String? ?? 'level';
       final queueKey = item['queueKey'] as String? ?? (item['levelId'] as String? ?? '');
       if (queueKey.isEmpty) continue;
@@ -43,10 +66,11 @@ class SyncService {
                   'p_week_start': item['weekStart'],
                 });
           final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
-          if (data['ok'] == true) {
+          if (data['ok'] == true && CloudService.currentUser?.id == ownerId) {
             final localXp = (item['xpEarned'] as num?)?.toInt() ?? 0;
             await _progress.removePending(
               queueKey,
+              scope: ownerId,
               xpIncludedInCloud: data['already_claimed'] == true ? 0 : localXp,
               xpDiscardedLocally: data['already_claimed'] == true ? localXp : 0,
             );
@@ -77,10 +101,11 @@ class SyncService {
           });
         }
         final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
-        if (data['ok'] == true) {
+        if (data['ok'] == true && CloudService.currentUser?.id == ownerId) {
           final alreadyCompleted = data['already_completed'] == true;
           await _progress.removePending(
             queueKey,
+            scope: ownerId,
             xpIncludedInCloud: alreadyCompleted ? 0 : ((item['xpEarned'] as num?)?.toInt() ?? 0),
             xpDiscardedLocally: alreadyCompleted ? ((item['xpEarned'] as num?)?.toInt() ?? 0) : 0,
             starsIncludedInCloud: (data['stars_added'] as num?)?.toInt() ?? 0,
@@ -95,10 +120,12 @@ class SyncService {
       }
     }
 
-    await _syncAchievements(client);
+    if (CloudService.currentUser?.id != ownerId) return synced;
+    await _syncAchievements(client, ownerId);
 
     try {
-      final userId = user.id;
+      if (CloudService.currentUser?.id != ownerId) return synced;
+      final userId = ownerId;
       final progressRows = await client
           .from('player_progress')
           .select('level_id,is_completed')
@@ -126,8 +153,10 @@ class SyncService {
           .select('hearts,next_heart_at')
           .eq('player_id', userId)
           .maybeSingle();
+      if (CloudService.currentUser?.id != ownerId) return synced;
       final ids = progressRows.where((row) => row['is_completed'] == true).map<String>((row) => row['level_id'] as String).toList();
       await _progress.mergeCloudState(
+        scope: ownerId,
         completedIds: ids,
         cloudCoins: (wallet?['coins'] as num?)?.toInt(),
         cloudXp: (stats?['xp'] as num?)?.toInt(),
@@ -145,6 +174,7 @@ class SyncService {
         secondHints: secondHints,
         hearts: (hintWallet?['hearts'] as num?)?.toInt(),
         nextHeartAt: DateTime.tryParse(hintWallet?['next_heart_at'] as String? ?? ''),
+        scope: ownerId,
       );
     } catch (_) {
       // An upload may have succeeded even if the follow-up snapshot is offline.
@@ -152,9 +182,11 @@ class SyncService {
     return synced;
   }
 
-  Future<void> _syncHintEntitlements(SupabaseClient client) async {
-    final pending = await HintService.instance.pendingEntitlements();
+  Future<void> _syncHintEntitlements(SupabaseClient client, String ownerId) async {
+    final pending = await HintService.instance.pendingEntitlements(scope: ownerId);
+    if (CloudService.currentUser?.id != ownerId) return;
     for (final event in pending) {
+      if (CloudService.currentUser?.id != ownerId) break;
       final type = event['type'] as String?;
       final levelId = event['levelId'] as String?;
       final eventKey = event['eventKey'] as String?;
@@ -163,13 +195,14 @@ class SyncService {
         final rpc = type == 'first_hint' ? 'unlock_first_hint_heart_secure' : 'claim_rewarded_second_hint_secure';
         final result = await client.rpc(rpc, params: {'p_level_id': levelId});
         final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
-        if (data['ok'] == true) {
-          await HintService.instance.removePending(eventKey);
+        if (data['ok'] == true && CloudService.currentUser?.id == ownerId) {
+          await HintService.instance.removePending(eventKey, scope: ownerId);
           if (type == 'first_hint' && data['hearts'] is num) {
             await HintService.instance.mergeCloudState(
               firstHints: [levelId], secondHints: const [],
               hearts: (data['hearts'] as num).toInt(),
               nextHeartAt: DateTime.tryParse(data['next_heart_at'] as String? ?? ''),
+              scope: ownerId,
             );
           }
         }
@@ -180,10 +213,11 @@ class SyncService {
     }
   }
 
-  Future<void> _syncAchievements(SupabaseClient client) async {
+  Future<void> _syncAchievements(SupabaseClient client, String ownerId) async {
+    if (CloudService.currentUser?.id != ownerId) return;
     try {
-      final codes = (await _progress.achievements()).toList()..sort();
-      if (codes.isNotEmpty) {
+      final codes = (await _progress.achievements(scope: ownerId)).toList()..sort();
+      if (codes.isNotEmpty && CloudService.currentUser?.id == ownerId) {
         await client.rpc('sync_player_achievements_secure', params: {'p_codes': codes});
       }
     } catch (_) {

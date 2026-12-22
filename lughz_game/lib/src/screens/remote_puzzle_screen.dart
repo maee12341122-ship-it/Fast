@@ -8,6 +8,7 @@ import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
+import '../services/level_attempt_service.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'hard_mode_clock.dart';
@@ -27,6 +28,8 @@ class RemotePuzzleScreen extends StatefulWidget {
 class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   final _answer = TextEditingController();
   final _progress = ProgressService();
+  final _attemptService = LevelAttemptService();
+  Timer? _attemptTimer;
   String _feedback = '';
   String? _selected;
   bool _busy = false;
@@ -36,6 +39,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   bool _secondHintUnlocked = false;
   bool _memoryResolving = false;
   int _attempts = 0;
+  int _totalWrongAttempts = 0;
+  int _cooldownSeconds = 0;
+  bool _attemptLocked = false;
   bool _hardTimeExpired = false;
   final Set<String> _multiSelected = {};
   final Map<String, String> _pairSelections = {};
@@ -53,6 +59,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     _orderedItems = [...level.groupItems]..shuffle(math.Random());
     _mazePath.add(level.mazeStart);
     _restoreHints();
+    _restoreAttempts();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       PuzzleGuide.showFirstVisit(context, level.type);
     });
@@ -60,6 +67,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
 
   @override
   void dispose() {
+    _attemptTimer?.cancel();
     _answer.dispose();
     super.dispose();
   }
@@ -68,6 +76,53 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     final first = await _progress.hasFirstHint(level.id);
     final second = await _progress.hasSecondHint(level.id);
     if (mounted) setState(() { _hintShown = first || second; _secondHintUnlocked = second; });
+  }
+
+  Future<void> _restoreAttempts() async {
+    Map<String, dynamic> state;
+    final client = CloudService.client;
+    if (client != null && CloudService.currentUser != null) {
+      try {
+        final raw = await client.rpc('get_level_attempt_state_secure', params: {
+          'p_level_id': level.id,
+        });
+        state = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      } catch (_) {
+        return; // The server remains authoritative; never replace it with local time.
+      }
+      if (state['ok'] != true) return;
+    } else {
+      state = await _attemptService.state(level.id);
+    }
+    if (!mounted) return;
+    final isLocked = state['locked'] == true;
+    final seconds = (state['remaining_seconds'] as num?)?.toInt() ??
+        (state['remainingSeconds'] as num?)?.toInt() ?? 0;
+    setState(() {
+      _attempts = (state['wrong_attempts'] as num?)?.toInt() ??
+          (state['wrongAttempts'] as num?)?.toInt() ?? 0;
+      _totalWrongAttempts = (state['total_wrong_attempts'] as num?)?.toInt() ??
+          (state['totalWrongAttempts'] as num?)?.toInt() ?? _attempts;
+      _attemptLocked = isLocked;
+      _cooldownSeconds = seconds;
+    });
+    if (_attemptLocked) _startAttemptCooldown();
+  }
+
+  void _startAttemptCooldown() {
+    _attemptTimer?.cancel();
+    _attemptTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        _restoreAttempts();
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
+    });
   }
 
   Future<bool> _confirmExit() async {
@@ -94,18 +149,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       setState(() => _feedback = 'هذا المحتوى يحتاج إلى اتصال بالإنترنت حالياً.');
       return;
     }
-    if (value.isEmpty || _busy || _won) return;
+    if (value.isEmpty || _busy || _won || _attemptLocked) return;
     setState(() {
       _busy = true;
       _feedback = '';
     });
     try {
       final signedIn = CloudService.currentUser != null;
-      final stars = _hardTimeExpired
+      final stars = _hardTimeExpired || _hintShown || _totalWrongAttempts >= 2
           ? 1
-          : (_attempts == 0 && !_hintShown
-              ? 3
-              : (_attempts < 3 ? 2 : 1));
+          : (_totalWrongAttempts == 1 ? 2 : 3);
       final proof = _interactiveProof();
       final isInteractiveProof = proof != null;
       final raw = signedIn
@@ -134,6 +187,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       final result =
           raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
       if (result['ok'] == true) {
+        if (!signedIn) await _attemptService.clear(level.id);
         await _progress.complete(
           level.id,
           difficulty: level.difficulty,
@@ -163,14 +217,39 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         unawaited(GameSettingsService.successFeedback());
       } else {
         if (!mounted) return;
+        final code = result['code']?.toString();
+        final isWrong = code == 'wrong_answer' || code == 'attempts_locked' ||
+            code == 'invalid_memory_board' || code == 'invalid_memory_pair' ||
+            code == 'incomplete_memory_pairs' || code == 'invalid_maze_path' ||
+            code == 'invalid_interaction_proof';
+        Map<String, dynamic> attemptState = result;
+        if (isWrong && !signedIn) {
+          attemptState = await _attemptService.recordWrong(level.id);
+        }
+        if (!mounted) return;
+        final serverWrong = (attemptState['wrong_attempts'] as num?)?.toInt();
+        final localWrong = (attemptState['wrongAttempts'] as num?)?.toInt();
+        final serverTotal = (attemptState['total_wrong_attempts'] as num?)?.toInt();
+        final localTotal = (attemptState['totalWrongAttempts'] as num?)?.toInt();
+        final locked = attemptState['locked'] == true;
+        final seconds = (attemptState['remaining_seconds'] as num?)?.toInt() ??
+            (attemptState['remainingSeconds'] as num?)?.toInt() ?? 0;
         setState(() {
-          _attempts++;
+          if (isWrong) {
+            _attempts = serverWrong ?? localWrong ?? (_attempts + 1);
+            _totalWrongAttempts = serverTotal ?? localTotal ?? (_totalWrongAttempts + 1);
+            _attemptLocked = locked;
+            _cooldownSeconds = seconds;
+          }
           _busy = false;
-          _feedback = result['code'] == 'wrong_answer'
-              ? 'ليست الإجابة الصحيحة. راجع المعطيات وحاول من جديد.'
-              : 'لم نتمكن من التحقق من الإجابة الآن. حاول مجددًا بعد قليل.';
+          _feedback = locked
+              ? 'انتهت المحاولتان. انتظر $_cooldownSeconds ثانية ثم حاول مجددًا.'
+              : isWrong
+                  ? 'ليست الإجابة الصحيحة. تبقّت ${attemptState['attempts_remaining'] ?? attemptState['attemptsRemaining'] ?? 1} محاولة.'
+                  : 'لم نتمكن من التحقق من الإجابة الآن. حاول مجددًا بعد قليل.';
         });
-        if (result['code'] == 'wrong_answer') unawaited(GameSettingsService.wrongFeedback());
+        if (locked) _startAttemptCooldown();
+        if (isWrong) unawaited(GameSettingsService.wrongFeedback());
       }
     } catch (_) {
       if (mounted) {
@@ -581,10 +660,10 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                       level.type != PuzzleType.memoryMatch &&
                       level.type != PuzzleType.mazePath)
                     _remoteAction(
-                      label: _busy ? 'جارٍ التحقق...' : 'تأكيد الإجابة',
+                      label: _busy ? 'جارٍ التحقق...' : _attemptLocked ? 'انتظر $_cooldownSeconds ثانية' : 'تأكيد الإجابة',
                       icon: Icons.bolt_rounded,
                       loading: _busy,
-                      onTap: _busy ? null : _submitCurrentInteraction,
+                      onTap: _busy || _attemptLocked ? null : _submitCurrentInteraction,
                     ),
                 ],
               ),

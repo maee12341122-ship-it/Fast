@@ -37,37 +37,50 @@ class HintService {
   }
 
   String get _scope => CloudService.currentUser?.id ?? 'guest_device';
-  String _key(String name) => '${_prefix}_${name}_$_scope';
+  String _key(String name, [String? scope]) =>
+      '${_prefix}_${name}_${scope ?? _scope}';
 
   DateTime? _parseDate(Object? value) {
     if (value is! String || value.isEmpty) return null;
     return DateTime.tryParse(value)?.toLocal();
   }
 
-  Future<void> _migrateLegacyEntitlements(SharedPreferences prefs) async {
-    final marker = _key('legacy_migrated');
+  Future<void> _migrateLegacyEntitlements(
+    SharedPreferences prefs, {
+    String? scope,
+  }) async {
+    final activeScope = scope ?? _scope;
+    final marker = _key('legacy_migrated', activeScope);
     if (prefs.getBool(marker) == true) return;
 
-    final legacyFirstKey = _scope == 'guest_device'
+    final legacyFirstKey = activeScope == 'guest_device'
         ? 'lughz_hint1_unlocked_levels_v1'
-        : 'lughz_hint1_unlocked_levels_v1_$_scope';
-    final first = (prefs.getStringList(_key('first')) ?? <String>[]).toSet();
+        : 'lughz_hint1_unlocked_levels_v1_$activeScope';
+    final first =
+        (prefs.getStringList(_key('first', activeScope)) ?? <String>[]).toSet();
     first.addAll(prefs.getStringList(legacyFirstKey) ?? const <String>[]);
-    final second = (prefs.getStringList(_key('second')) ?? <String>[]).toSet();
+    final second =
+        (prefs.getStringList(_key('second', activeScope)) ?? <String>[]).toSet();
     // The previous rewarded-hint implementation stored guest entitlements
     // only on-device. Import those only into the guest scope; do not leak them
     // into a different signed-in account on a shared device.
-    if (_scope == 'guest_device') {
+    if (activeScope == 'guest_device') {
       second.addAll(prefs.getStringList('lughz_hint2_unlocked_levels_v1') ?? const <String>[]);
     }
-    await prefs.setStringList(_key('first'), first.toList()..sort());
-    await prefs.setStringList(_key('second'), second.toList()..sort());
+    await prefs.setStringList(
+        _key('first', activeScope), first.toList()..sort());
+    await prefs.setStringList(
+        _key('second', activeScope), second.toList()..sort());
     await prefs.setBool(marker, true);
   }
 
-  Future<Map<String, dynamic>> _readHeartState(SharedPreferences prefs) async {
-    await _migrateLegacyEntitlements(prefs);
-    final raw = prefs.getString(_key('wallet'));
+  Future<Map<String, dynamic>> _readHeartState(
+    SharedPreferences prefs, {
+    String? scope,
+  }) async {
+    final activeScope = scope ?? _scope;
+    await _migrateLegacyEntitlements(prefs, scope: activeScope);
+    final raw = prefs.getString(_key('wallet', activeScope));
     final now = clock();
     var hearts = maxHearts;
     DateTime? nextHeartAt;
@@ -99,37 +112,46 @@ class HintService {
       'hearts': hearts,
       'nextHeartAt': nextHeartAt?.toUtc().toIso8601String(),
     };
-    await prefs.setString(_key('wallet'), jsonEncode(normalized));
+    await prefs.setString(
+        _key('wallet', activeScope), jsonEncode(normalized));
     return normalized;
   }
 
-  Future<int> hearts() async {
+  Future<int> hearts({String? scope}) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    final state = await _readHeartState(prefs);
+    final state = await _readHeartState(prefs, scope: activeScope);
     return state['hearts'] as int;
   }
 
-  Future<DateTime?> nextHeartAt() async {
+  Future<DateTime?> nextHeartAt({String? scope}) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    final state = await _readHeartState(prefs);
+    final state = await _readHeartState(prefs, scope: activeScope);
     return _parseDate(state['nextHeartAt']);
   }
 
-  Future<Set<String>> _unlocked(String name) async {
+  Future<Set<String>> _unlocked(String name, {String? scope}) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    await _migrateLegacyEntitlements(prefs);
-    return (prefs.getStringList(_key(name)) ?? <String>[]).toSet();
+    await _migrateLegacyEntitlements(prefs, scope: activeScope);
+    return (prefs.getStringList(_key(name, activeScope)) ?? <String>[]).toSet();
   }
 
-  Future<bool> hasFirstHint(String levelId) async =>
-      (await _unlocked('first')).contains(levelId);
+  Future<bool> hasFirstHint(String levelId, {String? scope}) async =>
+      (await _unlocked('first', scope: scope)).contains(levelId);
 
-  Future<bool> hasSecondHint(String levelId) async =>
-      (await _unlocked('second')).contains(levelId);
+  Future<bool> hasSecondHint(String levelId, {String? scope}) async =>
+      (await _unlocked('second', scope: scope)).contains(levelId);
 
-  Future<void> _queue(String type, String levelId) async {
+  Future<void> _queue(
+    String type,
+    String levelId, {
+    String? scope,
+  }) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    final key = _key('pending');
+    final key = _key('pending', activeScope);
     List<Map<String, dynamic>> queue = [];
     final raw = prefs.getString(key);
     if (raw != null) {
@@ -153,9 +175,11 @@ class HintService {
     await prefs.setString(key, jsonEncode(queue));
   }
 
-  Future<List<Map<String, dynamic>>> pendingEntitlements() async {
+  Future<List<Map<String, dynamic>>> pendingEntitlements(
+      {String? scope}) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key('pending'));
+    final raw = prefs.getString(_key('pending', activeScope));
     if (raw == null) return [];
     try {
       return (jsonDecode(raw) as List)
@@ -167,90 +191,123 @@ class HintService {
     }
   }
 
-  Future<void> removePending(String eventKey) async {
+  Future<void> removePending(String eventKey, {String? scope}) async {
+    final activeScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    final queue = await pendingEntitlements();
+    final queue = await pendingEntitlements(scope: activeScope);
     queue.removeWhere((e) => e['eventKey'] == eventKey);
-    await prefs.setString(_key('pending'), jsonEncode(queue));
+    await prefs.setString(
+        _key('pending', activeScope), jsonEncode(queue));
   }
 
   /// Unlocks first hint exactly once per player and level.
   /// Local persistence is immediate, so an offline player never loses a hint
   /// after restarting. A server entitlement is queued when connected.
-  Future<bool> unlockFirstHint(String levelId) => _serialize(() async {
-    final normalizedId = levelId.trim();
-    if (normalizedId.isEmpty) return false;
-    if (await hasFirstHint(normalizedId)) return true;
+  Future<bool> unlockFirstHint(String levelId, {String? scope}) {
+    final activeScope = scope ?? _scope;
+    return _serialize(() async {
+      final normalizedId = levelId.trim();
+      if (normalizedId.isEmpty) return false;
+      if (await hasFirstHint(normalizedId, scope: activeScope)) return true;
 
-    // When signed in and online, let the server atomically reserve the heart
-    // before revealing the hint. Network failures fall back to the cached
-    // local wallet so offline play remains possible.
-    final cloud = CloudService.client;
-    if (cloud != null && CloudService.currentUser != null) {
-      try {
-        final result = await cloud.rpc(
-          'unlock_first_hint_heart_secure',
-          params: {'p_level_id': normalizedId},
-        );
-        final data = result is Map
-            ? Map<String, dynamic>.from(result)
-            : <String, dynamic>{};
-        if (data['ok'] != true) return false;
+      // When signed in and online, let the server atomically reserve the heart
+      // before revealing the hint. Network failures fall back to the cached
+      // local wallet so offline play remains possible.
+      final cloud = CloudService.client;
+      if (cloud != null &&
+          activeScope != 'guest_device' &&
+          CloudService.currentUser?.id == activeScope) {
+        try {
+          final result = await cloud.rpc(
+            'unlock_first_hint_heart_secure',
+            params: {'p_level_id': normalizedId},
+          );
+          final data = result is Map
+              ? Map<String, dynamic>.from(result)
+              : <String, dynamic>{};
+          if (data['ok'] != true || CloudService.currentUser?.id != activeScope) {
+            return false;
+          }
 
-        final prefs = await SharedPreferences.getInstance();
-        final unlocked = (prefs.getStringList(_key('first')) ?? <String>[]).toSet()
-          ..add(normalizedId);
-        await prefs.setStringList(_key('first'), unlocked.toList()..sort());
-        if (data['hearts'] is num) {
-          await prefs.setString(_key('wallet'), jsonEncode({
-            'hearts': (data['hearts'] as num).toInt().clamp(0, maxHearts),
-            'nextHeartAt': data['next_heart_at'] as String?,
-          }));
+          final prefs = await SharedPreferences.getInstance();
+          final unlocked =
+              (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
+                  .toSet()
+                ..add(normalizedId);
+          await prefs.setStringList(
+            _key('first', activeScope),
+            unlocked.toList()..sort(),
+          );
+          if (data['hearts'] is num) {
+            await prefs.setString(
+              _key('wallet', activeScope),
+              jsonEncode({
+                'hearts': (data['hearts'] as num).toInt().clamp(0, maxHearts),
+                'nextHeartAt': data['next_heart_at'] as String?,
+              }),
+            );
+          }
+          await removePending('first_hint:$normalizedId', scope: activeScope);
+          return true;
+        } catch (_) {
+          // Fall through to the local queue while the network is unavailable.
         }
-        await removePending('first_hint:$normalizedId');
-        return true;
-      } catch (_) {
-        // Fall through to the local queue while the network is unavailable.
       }
-    }
 
-    final prefs = await SharedPreferences.getInstance();
-    final wallet = await _readHeartState(prefs);
-    final available = wallet['hearts'] as int;
-    if (available <= 0) return false;
+      final prefs = await SharedPreferences.getInstance();
+      final wallet = await _readHeartState(prefs, scope: activeScope);
+      final available = wallet['hearts'] as int;
+      if (available <= 0) return false;
 
-    final unlocked = (prefs.getStringList(_key('first')) ?? <String>[]).toSet();
-    if (unlocked.contains(normalizedId)) return true;
+      final unlocked =
+          (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
+              .toSet();
+      if (unlocked.contains(normalizedId)) return true;
 
-    final remaining = available - 1;
-    final now = clock();
-    var next = _parseDate(wallet['nextHeartAt']);
-    if (available == maxHearts) next = now.add(heartInterval);
-    if (remaining == maxHearts) next = null;
-    await prefs.setString(_key('wallet'), jsonEncode({
-      'hearts': remaining,
-      'nextHeartAt': next?.toUtc().toIso8601String(),
-    }));
-    unlocked.add(normalizedId);
-    await prefs.setStringList(_key('first'), unlocked.toList()..sort());
-    await _queue('first_hint', normalizedId);
-    return true;
-  });
+      final remaining = available - 1;
+      final now = clock();
+      var next = _parseDate(wallet['nextHeartAt']);
+      if (available == maxHearts) next = now.add(heartInterval);
+      if (remaining == maxHearts) next = null;
+      await prefs.setString(
+        _key('wallet', activeScope),
+        jsonEncode({
+          'hearts': remaining,
+          'nextHeartAt': next?.toUtc().toIso8601String(),
+        }),
+      );
+      unlocked.add(normalizedId);
+      await prefs.setStringList(
+        _key('first', activeScope),
+        unlocked.toList()..sort(),
+      );
+      await _queue('first_hint', normalizedId, scope: activeScope);
+      return true;
+    });
+  }
 
   /// Must be called only after RewardedHintAds reports onUserEarnedReward.
   /// Repeated calls for the same level are idempotent.
-  Future<bool> grantRewardedSecondHint(String levelId) => _serialize(() async {
-    final normalizedId = levelId.trim();
-    if (normalizedId.isEmpty) return false;
-    final prefs = await SharedPreferences.getInstance();
-    await _migrateLegacyEntitlements(prefs);
-    final unlocked = (prefs.getStringList(_key('second')) ?? <String>[]).toSet();
-    if (unlocked.contains(normalizedId)) return true;
-    unlocked.add(normalizedId);
-    await prefs.setStringList(_key('second'), unlocked.toList()..sort());
-    await _queue('second_hint', normalizedId);
-    return true;
-  });
+  Future<bool> grantRewardedSecondHint(String levelId, {String? scope}) {
+    final activeScope = scope ?? _scope;
+    return _serialize(() async {
+      final normalizedId = levelId.trim();
+      if (normalizedId.isEmpty) return false;
+      final prefs = await SharedPreferences.getInstance();
+      await _migrateLegacyEntitlements(prefs, scope: activeScope);
+      final unlocked =
+          (prefs.getStringList(_key('second', activeScope)) ?? <String>[])
+              .toSet();
+      if (unlocked.contains(normalizedId)) return true;
+      unlocked.add(normalizedId);
+      await prefs.setStringList(
+        _key('second', activeScope),
+        unlocked.toList()..sort(),
+      );
+      await _queue('second_hint', normalizedId, scope: activeScope);
+      return true;
+    });
+  }
 
   /// Pulls account entitlements and heart balance after login/sync.
   Future<void> mergeCloudState({
@@ -258,33 +315,52 @@ class HintService {
     required List<String> secondHints,
     int? hearts,
     DateTime? nextHeartAt,
-  }) => _serialize(() async {
-    final prefs = await SharedPreferences.getInstance();
-    final first = (prefs.getStringList(_key('first')) ?? <String>[]).toSet()
-      ..addAll(firstHints);
-    final second = (prefs.getStringList(_key('second')) ?? <String>[]).toSet()
-      ..addAll(secondHints);
-    await prefs.setStringList(_key('first'), first.toList()..sort());
-    await prefs.setStringList(_key('second'), second.toList()..sort());
+    String? scope,
+  }) {
+    final activeScope = scope ?? _scope;
+    return _serialize(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final first =
+          (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
+              .toSet()
+            ..addAll(firstHints);
+      final second =
+          (prefs.getStringList(_key('second', activeScope)) ?? <String>[])
+              .toSet()
+            ..addAll(secondHints);
+      await prefs.setStringList(
+        _key('first', activeScope),
+        first.toList()..sort(),
+      );
+      await prefs.setStringList(
+        _key('second', activeScope),
+        second.toList()..sort(),
+      );
 
-    final pending = await pendingEntitlements();
-    final awaitingFirstHintAck = pending.any((event) => event['type'] == 'first_hint');
-    if (hearts != null && !awaitingFirstHintAck) {
-      await prefs.setString(_key('wallet'), jsonEncode({
-        'hearts': hearts.clamp(0, maxHearts),
-        'nextHeartAt': nextHeartAt?.toUtc().toIso8601String(),
-      }));
-    }
-  });
+      final pending = await pendingEntitlements(scope: activeScope);
+      final awaitingFirstHintAck =
+          pending.any((event) => event['type'] == 'first_hint');
+      if (hearts != null && !awaitingFirstHintAck) {
+        await prefs.setString(
+          _key('wallet', activeScope),
+          jsonEncode({
+            'hearts': hearts.clamp(0, maxHearts),
+            'nextHeartAt': nextHeartAt?.toUtc().toIso8601String(),
+          }),
+        );
+      }
+    });
+  }
 
   @visibleForTesting
   void setClockForTesting(DateTime Function() value) => clock = value;
 
   @visibleForTesting
   Future<void> resetForTesting() async {
+    final activeScope = _scope;
     final prefs = await SharedPreferences.getInstance();
     for (final name in ['wallet', 'first', 'second', 'pending', 'legacy_migrated']) {
-      await prefs.remove(_key(name));
+      await prefs.remove(_key(name, activeScope));
     }
     clock = DateTime.now;
     _operationTail = Future<void>.value();

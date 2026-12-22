@@ -4,8 +4,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'in_app_notification_service.dart';
 import 'hint_service.dart';
 import 'game_settings_service.dart';
+import 'cloud_service.dart';
+import 'player_data_reset_service.dart';
 
 class ProgressService {
+  ProgressService({String Function()? scopeResolver})
+      : _scopeResolver = scopeResolver;
+
+  final String Function()? _scopeResolver;
+
+  String get _activeScope =>
+      _scopeResolver?.call() ?? CloudService.currentUser?.id ?? 'guest_device';
+
+  /// Capture the account identity before the first asynchronous operation.
+  /// The one-time player-data reset runs before any account-scoped data is read.
+  Future<_ScopedProgressPreferences> _preferences({String? scope}) async {
+    final activeScope = scope ?? _activeScope;
+    final resetCompleted = await PlayerDataResetService.resetOnce();
+    if (!resetCompleted) {
+      throw StateError('LUGHZ player-data reset could not be completed.');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return _ScopedProgressPreferences(prefs, activeScope);
+  }
+
   static const _completedKey = 'lughz_completed_levels_v1';
   static const _coinsKey = 'lughz_coins_v1';
   static const _hintKey = 'lughz_hints_v1';
@@ -45,8 +67,8 @@ class ProgressService {
         'claimed': <String>[],
       };
 
-  Future<Map<String, dynamic>> weeklyState() async {
-    final p = await SharedPreferences.getInstance();
+  Future<Map<String, dynamic>> weeklyState({String? scope}) async {
+    final p = await _preferences(scope: scope);
     final raw = p.getString(_weeklyKey);
     if (raw == null) return _emptyWeekly();
     final data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
@@ -54,23 +76,23 @@ class ProgressService {
     return data;
   }
 
-  Future<Set<String>> completed() async {
-    final p = await SharedPreferences.getInstance();
+  Future<Set<String>> completed({String? scope}) async {
+    final p = await _preferences(scope: scope);
     return (p.getStringList(_completedKey) ?? <String>[]).toSet();
   }
 
-  Future<int> coins() async {
-    final p = await SharedPreferences.getInstance();
+  Future<int> coins({String? scope}) async {
+    final p = await _preferences(scope: scope);
     return p.getInt(_coinsKey) ?? 0;
   }
 
-  Future<int> hintsUsed() async {
-    final p = await SharedPreferences.getInstance();
+  Future<int> hintsUsed({String? scope}) async {
+    final p = await _preferences(scope: scope);
     return p.getInt(_hintKey) ?? 0;
   }
 
-  Future<int> xp() async {
-    final p = await SharedPreferences.getInstance();
+  Future<int> xp({String? scope}) async {
+    final p = await _preferences(scope: scope);
     final local = p.getInt(_xpKey) ?? 0;
     final cloud = p.getInt(_cloudXpKey) ?? 0;
     final alreadyIncluded = p.getInt(_syncedLocalXpKey) ?? 0;
@@ -79,8 +101,8 @@ class ProgressService {
     return cloud + (local - alreadyIncluded).clamp(0, 1 << 30).toInt();
   }
 
-  Future<int> stars() async {
-    final p = await SharedPreferences.getInstance();
+  Future<int> stars({String? scope}) async {
+    final p = await _preferences(scope: scope);
     final raw = p.getString(_starsKey);
     final data = raw == null
         ? <String, dynamic>{}
@@ -92,18 +114,18 @@ class ProgressService {
     return cloud + (local - alreadyIncluded).clamp(0, 1 << 30).toInt();
   }
 
-  Future<int> streak() async {
-    final p = await SharedPreferences.getInstance();
+  Future<int> streak({String? scope}) async {
+    final p = await _preferences(scope: scope);
     return p.getInt(_streakKey) ?? 0;
   }
 
-  Future<Set<String>> achievements() async {
-    final p = await SharedPreferences.getInstance();
+  Future<Set<String>> achievements({String? scope}) async {
+    final p = await _preferences(scope: scope);
     return (p.getStringList(_achievementKey) ?? <String>[]).toSet();
   }
 
-  Future<Map<String, dynamic>> dailyState() async {
-    final p = await SharedPreferences.getInstance();
+  Future<Map<String, dynamic>> dailyState({String? scope}) async {
+    final p = await _preferences(scope: scope);
     final raw = p.getString(_dailyKey);
     if (raw == null) return _emptyDaily();
     final data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
@@ -130,12 +152,13 @@ class ProgressService {
     int? xpEarned,
     Map<String, dynamic>? proof,
   }) async {
-    final p = await SharedPreferences.getInstance();
+    final ownerId = _activeScope;
+    final p = await _preferences(scope: ownerId);
     // Fixed XP formula is independent of the legacy coin reward field.
     final awardedXp = xpEarned ?? (10 + difficulty * 2 + starsEarned * 2);
     final done = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     final isNew = done.add(levelId);
-    final daily = await dailyState();
+    final daily = await dailyState(scope: ownerId);
     final dailyIds = (daily['completedIds'] as List).cast<String>().toSet();
     // Missions count newly completed stages only; replay farming is not
     // accepted locally when the server's idempotent ledger rejects it.
@@ -170,7 +193,7 @@ class ProgressService {
         await p.setString(_lastDayKey, today);
       }
     }
-    final weekly = await weeklyState();
+    final weekly = await weeklyState(scope: ownerId);
     final weeklyIds = (weekly['completedIds'] as List).cast<String>().toSet();
     if (isNew && weeklyIds.add(levelId)) {
       weekly['completedIds'] = weeklyIds.toList();
@@ -182,7 +205,7 @@ class ProgressService {
     }
 
     // Achievements are permanent once earned, even if a daily streak later resets.
-    final earnedAchievements = await achievements();
+    final earnedAchievements = await achievements(scope: ownerId);
     final priorAchievementCount = earnedAchievements.length;
     final noHintLevels = (p.getStringList(_noHintLevelsKey) ?? <String>[]).toSet();
     if (isNew && !usedHint) {
@@ -262,13 +285,14 @@ class ProgressService {
 
     // Every completion is queued, even when an interaction puzzle has no
     // textual answer. The proof is validated by a dedicated server RPC.
-    final queue = await pendingSync();
+    final queue = await pendingSync(scope: ownerId);
     final pendingIndex = queue.indexWhere(
       (item) => item['queueKey'] == 'level:$levelId',
     );
     if (pendingIndex < 0) {
       queue.add({
         'type': 'level',
+        'ownerId': ownerId,
         'queueKey': 'level:$levelId',
         'levelId': levelId,
         'activityDate': _dayKey(),
@@ -312,8 +336,9 @@ class ProgressService {
 
   Future<bool> claimDailyMission(String code,
       {required int rewardXp}) async {
-    final p = await SharedPreferences.getInstance();
-    final daily = await dailyState();
+    final ownerId = _activeScope;
+    final p = await _preferences(scope: ownerId);
+    final daily = await dailyState(scope: ownerId);
     final claimed =
         (daily['claimed'] as List? ?? const []).cast<String>().toSet();
     if (claimed.contains(code)) return false;
@@ -329,11 +354,12 @@ class ProgressService {
     daily['claimed'] = claimed.toList();
     await p.setString(_dailyKey, jsonEncode(daily));
     await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + rewardXp);
-    final queue = await pendingSync();
+    final queue = await pendingSync(scope: ownerId);
     final queueKey = 'mission:$code:${_dayKey()}';
     if (!queue.any((item) => item['queueKey'] == queueKey)) {
       queue.add({
         'type': 'mission',
+        'ownerId': ownerId,
         'queueKey': queueKey,
         'missionCode': code,
         'activityDate': _dayKey(),
@@ -347,8 +373,9 @@ class ProgressService {
 
   Future<bool> claimWeeklyMission(String code,
       {required int rewardXp}) async {
-    final p = await SharedPreferences.getInstance();
-    final weekly = await weeklyState();
+    final ownerId = _activeScope;
+    final p = await _preferences(scope: ownerId);
+    final weekly = await weeklyState(scope: ownerId);
     final claimed =
         (weekly['claimed'] as List? ?? const []).cast<String>().toSet();
     if (claimed.contains(code)) return false;
@@ -365,12 +392,13 @@ class ProgressService {
     await p.setString(_weeklyKey, jsonEncode(weekly));
     final earnedXp = rewardXp;
     await p.setInt(_xpKey, (p.getInt(_xpKey) ?? 0) + earnedXp);
-    final queue = await pendingSync();
+    final queue = await pendingSync(scope: ownerId);
     final week = _weekKey();
     final queueKey = 'weekly_mission:$code:$week';
     if (!queue.any((item) => item['queueKey'] == queueKey)) {
       queue.add({
         'type': 'weekly_mission',
+        'ownerId': ownerId,
         'queueKey': queueKey,
         'missionCode': code,
         'weekStart': week,
@@ -382,8 +410,8 @@ class ProgressService {
     return true;
   }
 
-  Future<List<Map<String, dynamic>>> pendingSync() async {
-    final p = await SharedPreferences.getInstance();
+  Future<List<Map<String, dynamic>>> pendingSync({String? scope}) async {
+    final p = await _preferences(scope: scope);
     final raw = p.getString(_pendingKey);
     if (raw == null) return <Map<String, dynamic>>[];
     return (jsonDecode(raw) as List)
@@ -393,12 +421,13 @@ class ProgressService {
 
   Future<void> removePending(
     String queueKey, {
+    String? scope,
     int xpIncludedInCloud = 0,
     int xpDiscardedLocally = 0,
     int starsIncludedInCloud = 0,
   }) async {
-    final p = await SharedPreferences.getInstance();
-    final queue = await pendingSync();
+    final p = await _preferences(scope: scope);
+    final queue = await pendingSync(scope: scope);
     queue.removeWhere(
         (e) => e['queueKey'] == queueKey || e['levelId'] == queueKey);
     await p.setString(_pendingKey, jsonEncode(queue));
@@ -419,18 +448,19 @@ class ProgressService {
   }
 
   Future<String?> lastSyncedAt() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await _preferences();
     return p.getString(_syncedKey);
   }
 
   Future<void> mergeCloudState({
+    String? scope,
     required List<String> completedIds,
     int? cloudCoins,
     int? cloudXp,
     int? cloudStars,
     List<String>? cloudAchievementIds,
   }) async {
-    final p = await SharedPreferences.getInstance();
+    final p = await _preferences(scope: scope);
     final local = (p.getStringList(_completedKey) ?? <String>[]).toSet();
     local.addAll(completedIds);
     await p.setStringList(_completedKey, local.toList()..sort());
@@ -449,7 +479,7 @@ class ProgressService {
   }
 
   Future<void> resetForTesting() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await _preferences();
     for (final key in [
       _completedKey,
       _coinsKey,
@@ -472,4 +502,28 @@ class ProgressService {
       await p.remove(key);
     }
   }
+}
+
+
+/// SharedPreferences facade that namespaces every progress key by account.
+/// Capturing [scope] when a service method starts prevents a mid-operation
+/// auth change from silently changing the key namespace of that operation.
+class _ScopedProgressPreferences {
+  _ScopedProgressPreferences(this._prefs, this.scope);
+
+  final SharedPreferences _prefs;
+  final String scope;
+
+  String _key(String key) => 'lughz_progress_v2_${scope}_$key';
+
+  int? getInt(String key) => _prefs.getInt(_key(key));
+  String? getString(String key) => _prefs.getString(_key(key));
+  List<String>? getStringList(String key) => _prefs.getStringList(_key(key));
+
+  Future<bool> setInt(String key, int value) => _prefs.setInt(_key(key), value);
+  Future<bool> setString(String key, String value) =>
+      _prefs.setString(_key(key), value);
+  Future<bool> setStringList(String key, List<String> value) =>
+      _prefs.setStringList(_key(key), value);
+  Future<bool> remove(String key) => _prefs.remove(_key(key));
 }

@@ -15,6 +15,19 @@ def releaseSigningConfigured = [
     value != null && !value.trim().isEmpty()
 }
 
+def releaseTaskRequested = gradle.startParameter.taskNames.any { taskName ->
+    def normalized = taskName.toLowerCase()
+    normalized.contains("assemblerelease") || normalized.contains("bundlerelease")
+}
+
+if (releaseTaskRequested && !releaseSigningConfigured) {
+    throw new GradleException(
+        "A production Release build requires CM_KEYSTORE_PATH, " +
+        "CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD. " +
+        "Debug signing is never permitted for Release builds."
+    )
+}
+
 android {
     namespace "com.lughz.game"
 
@@ -79,11 +92,12 @@ android {
             // this rule some google_mobile_ads 9.3.0 release builds crash
             // before Flutter starts (InitializationProvider / WorkDatabase).
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig(
-                releaseSigningConfigured
-                    ? signingConfigs.release
-                    : signingConfigs.debug
-            )
+            // Do not silently sign production artifacts with the debug key.
+            // Without a release identity the release variant remains unsigned,
+            // and the task guard above rejects Release packaging altogether.
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

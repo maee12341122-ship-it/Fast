@@ -139,7 +139,23 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
     if (client == null || uid == null || targetId == uid) return;
     setState(() { busy = true; message = ''; });
     try {
-      await client.from('friendships').insert({'requester_id': uid, 'addressee_id': targetId, 'status': 'pending'});
+      final raw = await client.rpc('send_friend_request_secure', params: {
+        'p_addressee_id': targetId,
+      });
+      final result = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (result['ok'] != true) {
+        final code = result['code']?.toString();
+        if (mounted) {
+          setState(() => message = switch (code) {
+            'already_friends' => 'هذا اللاعب موجود بالفعل في قائمة أصدقائك.',
+            'incoming_request_exists' => 'لديك طلب صداقة وارد من هذا اللاعب؛ افتح الإشعارات لقبوله.',
+            'blocked' => 'لا يمكن إرسال طلب صداقة لهذا اللاعب.',
+            'request_already_pending' => 'طلب الصداقة مرسل بالفعل وينتظر الرد.',
+            _ => 'تعذر إرسال طلب الصداقة. حاول مرة أخرى.',
+          });
+        }
+        return;
+      }
       if (mounted) setState(() => message = 'تم إرسال طلب الصداقة.');
       await load();
     } catch (_) {
@@ -159,12 +175,22 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
     }
     setState(() { busy = true; message = ''; });
     try {
-      await client.from('player_challenges').insert({
-        'challenger_id': uid,
-        'opponent_id': targetId,
-        'level_id': levels.first.id,
-        'status': 'pending',
+      final raw = await client.rpc('create_player_challenge_secure', params: {
+        'p_opponent_id': targetId,
+        'p_level_id': levels.isEmpty ? null : levels.first.id,
       });
+      final result = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (result['ok'] != true) {
+        final code = result['code']?.toString();
+        if (mounted) {
+          setState(() => message = code == 'accepted_friendship_required'
+              ? 'أضف اللاعب إلى أصدقائك أولًا.'
+              : code == 'challenge_already_pending'
+                  ? 'توجد دعوة مباراة معلّقة بينكما بالفعل.'
+                  : 'تعذر إرسال دعوة المباراة. حاول مرة أخرى.');
+        }
+        return;
+      }
       if (mounted) setState(() => message = 'أُرسلت دعوة المباراة.');
       await load();
     } catch (_) {

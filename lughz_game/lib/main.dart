@@ -10,14 +10,22 @@ import 'src/services/game_settings_service.dart';
 import 'src/services/remote_content_service.dart';
 import 'src/services/rewarded_hint_ads.dart';
 import 'src/services/sync_service.dart';
+import 'src/services/player_data_reset_service.dart';
 
 /// Starts the game UI before waiting for optional platform services.
 ///
 /// This is important on first launch and on devices where a platform channel
 /// (for example SharedPreferences or Google Mobile Ads) is slow or unavailable.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
+
+  // Player progress, balances, hints and local sync queues are intentionally
+  // reset once for the new game-data season. Login credentials/settings remain.
+  final localResetComplete = await PlayerDataResetService.resetOnce();
+  if (!localResetComplete) {
+    debugPrint('LUGHZ local player-data reset failed; cloud sync will stay disabled.');
+  }
 
   // Freeze the packaged catalogue before anything (cloud refresh, CMS) can
   // modify the shared worlds/levels lists. See RemoteContentService.
@@ -28,7 +36,7 @@ void main() {
   // None of these optional services is allowed to delay or block the game UI.
   unawaited(_loadLocalSettingsSafely());
   unawaited(_initializeAdsSafely());
-  unawaited(_initializeCloudServices());
+  unawaited(_initializeCloudServices(allowSync: localResetComplete));
 }
 
 void _installErrorHandlers() {
@@ -71,7 +79,7 @@ Future<void> _initializeAdsSafely() async {
   }
 }
 
-Future<void> _initializeCloudServices() async {
+Future<void> _initializeCloudServices({required bool allowSync}) async {
   try {
     await CloudService.initialize();
   } catch (error, stack) {
@@ -91,6 +99,8 @@ Future<void> _initializeCloudServices() async {
     debugPrint('ADMIN STATUS ERROR: $error');
     debugPrintStack(stackTrace: stack);
   }
+
+  if (!allowSync) return;
 
   try {
     await SyncService().syncPending();

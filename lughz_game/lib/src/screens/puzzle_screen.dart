@@ -8,6 +8,7 @@ import '../services/rewarded_hint_ads.dart';
 import '../services/game_settings_service.dart';
 import '../services/answer_normalizer.dart';
 import '../services/sync_service.dart';
+import '../services/level_attempt_service.dart';
 import '../theme.dart';
 import 'challenge_engine.dart';
 import 'relation_engine.dart';
@@ -22,6 +23,8 @@ class PuzzleScreen extends StatefulWidget {
 
 class _PuzzleScreenState extends State<PuzzleScreen> {
   final _progress = ProgressService();
+  final _attemptService = LevelAttemptService();
+  Timer? _attemptTimer;
   late List<String> _letters;
   final List<int> _selected = <int>[];
   String _feedback = '';
@@ -30,9 +33,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   bool _secondHintUnlocked = false;
   bool _busy = false;
   bool _hintBusy = false;
-  int _failedAttempts = 0;
+  int _totalFailedAttempts = 0;
+  int _cooldownSeconds = 0;
+  bool _attemptLocked = false;
 
-  int get _starsEarned => _hintShown || _failedAttempts >= 3 ? 1 : _failedAttempts > 0 ? 2 : 3;
+  int get _starsEarned => _hintShown || _totalFailedAttempts >= 2
+      ? 1
+      : _totalFailedAttempts == 1 ? 2 : 3;
   String get _currentAnswer => _selected.map((index) => _letters[index]).join();
 
   @override
@@ -40,6 +47,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     super.initState();
     _letters = [...widget.level.letters]..shuffle();
     _restoreHints();
+    _restoreAttemptState();
   }
 
   Future<void> _restoreHints() async {
@@ -65,11 +73,39 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     return leave == true;
   }
 
+  Future<void> _restoreAttemptState() async {
+    final state = await _attemptService.state(widget.level.id);
+    if (!mounted) return;
+    setState(() {
+      _totalFailedAttempts = (state['totalWrongAttempts'] as num?)?.toInt() ?? 0;
+      _cooldownSeconds = (state['remainingSeconds'] as num?)?.toInt() ?? 0;
+      _attemptLocked = state['locked'] == true;
+    });
+    if (_attemptLocked) _startAttemptCooldown();
+  }
+
+  void _startAttemptCooldown() {
+    _attemptTimer?.cancel();
+    _attemptTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        _restoreAttemptState();
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
+    });
+  }
+
   Future<void> _check() async {
-    if (_busy || _won || _selected.isEmpty) return;
+    if (_busy || _won || _attemptLocked || _selected.isEmpty) return;
     setState(() => _busy = true);
     final correct = AnswerNormalizer.equals(_currentAnswer, widget.level.answer);
     if (correct) {
+      await _attemptService.clear(widget.level.id);
       await _progress.complete(
         widget.level.id,
         difficulty: widget.level.difficulty,
@@ -85,8 +121,21 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       }
       if (mounted) setState(() { _won = true; _feedback = 'أحسنت! فتحت بوابة جديدة.'; _busy = false; });
       unawaited(GameSettingsService.successFeedback());
-    } else if (mounted) {
-      setState(() { _failedAttempts++; _feedback = 'ليست الإجابة الصحيحة. فكّر في وصف اللغز وأعد ترتيب الحروف.'; _busy = false; });
+    } else {
+      final attemptState = await _attemptService.recordWrong(widget.level.id);
+      if (!mounted) return;
+      final locked = attemptState['locked'] == true;
+      final seconds = (attemptState['remainingSeconds'] as num?)?.toInt() ?? 0;
+      setState(() {
+        _totalFailedAttempts = (attemptState['totalWrongAttempts'] as num?)?.toInt() ?? (_totalFailedAttempts + 1);
+        _attemptLocked = locked;
+        _cooldownSeconds = seconds;
+        _feedback = locked
+            ? 'انتهت المحاولتان. انتظر $seconds ثانية ثم حاول مجددًا.'
+            : 'ليست الإجابة الصحيحة. تبقّت ${attemptState['attemptsRemaining']} محاولة.';
+        _busy = false;
+      });
+      if (locked) _startAttemptCooldown();
       unawaited(GameSettingsService.wrongFeedback());
     }
   }
@@ -152,6 +201,12 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   void _removeLetter(int selectedIndex) {
     if (_won || _busy) return;
     setState(() { _selected.removeAt(selectedIndex); _feedback = ''; });
+  }
+
+  @override
+  void dispose() {
+    _attemptTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -253,9 +308,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                       Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () => setState(() { _selected.clear(); _feedback = ''; }), icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
                       const SizedBox(width: 10),
                       Expanded(flex: 2, child: FilledButton.icon(
-                        onPressed: _busy ? null : _check,
+                        onPressed: _busy || _attemptLocked ? null : _check,
                         icon: _busy ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_circle_rounded),
-                        label: Text(_busy ? 'جارٍ التحقق...' : 'تحقق من الحل'),
+                        label: Text(_busy ? 'جارٍ التحقق...' : _attemptLocked ? 'انتظر ${_cooldownSeconds} ثانية' : 'تحقق من الحل'),
                       )),
                     ]),
                   ],

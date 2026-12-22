@@ -2,8 +2,8 @@
 class LevelRules {
   LevelRules._();
 
-  /// Three total mistakes are allowed in every puzzle mode.
-  static const int maxMistakes = 3;
+  /// Two wrong attempts are allowed before a 30-second cooldown.
+  static const int maxMistakes = 2;
 
   /// Time limit in seconds. Higher difficulty means less time.
   static int secondsForDifficulty(int difficulty) => switch (difficulty) {
