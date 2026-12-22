@@ -69,7 +69,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W01L08",
     world: 1, number: 8,
-    type: PuzzleType.memoryMatch, difficulty: 1,
+    type: PuzzleType.logicRiddle, difficulty: 1,
     title: "لغز المفاتيح",
     clue: "ثلاثة مفاتيح لثلاثة أبواب. الفضي للأزرق، والذهبي لا يفتح الأحمر. أي مفتاح يبقى للأحمر؟",
     emoji: "🗝️",
@@ -79,7 +79,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
     secondHintText: "المفتاح الفضي للباب الأزرق، والذهبي لا يفتح الأحمر؛ يتبقى النحاسي.",
     options: const ["لا يمكن تحديده", "المفتاح النحاسي", "المفتاح الذهبي", "المفتاح الفضي"],
     correctChoice: 1,
-    memoryCards: const ["🌙", "🦜", "🦋", "🍀", "🦜", "🍀", "🪁", "🌙", "🦋", "🪁"],
+    memoryCards: const [],
     mazeRows: 3, mazeCols: 3,
     mazeBlocked: const [],
     mazeStart: 0, mazeEnd: 8,
