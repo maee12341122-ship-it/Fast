@@ -48,15 +48,15 @@ void main() {
       }
     });
 
-    test('every world contains all 20 engines at least twice', () {
+    test('every world contains all 19 active engines at least twice', () {
       for (final world in worlds) {
         final counts = <PuzzleType, int>{};
         for (final level in levelsForWorld(world.id)) {
           counts.update(level.type, (value) => value + 1, ifAbsent: () => 1);
         }
-        expect(counts.keys.toSet(), PuzzleType.values.toSet(),
+        expect(counts.keys.toSet(), activePuzzleTypes,
             reason: world.name);
-        for (final mode in PuzzleType.values) {
+        for (final mode in activePuzzleTypes) {
           expect(counts[mode] ?? 0, greaterThanOrEqualTo(2),
               reason: '${world.name}: ${mode.label}');
         }
@@ -89,7 +89,6 @@ void main() {
     test('choice modes point to a real option as the correct answer', () {
       const modes = {
         PuzzleType.numberPattern,
-        PuzzleType.mathChallenge,
         PuzzleType.visualPattern,
         PuzzleType.quickChoice,
         PuzzleType.logicRiddle,

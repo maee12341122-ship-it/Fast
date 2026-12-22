@@ -1,30 +1,39 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
-import '../tool/migration_generator.dart';
+import 'package:lughz/src/services/relation_logic.dart';
 
 void main() {
-  test('migration 004 is generated from the current Dart content', () {
-    final generated = buildPhase4Migration();
-    final file = File(migrationPath);
-    if (Platform.environment['GENERATE_MIGRATION'] == '1') {
-      file.writeAsStringSync(generated);
+  test('the latest content migration matches the four bundled corrections', () {
+    final sql = File('supabase/migrations/015_catalogue_content_sync.sql')
+        .readAsStringSync();
+    const correctedIds = {'W01L08', 'W02L48', 'L1609', 'L1610'};
+    final correctedLevels = levels
+        .where((level) => correctedIds.contains(level.id))
+        .toList();
+
+    expect(correctedLevels.map((level) => level.id).toSet(), correctedIds);
+    for (final level in correctedLevels) {
+      expect(sql, contains("'${level.id}'"), reason: level.id);
+      expect(sql, contains(level.title), reason: level.id);
+      expect(sql, contains(level.clue), reason: level.id);
+      final answer = serverAnswerFor(level);
+      expect(answer, isNotNull, reason: level.id);
+      expect(sql, contains(answer!), reason: level.id);
     }
-    expect(file.existsSync(), isTrue,
-        reason:
-            'run: GENERATE_MIGRATION=1 flutter test test/migration_sync_test.dart');
-    expect(file.readAsStringSync(), generated,
-        reason:
-            'content changed; regenerate with GENERATE_MIGRATION=1 flutter test test/migration_sync_test.dart');
+    expect(sql, isNot(contains('math_challenge')));
   });
 
-  test('every level in the app exists in a migration file', () {
+  test('every bundled level ID is represented in the database migrations', () {
     final sql = StringBuffer();
     for (final name in [
       '003_full_game_systems.sql',
       '004_phase4_relations_admin.sql',
       '006_world_mode_expansion.sql',
-      '007_catalogue_1000.sql'
+      '007_catalogue_1000.sql',
+      '014_remove_math_challenges.sql',
+      '015_catalogue_content_sync.sql',
     ]) {
       sql.write(File('supabase/migrations/$name').readAsStringSync());
     }

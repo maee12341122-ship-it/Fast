@@ -41,13 +41,13 @@ void main() {
       expect(worldById(11)!.name, 'جسر العلاقات');
       expect(bridge.length, 50);
       expect(bridge.take(6).every((l) => l.type == PuzzleType.connectPairs), isTrue);
-      expect(bridge.map((l) => l.type).toSet().length, 20);
+      expect(bridge.map((l) => l.type).toSet(), activePuzzleTypes);
     });
 
     test('every world contains multiple distinct puzzle modes', () {
       for (final world in worlds) {
         final modes = levelsForWorld(world.id).map((level) => level.type).toSet();
-        expect(modes.length, 20, reason: world.name);
+        expect(modes, activePuzzleTypes, reason: world.name);
       }
     });
 

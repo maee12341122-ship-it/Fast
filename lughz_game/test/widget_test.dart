@@ -4,8 +4,8 @@ import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
 
 void main() {
-  test('content exposes twenty puzzle categories', () {
-    expect(PuzzleType.values.length, 20);
+  test('content exposes nineteen active puzzle categories', () {
+    expect(activePuzzleTypes.length, 19);
   });
 
   test('game contains twenty worlds and exactly 1,000 unique levels', () {
@@ -17,7 +17,7 @@ void main() {
   test('each destination has at least two puzzle modes', () {
     for (final world in worlds) {
       final modeCount = levelsForWorld(world.id).map((level) => level.type).toSet().length;
-      expect(modeCount, 20, reason: world.name);
+      expect(modeCount, activePuzzleTypes.length, reason: world.name);
     }
   });
 
@@ -34,7 +34,6 @@ void main() {
   test('choice challenges have valid choices matching the answer', () {
     const choiceTypes = {
       PuzzleType.numberPattern,
-      PuzzleType.mathChallenge,
       PuzzleType.visualPattern,
       PuzzleType.quickChoice,
       PuzzleType.logicRiddle,
