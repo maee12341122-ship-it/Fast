@@ -72,6 +72,9 @@ FINAL_LEGACY_OVERRIDES = {
 
 FINAL_GENERATED_OVERRIDES = {
     'W01L08': {
+        # This stage is a deduction choice, not a memory-match board.
+        'type': 'logicRiddle',
+        'memoryCards': [],
         'title': 'لغز المفاتيح',
         'clue': 'ثلاثة مفاتيح لثلاثة أبواب. الفضي للأزرق، والذهبي لا يفتح الأحمر. أي مفتاح يبقى للأحمر؟',
         'emoji': '🗝️',

@@ -64,18 +64,16 @@ def validate_math_semantics(stage: dict) -> str | None:
     clue = stage['clue']
     typ = stage['type']
     answer = stage['answer']
-    if typ in {'numberPattern', 'sequenceChallenge'}:
-        expected = expected_next_term(clue)
-        if expected is None:
-            return 'could not infer a supported number-sequence rule from clue'
-        return None if str(expected) == answer else f'sequence answer should be {expected}, found {answer}'
+    if typ in {'numberPattern', 'sequenceChallenge', 'mathChallenge'}:
+        return 'retired mathematical or numeric-sequence engine remains active'
     if typ == 'pictureLogic':
-        match = re.search(r'⭐\s*=\s*(\d+)\s*و\s*🔺\s*=\s*(\d+)\s*و\s*🔵\s*=\s*(\d+)', clue)
-        if not match:
-            return 'symbol equation is missing values'
-        a, b, c = map(int, match.groups())
-        expected = a + b * c
-        return None if str(expected) == answer else f'symbol equation should equal {expected}, found {answer}'
+        # Picture-logic stages are observation and scene-deduction puzzles.
+        # Older validator logic incorrectly required a numeric symbol equation.
+        arithmetic_symbols = re.search(r'(?:⭐|🔺|🔵)\s*=\s*\d+', clue)
+        arithmetic_expression = re.search(r'\d+\s*[×x+÷]\s*\d+', clue)
+        if arithmetic_symbols or arithmetic_expression:
+            return 'picture logic must use visual observation, not arithmetic'
+        return None
     if typ == 'mathChallenge':
         match = re.search(r'في مختبر، هناك (\d+) صناديق، في كل صندوق (\d+) أدوات', clue)
         if match:
@@ -202,7 +200,7 @@ def main() -> None:
         if len(existing.get(world, set()) | {s['number'] for s in world_stages}) != 50:
             errors.append(f'world {world}: does not contain 50 distinct numbered slots')
         counts = legacy_types + collections.Counter(s['type'] for s in world_stages)
-        if any(counts[typ] < 2 for typ in GEN.TYPE_ORDER):
+        if any(counts[typ] < 2 for typ in GEN.ACTIVE_TYPE_ORDER):
             errors.append(f'world {world}: not every puzzle mode occurs at least twice')
 
     if errors:
@@ -213,7 +211,7 @@ def main() -> None:
 
     print('CATALOGUE DATA VALIDATION: PASS')
     print('Generated records:', len(stages))
-    print(f'Worlds: 20; stages per world: 50; active puzzle modes per world: {len(GEN.TYPE_ORDER)} (minimum 2 each)')
+    print(f'Worlds: 20; stages per world: 50; active puzzle modes per world: {len(GEN.ACTIVE_TYPE_ORDER)} (minimum 2 each)')
     print('Type-specific checks: distinct choices, sequence semantics, word letters, pair maps, selection indexes, order lists, memory pairs, maze solution routes')
     print('Uniqueness checks: generated IDs, titles and clues; difficulty bands per stage')
     print('Difficulty: 1–5; world 16: 4–5')
