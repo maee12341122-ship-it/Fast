@@ -135,7 +135,7 @@ class LevelAttemptService {
     try {
       final raw = await client.rpc('get_level_attempt_state_secure', params: {
         'p_level_id': levelId,
-      });
+      }).timeout(const Duration(seconds: 2));
       if (CloudService.currentUser?.id != owner || raw is! Map || raw['ok'] != true) {
         return null;
       }
@@ -151,7 +151,7 @@ class LevelAttemptService {
     try {
       final raw = await client.rpc('record_level_wrong_attempt_secure', params: {
         'p_level_id': levelId,
-      });
+      }).timeout(const Duration(seconds: 2));
       if (CloudService.currentUser?.id != owner || raw is! Map) return null;
       final data = Map<String, dynamic>.from(raw);
       if (data['code'] != 'wrong_answer' && data['code'] != 'attempts_locked') {

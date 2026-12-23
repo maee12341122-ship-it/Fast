@@ -81,6 +81,7 @@ class CloudService {
   static final ValueNotifier<String?> adminRoleNotifier = ValueNotifier<String?>(null);
   static String adminStatusMessage = 'لم يتم التحقق من صلاحية الإدارة بعد.';
   static final ValueNotifier<int> authRevisionNotifier = ValueNotifier<int>(0);
+  static final ValueNotifier<int> progressRevisionNotifier = ValueNotifier<int>(0);
   static bool get isAdmin => adminNotifier.value;
   static bool get isOwner => adminRoleNotifier.value == 'owner';
 
@@ -163,7 +164,7 @@ class CloudService {
         caseSensitive: false,
       ).hasMatch(normalizeEmail(email));
 
-  static Future<void> sendEmailCode(String email) async {
+  static Future<void> sendEmailCode(String email, {bool shouldCreateUser = true}) async {
     final c = client;
     if (c == null) {
       throw StateError(
@@ -179,7 +180,7 @@ class CloudService {
 
     await c.auth.signInWithOtp(
       email: normalizedEmail,
-      shouldCreateUser: true,
+      shouldCreateUser: shouldCreateUser,
     );
   }
 

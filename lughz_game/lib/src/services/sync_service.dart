@@ -184,6 +184,9 @@ class SyncService {
     } catch (_) {
       // An upload may have succeeded even if the follow-up snapshot is offline.
     }
+    if (CloudService.currentUser?.id == ownerId) {
+      CloudService.progressRevisionNotifier.value++;
+    }
     return synced;
   }
 

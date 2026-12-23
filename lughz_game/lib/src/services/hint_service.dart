@@ -210,9 +210,8 @@ class HintService {
       if (normalizedId.isEmpty) return false;
       if (await hasFirstHint(normalizedId, scope: activeScope)) return true;
 
-      // When signed in and online, let the server atomically reserve the heart
-      // before revealing the hint. Network failures fall back to the cached
-      // local wallet so offline play remains possible.
+      // Reserve the heart securely when the account service responds. The
+      // short timeout prevents a disconnected phone from waiting on Supabase.
       final cloud = CloudService.client;
       if (cloud != null &&
           activeScope != 'guest_device' &&
@@ -221,14 +220,13 @@ class HintService {
           final result = await cloud.rpc(
             'unlock_first_hint_heart_secure',
             params: {'p_level_id': normalizedId},
-          );
+          ).timeout(const Duration(seconds: 2));
           final data = result is Map
               ? Map<String, dynamic>.from(result)
               : <String, dynamic>{};
           if (data['ok'] != true || CloudService.currentUser?.id != activeScope) {
             return false;
           }
-
           final prefs = await SharedPreferences.getInstance();
           final unlocked =
               (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
@@ -250,10 +248,11 @@ class HintService {
           await removePending('first_hint:$normalizedId', scope: activeScope);
           return true;
         } catch (_) {
-          // Fall through to the local queue while the network is unavailable.
+          // Use the cached wallet and queue the same entitlement offline.
         }
       }
 
+      // Local persistence is immediate for guest play and network failures.
       final prefs = await SharedPreferences.getInstance();
       final wallet = await _readHeartState(prefs, scope: activeScope);
       final available = wallet['hearts'] as int;
