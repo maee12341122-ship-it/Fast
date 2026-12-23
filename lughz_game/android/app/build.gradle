@@ -5,8 +5,6 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-// Check whether a dedicated release keystore is configured.
-// If not configured, Release builds will remain unsigned.
 def releaseSigningConfigured = [
     "CM_KEYSTORE_PATH",
     "CM_KEYSTORE_PASSWORD",
@@ -33,8 +31,8 @@ android {
     }
 
     defaultConfig {
-        // Prefer the app's own AdMob App ID.
-        // The official sample ID is used only for internal testing.
+        // Prefer the app's own AdMob App ID. The official sample ID is used
+        // only for internal testing until a production ID is configured.
         def admobAppId = System.getenv("ADMOB_APP_ID")?.trim()
         def rewardedUnitId = System.getenv("ADMOB_REWARDED_UNIT_ID")?.trim()
 
@@ -63,7 +61,7 @@ android {
         versionName flutter.versionName
     }
 
-    // Configure release signing only when a dedicated keystore exists.
+    // Release signing configuration.
     if (releaseSigningConfigured) {
         signingConfigs {
             release {
@@ -77,13 +75,18 @@ android {
 
     buildTypes {
         release {
-            // Preserve WorkManager / Room compatibility with R8.
+            // Keep WorkManager's Room database constructor from R8. Without
+            // this rule some google_mobile_ads 9.3.0 release builds crash
+            // before Flutter starts (InitializationProvider / WorkDatabase).
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-
-            // No debug signing fallback.
-            // Without a release keystore, the release artifact stays unsigned.
+            // A dedicated release keystore is optional during development.
+            // If none is configured, use Android's automatically generated
+            // debug keystore so the APK can be installed for device testing.
+            // This debug-signed artifact is NOT suitable for Google Play.
             if (releaseSigningConfigured) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
             }
         }
     }
