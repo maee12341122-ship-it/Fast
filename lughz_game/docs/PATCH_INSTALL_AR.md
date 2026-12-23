@@ -1,20 +1,32 @@
-# تركيب تحديث LUGHZ المدمج
+# تركيب تحديث LUGHZ 2.8.2+16 — الحزمة الكاملة
 
-1. فك ضغط ZIP فوق مجلد المشروع الحالي، ووافق على استبدال الملفات.
-2. ارفع الملفات إلى GitHub.
-3. تأكد أن مجموعة متغيرات Codemagic اسمها `LUGHZ` وتحتوي `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY`.
-4. تأكد أن ترحيلات Supabase حتى `014_remove_math_challenges.sql` مطبّقة.
-5. طبّق الترحيل الجديد `supabase/migrations/015_catalogue_content_sync.sql` مرة واحدة، بعد أخذ نسخة احتياطية ومراجعة سجل الترحيلات. هذا الترحيل لا يحذف بيانات اللاعبين ولا يغير معرّفات المراحل أو تقدمهم.
-6. شغّل Workflow `lughz_android` ثم اختبر APK على الهاتف.
+## ما الذي تسلّمه هذه الحزمة؟
 
-## الملفات الجديدة أو المعدّلة المهمة في هذا التحديث
+هذا ZIP يحتوي مستودع المشروع كاملًا، وليس مجموعة snippets. افتح مجلد `LUGHZ-main` وستجد داخله ملف `codemagic.yaml` ومجلد `lughz_game` ومحتويات المشروع الأخرى.
 
-- `lib/src/screens/shell_screen.dart`: يحتفظ بالصفحات داخل IndexedStack ويثبت خلفية الجسم لمنع الشاشة الفارغة/الرمادية وقت التنقل.
-- `lib/src/services/cloud_service.dart`: يميّز مفتاح Supabase العام عن المفتاح السري ويعرض تشخيص Invalid API key.
-- `lib/src/screens/profile_screen.dart`: يعرض مشكلة إعداد المفتاح قبل محاولة الإرسال.
-- `codemagic.yaml`: يستورد مجموعة LUGHZ ويتحقق من نوع المفتاح قبل البناء.
-- `pubspec.yaml`: الإصدار `2.8.1+15` لتمكين تثبيت التحديث فوق build 14.
-- `test/shell_navigation_test.dart`: اختبار تبديل صفحات التبويب.
-- `test/cloud_service_config_test.dart`: اختبارات صيغة مفاتيح Supabase.
+## التثبيت
 
-تتضمن الحزمة أيضًا تحسينات الأسئلة المختصرة والمحاولات الثلاث والمؤقت، وإصلاحات صندوق الإشعارات والصوت الهادئ السابقة.
+1. احتفظ بنسخة احتياطية من مستودع GitHub الحالي.
+2. ارفع كامل محتويات `LUGHZ-main` إلى جذر المستودع نفسه والفرع نفسه، مع استبدال الملفات القديمة.
+3. لا ترفع ملف `lughz_game/android/local.properties` من جهاز تطويرك؛ هذا الملف محلي ويجب أن يُنشأ من Codemagic وقت البناء.
+4. تأكد من متغيرات Codemagic في مجموعة `LUGHZ`: `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY`، ومن إعداد Android signing الحالي `fast_delivery_upload`.
+5. شغّل Workflow `lughz_android` وانتظر نتيجة Analyze وTests وAPK وAAB في نفس السجل.
+
+## قاعدة البيانات
+
+لا تنفّذ SQL لهذا التحديث. ترحيل 019 مطبق بالفعل بحسب تأكيدك. لا تعِد تشغيل migrations 001–019، ولا تفتح `supabase/operations/manual_player_data_reset.sql` للتنفيذ؛ قد يحذف هذا الملف بيانات لاعبين وهو غير مطلوب.
+
+## الملفات الأهم التي تغيرت
+
+- `lib/src/screens/live_match_screen.dart`: استعادة حالة المباراة والإجابات المحتسبة من الخادم.
+- `lib/src/screens/competition_screen.dart`: ترتيب اللاعب العالمي، ترتيب المواسم، المطالبة بالمكافآت، ونتائج الفعاليات.
+- `lib/src/screens/admin_screen.dart`: ضبط شرائح جوائز المواسم وإقفال الموسم.
+- `lib/src/services/progress_service.dart`: ترحيل بيانات الضيف القديمة دون حذفها، وتوحيد اليوم/الأسبوع على توقيت اليمن.
+- `lib/src/services/player_data_reset_service.dart` و`lib/main.dart`: تعطيل إعادة ضبط بيانات اللاعب عند التشغيل.
+- `lib/src/services/rewarded_hint_ads.dart`: انتظار تأكيد مكافأة الإعلان من AdMob SSV للحساب المسجل.
+- `test/progress_account_scope_test.dart` و`tool/validate_lughz_012.py`: اختبارات وفحوصات حماية التقدم والوظائف الجديدة.
+- `pubspec.yaml`: الإصدار `2.8.2+16`.
+
+## ملاحظة الاختبار
+
+نجح الفحص الساكن المضمّن: 66/66. لم تتوفر Flutter/Dart SDK في بيئة الإعداد؛ لذلك يجب اعتبار نجاح Codemagic في analyze/test/build شرطًا قبل النشر. لا أصف هذه النسخة بأنها مختبرة إنتاجيًا قبل إجراء الاختبار الفعلي.
