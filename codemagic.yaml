@@ -11,8 +11,7 @@ workflows:
       groups:
         - LUGHZ
       android_signing:
-        - fast_delivery_upload
-
+  - lughz_upload
     scripts:
       - name: Configure Android Local Properties
         script: |
