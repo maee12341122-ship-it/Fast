@@ -142,7 +142,6 @@ class _LiveMatchScreenState extends State<LiveMatchScreen>
       }
 
       final currentMatch = match;
-      if (currentMatch == null) throw StateError('match_not_found');
       final isParticipant =
           currentMatch['player_one'] == user.id || currentMatch['player_two'] == user.id;
       if (!isParticipant) throw StateError('not_a_match_participant');
