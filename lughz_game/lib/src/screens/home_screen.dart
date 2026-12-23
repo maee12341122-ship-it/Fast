@@ -121,7 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final next = _nextToPlay();
-    final hasSavedSession = _activeLevelId == next.id && !completed.contains(next.id);
+    final hasSavedSession =
+        _activeLevelId == next.id && !completed.contains(next.id);
     final nextWorld = worldById(next.world) ??
         (worlds.isNotEmpty ? worlds.first : fallbackWorld);
     final unlockedWorlds = worlds
@@ -140,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _topBar(),
           const SizedBox(height: 18),
-          _welcomeHero(next, nextWorld),
+          _welcomeHero(next, nextWorld, hasSavedSession),
           const SizedBox(height: 20),
           _sectionHeading(
             'خريطة رحلتك',
@@ -299,7 +300,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]);
 
-  Widget _welcomeHero(PuzzleLevel next, WorldInfo world) => Container(
+  Widget _welcomeHero(
+    PuzzleLevel next,
+    WorldInfo world,
+    bool hasSavedSession,
+  ) =>
+      Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
@@ -342,7 +348,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: FilledButton.icon(
                 onPressed: _playNext,
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(hasSavedSession ? 'استكمل مرحلتك' : completed.isEmpty ? 'ابدأ المغامرة' : 'تابع اللعب'),
+                label: Text(hasSavedSession
+                    ? 'استكمل مرحلتك'
+                    : completed.isEmpty
+                        ? 'ابدأ المغامرة'
+                        : 'تابع اللعب'),
                 style: FilledButton.styleFrom(
                   backgroundColor: LughzTheme.mint,
                   foregroundColor: const Color(0xFF102A31),
