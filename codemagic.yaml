@@ -10,8 +10,7 @@ workflows:
       java: 17
       groups:
         - LUGHZ
-      android_signing:
-  - lughz_upload
+      
     scripts:
       - name: Configure Android Local Properties
         script: |
