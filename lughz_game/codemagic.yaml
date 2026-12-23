@@ -1,6 +1,6 @@
 workflows:
   lughz_android:
-    name: LUGHZ Android 2.8.2
+    name: LUGHZ Android 2.8.3
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: lughz_game
@@ -10,6 +10,8 @@ workflows:
       java: 17
       groups:
         - LUGHZ
+      android_signing:
+        - fast_delivery_upload
 
     scripts:
       - name: Configure Android Local Properties
