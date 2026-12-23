@@ -1,9 +1,8 @@
 
 import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'cloud_service.dart';
 
@@ -26,7 +25,7 @@ class RewardedHintAds {
       _androidUnit.isNotEmpty && _initialized && _canRequestAds;
 
   static bool get _isAndroid =>
-      !kIsWeb && Platform.isAndroid;
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Initializes consent and Mobile Ads without blocking gameplay.
   static Future<void> initialize() async {
@@ -119,6 +118,7 @@ class RewardedHintAds {
     var rewardEarned = false;
     String? serverAdSession;
     final currentUser = CloudService.currentUser;
+    final signedInPlayerId = currentUser?.id;
     final cloud = CloudService.client;
     if (currentUser != null) {
       // Never show an ad for a signed-in account if the authenticated cloud
@@ -130,7 +130,8 @@ class RewardedHintAds {
           'prepare_rewarded_hint_secure',
           params: {'p_level_id': levelId},
         );
-        if (prepared is Map && prepared['ok'] == true) {
+        if (prepared is Map && prepared['ok'] == true &&
+            CloudService.currentUser?.id == signedInPlayerId) {
           serverAdSession = prepared['session_id'] as String?;
         }
       } catch (e) {
@@ -152,9 +153,11 @@ class RewardedHintAds {
                 FullScreenContentCallback(
               onAdDismissedFullScreenContent: (ad) {
                 ad.dispose();
-
-                if (!result.isCompleted) {
-                  result.complete(rewardEarned);
+                // If the player earned a reward, the asynchronous SSV check
+                // below owns completion of the result. Do not accept the
+                // local callback as a substitute for server verification.
+                if (!rewardEarned && !result.isCompleted) {
+                  result.complete(false);
                 }
               },
               onAdFailedToShowFullScreenContent: (ad, error) {
@@ -173,6 +176,10 @@ class RewardedHintAds {
             unawaited(() async {
               try {
                 final userId = CloudService.currentUser?.id;
+                if (signedInPlayerId != null &&
+                    (userId != signedInPlayerId || serverAdSession == null)) {
+                  throw StateError('account_changed_before_rewarded_ad');
+                }
                 if (userId != null && serverAdSession != null) {
                   await ad.setServerSideOptions(
                     ServerSideVerificationOptions(
@@ -185,7 +192,21 @@ class RewardedHintAds {
                 ad.show(
                   onUserEarnedReward: (adWithoutView, reward) {
                     rewardEarned = true;
-                    if (!result.isCompleted) result.complete(true);
+                    // A local AdMob callback is not the final authority for a
+                    // signed-in account. Wait until the signed SSV receipt is
+                    // stored and consumed by the database RPC.
+                    unawaited(() async {
+                      if (signedInPlayerId == null) {
+                        if (!result.isCompleted) result.complete(true);
+                        return;
+                      }
+                      final verified = await _waitForServerReward(
+                        levelId: levelId,
+                        playerId: signedInPlayerId,
+                        cloud: cloud!,
+                      );
+                      if (!result.isCompleted) result.complete(verified);
+                    }());
                   },
                 );
               } catch (e) {
@@ -226,6 +247,34 @@ class RewardedHintAds {
       debugPrint('Rewarded ad result error: $e');
       return false;
     }
+  }
+
+  static Future<bool> _waitForServerReward({
+    required String levelId,
+    required String playerId,
+    required SupabaseClient cloud,
+  }) async {
+    for (var attempt = 0; attempt < 15; attempt++) {
+      if (CloudService.currentUser?.id != playerId) return false;
+      try {
+        final raw = await cloud.rpc(
+          'claim_rewarded_second_hint_secure',
+          params: {'p_level_id': levelId},
+        );
+        final data = raw is Map
+            ? Map<String, dynamic>.from(raw)
+            : <String, dynamic>{};
+        if (data['ok'] == true) return true;
+        if (data['code'] != 'reward_verification_pending') return false;
+      } catch (error) {
+        debugPrint('Rewarded hint server verification attempt failed: $error');
+      }
+      if (attempt < 14) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    }
+    debugPrint('Rewarded hint SSV receipt was not confirmed before timeout.');
+    return false;
   }
 
   /// Checks whether the privacy options form is required.

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lughz/src/services/player_data_reset_service.dart';
 import 'package:lughz/src/services/progress_service.dart';
 
 void main() {
@@ -12,12 +11,10 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({
-      'lughz_player_data_reset_v1_done': true,
       // This level was completed in a previous session. Replaying it today
       // must contribute to today's mission without paying lifetime XP again.
       completedKey: <String>['REPLAY-LEVEL-1'],
     });
-    PlayerDataResetService.resetForTesting();
   });
 
   test('replaying a lifetime-completed stage counts once per day', () async {

@@ -2,14 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lughz/src/services/progress_service.dart';
 import 'package:lughz/src/services/hint_service.dart';
-import 'package:lughz/src/services/player_data_reset_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    PlayerDataResetService.resetForTesting();
   });
 
   test('progress snapshots remain isolated between two account identities', () async {
@@ -39,23 +37,47 @@ void main() {
     expect(await hints.pendingEntitlements(scope: 'account-b'), isEmpty);
   });
 
-  test('legacy player data is cleared once and is not imported into guest scope', () async {
+  test('legacy player progress is preserved and imported into guest scope', () async {
     SharedPreferences.setMockInitialValues({
       'lughz_completed_levels_v1': <String>['L002'],
       'lughz_coins_v1': 40,
+      'lughz_xp_v1': 125,
       'lughz_pending_cloud_v1': '[{\"levelId\":\"L002\"}]',
       'lughz_hint1_unlocked_levels_v1': <String>['L002'],
+      'lughz_hint2_unlocked_levels_v1': <String>['L002'],
     });
 
     final progress = ProgressService(scopeResolver: () => 'guest_device');
+    expect(await progress.completed(), contains('L002'));
+    expect(await progress.coins(), 40);
+    expect(await progress.xp(), 125);
+    expect(await progress.pendingSync(), hasLength(1));
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('lughz_completed_levels_v1'), contains('L002'));
+    expect(prefs.getInt('lughz_coins_v1'), 40);
+    expect(prefs.getString('lughz_pending_cloud_v1'), isNotNull);
+    expect(prefs.getStringList('lughz_hint1_unlocked_levels_v1'), contains('L002'));
+    expect(prefs.getStringList('lughz_hint2_unlocked_levels_v1'), contains('L002'));
+    expect(prefs.getBool('lughz_legacy_guest_progress_migrated_v2'), isTrue);
+
+    final hints = HintService.instance;
+    expect(await hints.hasFirstHint('L002', scope: 'guest_device'), isTrue);
+    expect(await hints.hasSecondHint('L002', scope: 'guest_device'), isTrue);
+  });
+
+  test('legacy guest data is never copied into a signed-in account', () async {
+    SharedPreferences.setMockInitialValues({
+      'lughz_completed_levels_v1': <String>['PRIVATE-GUEST-LEVEL'],
+      'lughz_coins_v1': 99,
+    });
+
+    final progress = ProgressService(scopeResolver: () => 'account-c');
     expect(await progress.completed(), isEmpty);
     expect(await progress.coins(), 0);
 
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList('lughz_completed_levels_v1'), isNull);
-    expect(prefs.getInt('lughz_coins_v1'), isNull);
-    expect(prefs.getString('lughz_pending_cloud_v1'), isNull);
-    expect(prefs.getStringList('lughz_hint1_unlocked_levels_v1'), isNull);
-    expect(prefs.getBool('lughz_player_data_reset_v1_done'), isTrue);
+    expect(prefs.getStringList('lughz_completed_levels_v1'), contains('PRIVATE-GUEST-LEVEL'));
+    expect(prefs.getStringList('lughz_progress_v2_account-c_lughz_completed_levels_v1'), isNull);
   });
 }

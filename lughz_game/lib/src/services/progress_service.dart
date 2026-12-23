@@ -5,7 +5,6 @@ import 'in_app_notification_service.dart';
 import 'hint_service.dart';
 import 'game_settings_service.dart';
 import 'cloud_service.dart';
-import 'player_data_reset_service.dart';
 
 class ProgressService {
   ProgressService({String Function()? scopeResolver})
@@ -17,15 +16,60 @@ class ProgressService {
       _scopeResolver?.call() ?? CloudService.currentUser?.id ?? 'guest_device';
 
   /// Capture the account identity before the first asynchronous operation.
-  /// The one-time player-data reset runs before any account-scoped data is read.
+  /// Existing unscoped saves are imported only into the guest-device namespace.
+  /// They are never copied into a signed-in account and are never deleted.
   Future<_ScopedProgressPreferences> _preferences({String? scope}) async {
     final activeScope = scope ?? _activeScope;
-    final resetCompleted = await PlayerDataResetService.resetOnce();
-    if (!resetCompleted) {
-      throw StateError('LUGHZ player-data reset could not be completed.');
-    }
     final prefs = await SharedPreferences.getInstance();
+    if (activeScope == 'guest_device') {
+      await _migrateLegacyGuestProgress(prefs);
+    }
     return _ScopedProgressPreferences(prefs, activeScope);
+  }
+
+  static const _legacyGuestMigrationMarker =
+      'lughz_legacy_guest_progress_migrated_v2';
+
+  Future<void> _migrateLegacyGuestProgress(SharedPreferences prefs) async {
+    if (prefs.getBool(_legacyGuestMigrationMarker) == true) return;
+
+    const integerKeys = <String>[
+      _coinsKey, _hintKey, _xpKey, _streakKey,
+      _cloudXpKey, _cloudStarsKey, _syncedLocalXpKey, _syncedLocalStarsKey,
+    ];
+    const stringKeys = <String>[
+      _starsKey, _lastDayKey, _dailyKey, _weeklyKey, _pendingKey, _syncedKey,
+    ];
+    const stringListKeys = <String>[
+      _completedKey, _achievementKey, _noHintLevelsKey,
+    ];
+    const prefix = 'lughz_progress_v2_guest_device_';
+
+    for (final key in integerKeys) {
+      final value = prefs.getInt(key);
+      final target = '$prefix$key';
+      if (value != null && !prefs.containsKey(target)) {
+        await prefs.setInt(target, value);
+      }
+    }
+    for (final key in stringKeys) {
+      final value = prefs.getString(key);
+      final target = '$prefix$key';
+      if (value != null && !prefs.containsKey(target)) {
+        await prefs.setString(target, value);
+      }
+    }
+    for (final key in stringListKeys) {
+      final value = prefs.getStringList(key);
+      final target = '$prefix$key';
+      if (value != null && !prefs.containsKey(target)) {
+        await prefs.setStringList(target, value);
+      }
+    }
+
+    // Keep the original keys as a recoverable copy. The marker only prevents
+    // repeated imports; it is not a signal to erase any player data.
+    await prefs.setBool(_legacyGuestMigrationMarker, true);
   }
 
   static const _completedKey = 'lughz_completed_levels_v1';
@@ -46,16 +90,19 @@ class ProgressService {
   static const _achievementKey = 'lughz_achievements_v1';
   static const _noHintLevelsKey = 'lughz_no_hint_levels_v1';
 
-  String _dayKey([DateTime? now]) {
-    final d = now ?? DateTime.now();
-    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-  }
+  DateTime _adenDate([DateTime? now]) =>
+      (now ?? DateTime.now()).toUtc().add(const Duration(hours: 3));
+
+  String _formatDay(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  String _dayKey([DateTime? now]) => _formatDay(_adenDate(now));
 
   String _weekKey([DateTime? now]) {
-    final d = now ?? DateTime.now();
-    final monday = DateTime(d.year, d.month, d.day)
-        .subtract(Duration(days: d.weekday - 1));
-    return _dayKey(monday);
+    final aden = _adenDate(now);
+    final monday = DateTime.utc(aden.year, aden.month, aden.day)
+        .subtract(Duration(days: aden.weekday - 1));
+    return _formatDay(monday);
   }
 
   Map<String, dynamic> _emptyWeekly() => {

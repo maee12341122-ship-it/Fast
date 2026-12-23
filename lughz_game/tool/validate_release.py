@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Current release preflight entry point for LUGHZ 2.8.1 / migration 012."""
+"""Current release preflight entry point for the LUGHZ full repair bundle."""
 from pathlib import Path
 import runpy
 

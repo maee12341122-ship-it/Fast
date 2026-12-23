@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static preflight checks for the LUGHZ 012 implementation.
+"""Static safety and feature preflight for LUGHZ 2.8.2+16.
 
 This is intentionally not a substitute for Dart analysis, Flutter tests,
 PostgreSQL migration execution, AdMob SSV integration tests, or Android builds.
@@ -76,13 +76,14 @@ for rel in ['puzzle_screen.dart','remote_puzzle_screen.dart','challenge_engine.d
     check(f'{rel} uses central HintService', 'HintService.instance' in source)
 check('hint wallet settings are 5 hearts / 30 minutes', 'maxHearts = 5' in hint and 'Duration(minutes: 30)' in hint)
 check('first hint is idempotent and no coin spend', 'hasFirstHint(normalizedId, scope: activeScope)' in hint and 'unlock_first_hint_heart_secure' in hint and 'spendCoins' not in hint)
-check('second hint only follows earned reward callback', 'onUserEarnedReward:' in ad and 'result.complete(true)' in ad and 'ADMOB_REWARDED_UNIT_ID' in ad)
+check('signed-in rewarded hints wait for AdMob server-side verification', 'onUserEarnedReward:' in ad and '_waitForServerReward' in ad and 'claim_rewarded_second_hint_secure' in ad and 'reward_verification_pending' in ad and 'ADMOB_REWARDED_UNIT_ID' in ad)
 check('ad is unavailable when unit ID is blank', "defaultValue: ''" in ad and '_androidUnit.isNotEmpty' in ad)
 check('legacy coin purchase entry point is disabled', 'Future<bool> spendCoins(int amount) async => false' in (ROOT / 'lib/src/services/progress_service.dart').read_text(encoding='utf-8'))
 
 # Economy, competition, achievements and sync.
 sql = (ROOT / 'supabase/migrations/012_progress_economy_hints_competition_admin.sql').read_text(encoding='utf-8')
 progress = (ROOT / 'lib/src/services/progress_service.dart').read_text(encoding='utf-8')
+legacy_progress_migration = progress.split('static const _completedKey', 1)[0]
 sync = (ROOT / 'lib/src/services/sync_service.dart').read_text(encoding='utf-8')
 check('012 is a single transaction with balanced dollar quotes', sql.count('$$') % 2 == 0 and len(re.findall(r'(?im)^begin;\s*$', sql)) == 1 and len(re.findall(r'(?im)^commit;\s*$', sql)) == 1)
 check('new wallet defaults and auth bootstrap start at zero', 'alter column coins set default 0' in sql and sql.count('values (new.id, 0)') >= 2)
@@ -152,8 +153,16 @@ check('relationship creation uses scoped pending-only RPCs', 'send_friend_reques
 check('server attempt table enforces two errors and a 30-second lock', 'wrong_attempts between 0 and 2' in migration_013 and "interval '30 seconds'" in migration_013)
 check('normal and interactive completion both pass through attempt checks', migration_013.count('private.lughz_get_attempt_state(v_uid,p_level_id)') >= 2 and 'private.lughz_register_wrong_attempt(v_uid,p_level_id)' in migration_013)
 check('Flutter uses secure relationship RPCs instead of direct inserts', 'send_friend_request_secure' in competition and 'create_player_challenge_secure' in competition and not re.search(r"\.from\(['\"](?:friendships|player_challenges)['\"]\)\s*\.insert", '\n'.join(p.read_text(encoding='utf-8') for p in (ROOT / 'lib').rglob('*.dart'))))
-check('local player reset runs before app launch and cloud sync', 'await PlayerDataResetService.resetOnce()' in main and 'allowSync: localResetComplete' in main)
-check('local reset preserves settings and auth but clears pending game data', 'lughz_level_attempts_v1_' in reset_service and 'lughz_pending_cloud_v1' in reset_service and 'lughz_settings_' not in reset_service and 'supabase' not in reset_service.lower())
+check('app startup never calls a player-data reset and still syncs', 'PlayerDataResetService' not in main and 'await SyncService().syncPending()' in main and 'allowSync' not in main)
+check('retired reset service is a non-destructive compatibility shim', 'static Future<bool> resetOnce() async => false' in reset_service and 'SharedPreferences' not in reset_service and 'remove(' not in reset_service)
+check('legacy guest progress is imported without deleting original values', '_migrateLegacyGuestProgress' in progress and 'lughz_legacy_guest_progress_migrated_v2' in progress and "if (activeScope == 'guest_device')" in progress and '.remove(' not in legacy_progress_migration and 'lughz_progress_v2_guest_device_' in progress)
+check('legacy progress is never copied into a signed-in account', "activeScope == 'guest_device'" in progress and 'lughz_progress_v2_${scope}_' in progress)
+check('live matches restore submissions and use the existing expired-match finalizer', 'live_match_submissions' in (ROOT / 'lib/src/screens/live_match_screen.dart').read_text(encoding='utf-8') and 'finalize_expired_live_match' in (ROOT / 'lib/src/screens/live_match_screen.dart').read_text(encoding='utf-8'))
+check('friend challenge lets the server select its actual five match levels', "'p_level_id': null" in competition)
+check('global player rank is queried independently of the first leaderboard page', "eq('player_id', user.id).maybeSingle()" in competition and 'myStanding = ownBoardRow' in competition)
+check('season rewards can be configured and finalized through migration 019 RPCs', 'admin_set_season_reward' in (ROOT / 'lib/src/screens/admin_screen.dart').read_text(encoding='utf-8') and 'admin_finalize_season' in (ROOT / 'lib/src/screens/admin_screen.dart').read_text(encoding='utf-8'))
+check('season leaderboard and claims use server-authoritative RPCs', 'get_season_leaderboard_secure' in competition and 'claim_season_reward_secure' in competition)
+check('event score table is surfaced in competition UI', 'player_event_scores' in competition and '_eventCard' in competition)
 check('manual cloud reset has an explicit authorization gate', "current_setting('lughz.allow_player_data_reset', true)" in reset_sql and 'YES_DELETE_LUGHZ_PLAYER_DATA' in reset_sql and 'delete from public.player_progress' in reset_sql)
 
 passed = sum(ok for _, ok, _ in checks)
