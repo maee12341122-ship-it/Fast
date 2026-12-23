@@ -603,6 +603,42 @@ PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
   return _fallbackLevel;
 }
 
+/// Returns the next playable catalogue stage after [currentLevelId].
+/// This is used for sequential play and replay/daily-challenge completion so
+/// the player never gets sent back to the first unfinished earlier stage.
+PuzzleLevel? nextPlayableLevelAfter(
+  String currentLevelId,
+  Set<String> completedIds,
+) {
+  final currentIndex = levels.indexWhere((level) => level.id == currentLevelId);
+  if (currentIndex < 0) {
+    final fallback = nextPlayableLevel(completedIds);
+    return fallback.id == currentLevelId ? null : fallback;
+  }
+
+  // Use the same branched world order shown on the Journey map, rather than
+  // the storage order of the catalogue (which groups worlds by numeric ID).
+  final orderedLevels = <PuzzleLevel>[
+    for (final world in worlds)
+      ...((levelsForWorld(world.id).toList()
+        ..sort((a, b) => a.number.compareTo(b.number)))),
+  ];
+  final orderedCurrentIndex =
+      orderedLevels.indexWhere((level) => level.id == currentLevelId);
+  final startIndex = orderedCurrentIndex >= 0 ? orderedCurrentIndex : currentIndex;
+
+  for (var i = startIndex + 1; i < orderedLevels.length; i++) {
+    final candidate = orderedLevels[i];
+    if (!completedIds.contains(candidate.id) &&
+        isLevelUnlocked(candidate, completedIds)) {
+      return candidate;
+    }
+  }
+
+  final fallback = nextPlayableLevel(completedIds);
+  return fallback.id == currentLevelId ? null : fallback;
+}
+
 const fallbackWorld = WorldInfo(
   id: 1,
   name: 'بوابة البدايات',
