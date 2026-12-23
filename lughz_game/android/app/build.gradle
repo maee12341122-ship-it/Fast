@@ -5,6 +5,8 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Check whether a dedicated release keystore is configured.
+// If not configured, Release builds will remain unsigned.
 def releaseSigningConfigured = [
     "CM_KEYSTORE_PATH",
     "CM_KEYSTORE_PASSWORD",
@@ -13,19 +15,6 @@ def releaseSigningConfigured = [
 ].every { key ->
     def value = System.getenv(key)
     value != null && !value.trim().isEmpty()
-}
-
-def releaseTaskRequested = gradle.startParameter.taskNames.any { taskName ->
-    def normalized = taskName.toLowerCase()
-    normalized.contains("assemblerelease") || normalized.contains("bundlerelease")
-}
-
-if (releaseTaskRequested && !releaseSigningConfigured) {
-    throw new GradleException(
-        "A production Release build requires CM_KEYSTORE_PATH, " +
-        "CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS and CM_KEY_PASSWORD. " +
-        "Debug signing is never permitted for Release builds."
-    )
 }
 
 android {
@@ -44,8 +33,8 @@ android {
     }
 
     defaultConfig {
-        // Prefer the app's own AdMob App ID. The official sample ID is used
-        // only for internal testing until a production ID is configured.
+        // Prefer the app's own AdMob App ID.
+        // The official sample ID is used only for internal testing.
         def admobAppId = System.getenv("ADMOB_APP_ID")?.trim()
         def rewardedUnitId = System.getenv("ADMOB_REWARDED_UNIT_ID")?.trim()
 
@@ -74,7 +63,7 @@ android {
         versionName flutter.versionName
     }
 
-    // Release signing configuration.
+    // Configure release signing only when a dedicated keystore exists.
     if (releaseSigningConfigured) {
         signingConfigs {
             release {
@@ -88,13 +77,11 @@ android {
 
     buildTypes {
         release {
-            // Keep WorkManager's Room database constructor from R8. Without
-            // this rule some google_mobile_ads 9.3.0 release builds crash
-            // before Flutter starts (InitializationProvider / WorkDatabase).
+            // Preserve WorkManager / Room compatibility with R8.
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Do not silently sign production artifacts with the debug key.
-            // Without a release identity the release variant remains unsigned,
-            // and the task guard above rejects Release packaging altogether.
+
+            // No debug signing fallback.
+            // Without a release keystore, the release artifact stays unsigned.
             if (releaseSigningConfigured) {
                 signingConfig signingConfigs.release
             }
