@@ -1,15 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models.dart';
+import '../content.dart';
 import '../services/progress_service.dart';
 import '../services/hint_service.dart';
 import '../services/level_rules.dart';
 import '../services/level_attempt_service.dart';
+import '../services/level_session_service.dart';
 import '../services/relation_logic.dart';
 import '../services/sync_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
+import 'puzzle_screen.dart';
+import 'remote_puzzle_screen.dart';
 
 /// Interactive engine for the relation-style puzzle types:
 /// connectPairs, commonLink, multiSelect and sequenceOrder.
@@ -55,6 +59,8 @@ class _RelationEngineState extends State<RelationEngine> {
   int _wrongAttempts = 0;
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
+  bool _draftReady = false;
+  bool _advancing = false;
   bool get _attemptsExhausted => _attemptLocked;
 
   // connectPairs.
@@ -79,8 +85,58 @@ class _RelationEngineState extends State<RelationEngine> {
     _rightOrder = deterministicOrder(_level.pairs.length, '${_level.id}:right');
     _displayOrder =
         deterministicOrder(_level.groupItems.length, '${_level.id}:items');
+    unawaited(LevelSessionService.instance.activate(_level.id));
+    _restoreDraft();
     _restoreHintState();
     _restoreAttemptState();
+  }
+
+
+  Future<void> _restoreDraft() async {
+    final draft = await LevelSessionService.instance.loadDraft(_level.id);
+    if (!mounted) return;
+    final matched = (draft['matched'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final selected = (draft['selected'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final placed = (draft['placed'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    if (matched != null) {
+      _matched
+        ..clear()
+        ..addAll(matched.where((i) => i >= 0 && i < _level.pairs.length));
+    }
+    if (selected != null) {
+      _selected
+        ..clear()
+        ..addAll(selected.where((i) => i >= 0 && i < _level.groupItems.length));
+    }
+    if (placed != null) {
+      _placed
+        ..clear()
+        ..addAll(placed.where((i) => i >= 0 && i < _level.groupItems.length));
+    }
+    final selectedLeft = (draft['selectedLeft'] as num?)?.toInt();
+    final selectedRight = (draft['selectedRight'] as num?)?.toInt();
+    _selectedLeft = selectedLeft != null && selectedLeft >= 0 && selectedLeft < _level.pairs.length ? selectedLeft : null;
+    _selectedRight = selectedRight != null && selectedRight >= 0 && selectedRight < _level.pairs.length ? selectedRight : null;
+    _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
+    _wrongAttempts = (draft['wrongAttempts'] as num?)?.toInt() ?? _wrongAttempts;
+    _draftReady = true;
+    if (mounted) setState(() {});
+  }
+
+  void _saveDraft() {
+    if (!_draftReady || _won) return;
+    unawaited(LevelSessionService.instance.saveDraft(_level.id, {
+      'matched': _matched.toList(),
+      'selected': _selected.toList(),
+      'placed': _placed,
+      'selectedLeft': _selectedLeft,
+      'selectedRight': _selectedRight,
+      'mistakes': _mistakes,
+      'wrongAttempts': _wrongAttempts,
+    }));
   }
 
   Future<void> _restoreHintState() async {
@@ -150,12 +206,9 @@ class _RelationEngineState extends State<RelationEngine> {
       answer: serverAnswerFor(level),
       xpEarned: 10 + level.difficulty * 2 + _starsEarned * 2,
     );
-    try {
-      await SyncService().syncPending();
-    } catch (_) {
-      // Local progress stays saved when the cloud is unreachable.
-    }
+    unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
     await _attemptService.clear(level.id);
+    await LevelSessionService.instance.clearDraft(level.id);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -163,6 +216,34 @@ class _RelationEngineState extends State<RelationEngine> {
       _message = 'ممتاز! حللت التحدي بنجاح.';
     });
     unawaited(GameSettingsService.successFeedback());
+    unawaited(_advanceToNextLevel());
+  }
+
+  Future<void> _advanceToNextLevel() async {
+    if (_advancing) return;
+    _advancing = true;
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    final completed = await _progress.completed();
+    final next = nextPlayableLevelAfter(_level.id, completed);
+    if (!mounted) return;
+    if (next == null) {
+      await LevelSessionService.instance.clearActive(expectedLevelId: _level.id);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رائع! أكملت جميع مراحل لُغز.')),
+      );
+      return;
+    }
+    await LevelSessionService.instance.clearDraft(_level.id);
+    await LevelSessionService.instance.activate(next.id);
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => next.isRemote
+            ? RemotePuzzleScreen(level: next)
+            : PuzzleScreen(level: next),
+      ),
+    );
   }
 
   Future<void> _mistake(String message) async {
@@ -180,6 +261,7 @@ class _RelationEngineState extends State<RelationEngine> {
           ? 'استخدمت المحاولتين. انتظر $seconds ثانية ثم واصل اللعب.'
           : '$message تبقّت ${state['attemptsRemaining']} محاولة.';
     });
+    _saveDraft();
     if (locked) _startAttemptCooldown();
     unawaited(GameSettingsService.wrongFeedback());
   }
@@ -252,6 +334,7 @@ class _RelationEngineState extends State<RelationEngine> {
         _selectedRight = _selectedRight == pairIndex ? null : pairIndex;
       }
     });
+    _saveDraft();
     final left = _selectedLeft;
     final right = _selectedRight;
     if (left == null || right == null) return;
@@ -261,6 +344,7 @@ class _RelationEngineState extends State<RelationEngine> {
         _selectedLeft = null;
         _selectedRight = null;
       });
+      _saveDraft();
       unawaited(GameSettingsService.feedback());
       if (_matched.length == _level.pairs.length) unawaited(_finish());
     } else {
@@ -268,6 +352,7 @@ class _RelationEngineState extends State<RelationEngine> {
         _selectedLeft = null;
         _selectedRight = null;
       });
+      _saveDraft();
       unawaited(_mistake('هذه العلاقة غير صحيحة. فكّر في الرابط بين العنصرين.'));
     }
   }
@@ -436,6 +521,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _message = '';
       if (!_selected.remove(index)) _selected.add(index);
     });
+    _saveDraft();
   }
 
   void _checkSelection() {
@@ -481,6 +567,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _message = '';
       _placed.add(index);
     });
+    _saveDraft();
     if (_placed.length != _level.groupItems.length) return;
     if (orderIsCorrect(_placed, _level.groupItems.length)) {
       unawaited(_finish());
@@ -495,6 +582,7 @@ class _RelationEngineState extends State<RelationEngine> {
       _message = '';
       _placed.removeAt(position);
     });
+    _saveDraft();
   }
 
   Widget _orderBoard() {
@@ -586,7 +674,7 @@ class _RelationEngineState extends State<RelationEngine> {
           _relationAction(
             label: 'متابعة الرحلة',
             icon: Icons.rocket_launch_rounded,
-            onTap: () => Navigator.pop(context),
+            onTap: _advancing ? null : _advanceToNextLevel,
             prominent: true,
           ),
         ]),
@@ -718,10 +806,13 @@ class _RelationEngineState extends State<RelationEngine> {
           OutlinedButton.icon(
             onPressed: _placed.isEmpty || _busy
                 ? null
-                : () => setState(() {
-                      _placed.clear();
-                      _message = '';
-                    }),
+                : () {
+                  setState(() {
+                    _placed.clear();
+                    _message = '';
+                  });
+                  _saveDraft();
+                },
             icon: const Icon(Icons.restart_alt_rounded),
             label: const Text('مسح الترتيب'),
           ),

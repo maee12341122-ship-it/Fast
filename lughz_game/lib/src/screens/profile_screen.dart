@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../content.dart';
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
+import '../services/sync_service.dart';
 import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.initialCreateAccount = false});
+  final bool initialCreateAccount;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -16,6 +18,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _otp = TextEditingController();
   final _name = TextEditingController();
   bool _awaitingCode = false;
+  bool _createAccount = false;
   bool _busy = false;
   String _message = '';
   int _coins = 0;
@@ -31,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _createAccount = widget.initialCreateAccount;
     CloudService.authRevisionNotifier.addListener(_authChanged);
     load();
   }
@@ -112,7 +116,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     setState(() { _busy = true; _message = ''; });
     try {
-      await CloudService.sendEmailCode(_email.text);
+      await CloudService.sendEmailCode(
+        _email.text,
+        shouldCreateUser: _createAccount,
+      );
       if (!mounted) return;
       setState(() { _awaitingCode = true; _message = 'أرسلنا رمز الدخول إلى بريدك.'; });
     } catch (error) {
@@ -131,6 +138,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await CloudService.verifyEmailCode(_email.text, _otp.text);
       await CloudService.refreshAdminStatus();
+      try {
+        await SyncService().syncPending().timeout(const Duration(seconds: 7));
+      } catch (_) {
+        // Cloud snapshot restoration can retry on the next connection.
+      }
       if (!mounted) return;
       setState(() { _awaitingCode = false; _otp.clear(); _message = 'أهلًا بك! أصبح حسابك جاهزًا للمنافسات.'; });
       await load();
@@ -242,17 +254,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   );
 
   Widget _accountCard() => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Text('البريد الإلكتروني والتحقق', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+    const Text('استرجاع الحساب أو إنشاء حساب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
     const SizedBox(height: 5),
-    const Text('أدخل بريدك الإلكتروني واربط حسابك لحفظ تقدمك والمشاركة في المنافسات. يمكنك مواصلة اللعب كضيف.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
+    const Text('لاسترجاع تقدمك السابق استخدم البريد الإلكتروني نفسه الذي سجلت به من قبل.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
     const SizedBox(height: 10),
+    Wrap(spacing: 8, children: [
+      ChoiceChip(
+        label: const Text('لدي حساب سابق'),
+        selected: !_createAccount,
+        onSelected: _busy || _awaitingCode ? null : (_) => setState(() { _createAccount = false; _message = ''; }),
+      ),
+      ChoiceChip(
+        label: const Text('إنشاء حساب جديد'),
+        selected: _createAccount,
+        onSelected: _busy || _awaitingCode ? null : (_) => setState(() { _createAccount = true; _message = ''; }),
+      ),
+    ]),
+    const SizedBox(height: 8),
     TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.email_outlined))),
     if (_awaitingCode) ...[
       const SizedBox(height: 8),
       TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 8, decoration: const InputDecoration(labelText: 'رمز الدخول')),
     ],
     const SizedBox(height: 8),
-    FilledButton(onPressed: _busy ? null : _awaitingCode ? _verifyCode : _sendCode, child: Text(_busy ? 'جارٍ التنفيذ…' : _awaitingCode ? 'تأكيد الرمز' : 'إرسال رمز الدخول')),
+    FilledButton(onPressed: _busy ? null : _awaitingCode ? _verifyCode : _sendCode, child: Text(_busy ? 'جارٍ التنفيذ…' : _awaitingCode ? 'تأكيد الرمز' : _createAccount ? 'إنشاء الحساب وإرسال الرمز' : 'استرجاع الحساب وإرسال الرمز')),
     if (_message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_message, style: const TextStyle(color: LughzTheme.gold, fontSize: 12))),
   ])));
 

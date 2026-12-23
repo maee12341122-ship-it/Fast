@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/cloud_service.dart';
+import '../services/first_run_service.dart';
 import '../theme.dart';
 import 'home_screen.dart';
 import 'journey_screen.dart';
@@ -18,6 +19,53 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showAccountWelcome());
+  }
+
+  Future<void> _showAccountWelcome() async {
+    if (!mounted) return;
+    if (CloudService.currentUser != null) {
+      await FirstRunService.markWelcomePromptSeen();
+      return;
+    }
+    if (!await FirstRunService.shouldShowWelcomePrompt() || !mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مرحباً بك في لُغز 👋'),
+        content: const Text(
+          'هل لديك حساب من قبل؟ سجّل بالبريد نفسه لاسترجاع المراحل والنجوم والخبرة والمكافآت التي حفظتها سابقاً.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'guest'),
+            child: const Text('ابدأ كضيف'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext, 'new'),
+            child: const Text('إنشاء حساب جديد'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, 'existing'),
+            child: const Text('لدي حساب سابق'),
+          ),
+        ],
+      ),
+    );
+    await FirstRunService.markWelcomePromptSeen();
+    if (!mounted || (choice != 'existing' && choice != 'new')) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(initialCreateAccount: choice == 'new'),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

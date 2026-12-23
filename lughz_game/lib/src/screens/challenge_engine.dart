@@ -8,6 +8,7 @@ import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
+import '../services/level_session_service.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
@@ -43,6 +44,8 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   int _wrongAttempts = 0;
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
+  bool _draftReady = false;
+  bool _advancing = false;
 
   bool get _secondHintUnlocked => _hasSecondHintCached;
   bool _hasSecondHintCached = false;
@@ -53,6 +56,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   void initState() {
     super.initState();
     _deck = [...widget.level.memoryCards]..shuffle(Random());
+    unawaited(LevelSessionService.instance.activate(widget.level.id));
     if (widget.level.type == PuzzleType.memoryMatch) {
       _memoryPreview = true;
       _memoryPreviewTimer = Timer(const Duration(milliseconds: 2600), () {
@@ -62,8 +66,72 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     if (widget.level.type == PuzzleType.mazePath) {
       _mazePath.add(widget.level.mazeStart);
     }
+    _restoreDraft();
     _restoreHints();
     _restoreAttemptState();
+  }
+
+
+  Future<void> _restoreDraft() async {
+    final draft = await LevelSessionService.instance.loadDraft(widget.level.id);
+    if (!mounted) return;
+    final savedDeck = (draft['deck'] as List?)?.whereType<String>().toList();
+    final savedMatched = (draft['matched'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final savedFlipped = (draft['flipped'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final savedPath = (draft['mazePath'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final savedEliminated = (draft['eliminated'] as List?)
+        ?.whereType<num>().map((value) => value.toInt()).toList();
+    final hasDraft = draft.isNotEmpty;
+    if (savedDeck != null && savedDeck.length == widget.level.memoryCards.length) {
+      _deck = savedDeck;
+    }
+    if (savedMatched != null) {
+      _matched
+        ..clear()
+        ..addAll(savedMatched.where((i) => i >= 0 && i < _deck.length));
+    }
+    if (savedFlipped != null) {
+      _flipped
+        ..clear()
+        ..addAll(savedFlipped.where((i) => i >= 0 && i < _deck.length).take(2));
+      // A two-card mismatch timer cannot survive process death. Turn unmatched
+      // cards face down so the player can continue instead of getting stuck.
+      if (_flipped.length >= 2) _flipped.clear();
+    }
+    if (savedPath != null && savedPath.isNotEmpty) {
+      _mazePath
+        ..clear()
+        ..addAll(savedPath);
+    }
+    if (savedEliminated != null) {
+      _hintEliminatedChoices
+        ..clear()
+        ..addAll(savedEliminated.where((i) => i >= 0 && i < widget.level.options.length));
+    }
+    _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
+    _wrongAttempts = (draft['wrongAttempts'] as num?)?.toInt() ?? _wrongAttempts;
+    if (hasDraft && widget.level.type == PuzzleType.memoryMatch) {
+      _memoryPreviewTimer?.cancel();
+      _memoryPreview = false;
+    }
+    _draftReady = true;
+    if (mounted) setState(() {});
+  }
+
+  void _saveDraft() {
+    if (!_draftReady || _won) return;
+    unawaited(LevelSessionService.instance.saveDraft(widget.level.id, {
+      'deck': _deck,
+      'matched': _matched.toList(),
+      'flipped': _flipped,
+      'mazePath': _mazePath,
+      'eliminated': _hintEliminatedChoices.toList(),
+      'mistakes': _mistakes,
+      'wrongAttempts': _wrongAttempts,
+    }));
   }
 
   Future<void> _restoreHints() async {
@@ -115,6 +183,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
           ? 'استخدمت المحاولتين. انتظر $seconds ثانية ثم واصل اللعب.'
           : '$message تبقّت ${state['attemptsRemaining']} محاولة.';
     });
+    _saveDraft();
     if (locked) _startAttemptCooldown();
     unawaited(GameSettingsService.wrongFeedback());
   }
@@ -158,6 +227,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     );
     try { unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {})); } catch (_) { /* Local progress remains saved. */ }
     await _attemptService.clear(widget.level.id);
+    await LevelSessionService.instance.clearDraft(widget.level.id);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -169,11 +239,22 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   }
 
   Future<void> _advanceToNextLevel() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (_advancing) return;
+    _advancing = true;
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final done = await _progress.completed();
-    final next = nextPlayableLevel(done);
-    if (!mounted || next.id == widget.level.id) return;
+    final next = nextPlayableLevelAfter(widget.level.id, done);
+    if (!mounted) return;
+    if (next == null) {
+      await LevelSessionService.instance.clearActive(expectedLevelId: widget.level.id);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رائع! أكملت جميع مراحل لُغز.')),
+      );
+      return;
+    }
+    await LevelSessionService.instance.clearDraft(widget.level.id);
+    await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -214,6 +295,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
               ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
               : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
     });
+    _saveDraft();
   }
 
   Future<void> _showSecondHint() async {
@@ -243,6 +325,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
             : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+    _saveDraft();
   }
 
   String _contextualHint({required bool second}) {
@@ -260,7 +343,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
               ..addAll(pair);
             _mismatchPending = true;
             _hintRevealTimer = Timer(const Duration(milliseconds: 1300), () {
-              if (mounted) setState(() { _flipped.clear(); _mismatchPending = false; });
+              if (mounted) { setState(() { _flipped.clear(); _mismatchPending = false; }); _saveDraft(); }
             });
             return 'كشفنا لك زوجاً متطابقاً؛ لاحظ موضعي البطاقتين.';
           }
@@ -309,6 +392,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _message = 'ركز في موضعي البطاقتين؛ ستختفيان تلقائياً.';
       }
     });
+    _saveDraft();
     if (completed) unawaited(_finish());
     if (mismatch) {
       unawaited(_registerMistake('ركز في موضعي البطاقتين؛ ستختفيان تلقائياً.'));
@@ -327,6 +411,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _mismatchPending = false;
         if (clearMessage) _message = '';
       });
+      _saveDraft();
     }
   }
 
@@ -351,6 +436,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         _mazePath.removeLast();
         _message = '';
       });
+      _saveDraft();
       return;
     }
     if (_mazePath.contains(index)) return;
@@ -368,6 +454,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       _mazePath.add(index);
       _message = '';
     });
+    _saveDraft();
     if (index == level.mazeEnd) {
       unawaited(_finish());
     }
@@ -380,6 +467,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         ..add(widget.level.mazeStart);
       _message = 'بدأت مساراً جديداً.';
     });
+    _saveDraft();
   }
 
   @override
@@ -401,7 +489,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       if (_message.isNotEmpty)
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_message, textAlign: TextAlign.center, style: TextStyle(color: _won ? LughzTheme.mint : LughzTheme.gold, fontWeight: FontWeight.bold))),
       if (_won)
-        FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.celebration), label: const Text('المرحلة التالية تلقائيًا…'))
+        FilledButton.icon(onPressed: _advancing ? null : _advanceToNextLevel, icon: const Icon(Icons.arrow_forward_rounded), label: const Text('انتقل للمرحلة التالية'))
       else if (memory) ...[
         if (_memoryPreview) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('احفظ أماكن البطاقات المتطابقة', style: TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w800))),
         OutlinedButton(onPressed: !_busy && !_attemptLocked && _flipped.length == 2 ? _hideMismatch : null, child: const Text('إخفاء الآن')),

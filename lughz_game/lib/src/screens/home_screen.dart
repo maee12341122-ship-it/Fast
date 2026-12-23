@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../content.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
+import '../services/cloud_service.dart';
+import '../services/level_session_service.dart';
 import '../services/in_app_notification_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
@@ -27,11 +29,23 @@ class _HomeScreenState extends State<HomeScreen> {
   int coins = 0;
   int xp = 0;
   bool loading = true;
+  String? _activeLevelId;
 
   @override
   void initState() {
     super.initState();
+    CloudService.progressRevisionNotifier.addListener(_refreshAfterSync);
     refresh();
+  }
+
+  void _refreshAfterSync() {
+    if (mounted) refresh();
+  }
+
+  @override
+  void dispose() {
+    CloudService.progressRevisionNotifier.removeListener(_refreshAfterSync);
+    super.dispose();
   }
 
   Future<void> refresh() async {
@@ -42,12 +56,14 @@ class _HomeScreenState extends State<HomeScreen> {
         progress.coins(),
         progress.xp(),
         InAppNotificationService.unreadCount(),
+        LevelSessionService.instance.activeLevelId(),
       ]);
       if (!mounted) return;
       setState(() {
         completed = values[0] as Set<String>;
         coins = values[1] as int;
         xp = values[2] as int;
+        _activeLevelId = values[4] as String?;
         loading = false;
       });
     } catch (error, stack) {
@@ -79,8 +95,18 @@ class _HomeScreenState extends State<HomeScreen> {
     await refresh();
   }
 
+  PuzzleLevel _nextToPlay() {
+    final activeId = _activeLevelId;
+    if (activeId != null && !completed.contains(activeId)) {
+      final active = levelById(activeId);
+      if (active != null && isLevelUnlocked(active, completed)) return active;
+    }
+    return nextPlayableLevel(completed);
+  }
+
   Future<void> _playNext() async {
-    final next = nextPlayableLevel(completed);
+    final next = _nextToPlay();
+    await LevelSessionService.instance.activate(next.id);
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -94,7 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final next = nextPlayableLevel(completed);
+    final next = _nextToPlay();
+    final hasSavedSession = _activeLevelId == next.id && !completed.contains(next.id);
     final nextWorld = worldById(next.world) ??
         (worlds.isNotEmpty ? worlds.first : fallbackWorld);
     final unlockedWorlds = worlds
@@ -315,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: FilledButton.icon(
                 onPressed: _playNext,
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(completed.isEmpty ? 'ابدأ المغامرة' : 'تابع اللعب'),
+                label: Text(hasSavedSession ? 'استكمل مرحلتك' : completed.isEmpty ? 'ابدأ المغامرة' : 'تابع اللعب'),
                 style: FilledButton.styleFrom(
                   backgroundColor: LughzTheme.mint,
                   foregroundColor: const Color(0xFF102A31),

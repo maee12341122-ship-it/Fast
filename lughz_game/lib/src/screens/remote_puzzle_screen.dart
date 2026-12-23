@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import '../models.dart';
 import '../content.dart';
 import '../services/cloud_service.dart';
@@ -10,6 +11,8 @@ import '../services/hint_service.dart';
 import '../services/rewarded_hint_ads.dart';
 import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
+import '../services/level_session_service.dart';
+import '../services/answer_normalizer.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'hard_mode_clock.dart';
@@ -47,6 +50,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   int _totalWrongAttempts = 0;
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
+  bool _draftReady = false;
+  bool _advancing = false;
   bool _hardTimeExpired = false;
   final Set<String> _multiSelected = {};
   final Map<String, String> _pairSelections = {};
@@ -62,6 +67,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   void initState() {
     super.initState();
     _orderedItems = [...level.groupItems]..shuffle(math.Random());
+    unawaited(LevelSessionService.instance.activate(level.id));
     _mazePath.add(level.mazeStart);
     if (level.type == PuzzleType.memoryMatch) {
       _memoryPreview = true;
@@ -70,6 +76,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         if (mounted) setState(() { _memoryPreview = false; _revealedCards.clear(); _feedback = 'انتهت المعاينة؛ ابحث عن الأزواج المتطابقة.'; });
       });
     }
+    _restoreDraft();
     _restoreHints();
     _restoreAttempts();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -86,6 +93,142 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     super.dispose();
   }
 
+
+  Future<void> _restoreDraft() async {
+    final draft = await LevelSessionService.instance.loadDraft(level.id);
+    if (!mounted) return;
+    if (draft.isNotEmpty) {
+      _answer.text = draft['answer'] as String? ?? '';
+      _selected = draft['selected'] as String?;
+      _multiSelected
+        ..clear()
+        ..addAll((draft['multiSelected'] as List? ?? const []).whereType<String>());
+      final pairs = draft['pairSelections'];
+      if (pairs is Map) {
+        _pairSelections
+          ..clear()
+          ..addAll(pairs.map((key, value) => MapEntry(key.toString(), value.toString())));
+      }
+      _revealedCards
+        ..clear()
+        ..addAll((draft['revealedCards'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.memoryCards.length).take(2));
+      _matchedCards
+        ..clear()
+        ..addAll((draft['matchedCards'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.memoryCards.length));
+      final savedPath = (draft['mazePath'] as List? ?? const [])
+          .whereType<num>().map((value) => value.toInt()).toList();
+      if (savedPath.isNotEmpty && savedPath.first == level.mazeStart &&
+          savedPath.every((value) => value >= 0 && value < level.mazeRows * level.mazeCols)) {
+        _mazePath
+          ..clear()
+          ..addAll(savedPath);
+      }
+      _wordLetters
+        ..clear()
+        ..addAll((draft['wordLetters'] as List? ?? const []).whereType<String>());
+      final savedOrder = (draft['orderedItems'] as List?)?.whereType<String>().toList();
+      if (savedOrder != null && savedOrder.length == level.groupItems.length &&
+          savedOrder.toSet().length == level.groupItems.toSet().length) {
+        _orderedItems
+          ..clear()
+          ..addAll(savedOrder);
+      }
+      if (level.type == PuzzleType.memoryMatch) {
+        _memoryPreviewTimer?.cancel();
+        if (_revealedCards.length >= 2) _revealedCards.clear();
+        _memoryPreview = false;
+        if (_matchedCards.isEmpty && _revealedCards.isEmpty) {
+          _revealedCards.addAll(List<int>.generate(level.memoryCards.length, (i) => i));
+          _memoryPreview = true;
+          _memoryPreviewTimer = Timer(const Duration(milliseconds: 2600), () {
+            if (mounted) setState(() { _memoryPreview = false; _revealedCards.clear(); _saveDraft(); });
+          });
+        }
+      }
+    }
+    _draftReady = true;
+    if (mounted) setState(() {});
+  }
+
+  void _saveDraft() {
+    if (!_draftReady || _won) return;
+    unawaited(LevelSessionService.instance.saveDraft(level.id, {
+      'answer': _answer.text,
+      'selected': _selected,
+      'multiSelected': _multiSelected.toList(),
+      'pairSelections': _pairSelections,
+      'revealedCards': _revealedCards,
+      'matchedCards': _matchedCards.toList(),
+      'mazePath': _mazePath,
+      'wordLetters': _wordLetters,
+      'orderedItems': _orderedItems,
+    }));
+  }
+
+  bool _canVerifyOffline(String value, Map<String, dynamic>? proof) {
+    if (level.type == PuzzleType.memoryMatch &&
+        proof?['kind'] == 'memory_match') {
+      return level.memoryCards.isNotEmpty &&
+          _matchedCards.length == level.memoryCards.length;
+    }
+    if (level.type == PuzzleType.mazePath && proof?['kind'] == 'maze_path') {
+      final path = (proof?['path'] as List? ?? const [])
+          .whereType<num>()
+          .map((item) => item.toInt())
+          .toList();
+      if (path.length < 2 || path.first != level.mazeStart ||
+          path.last != level.mazeEnd) return false;
+      final seen = <int>{};
+      for (var i = 0; i < path.length; i++) {
+        final cell = path[i];
+        if (cell < 0 || cell >= level.mazeRows * level.mazeCols ||
+            level.mazeBlocked.contains(cell) || !seen.add(cell)) return false;
+        if (i > 0) {
+          final previous = path[i - 1];
+          final distance = (previous ~/ level.mazeCols - cell ~/ level.mazeCols).abs() +
+              (previous % level.mazeCols - cell % level.mazeCols).abs();
+          if (distance != 1) return false;
+        }
+      }
+      return true;
+    }
+    return level.answer.trim().isNotEmpty &&
+        AnswerNormalizer.equals(value, level.answer);
+  }
+
+  Future<void> _completeOffline({
+    required String value,
+    required int stars,
+    Map<String, dynamic>? proof,
+  }) async {
+    await _attemptService.clear(level.id);
+    await _progress.complete(
+      level.id,
+      difficulty: level.difficulty,
+      starsEarned: stars,
+      usedHint: _hintShown,
+      answer: proof == null ? value : '',
+      proof: proof,
+      xpEarned: 10 + level.difficulty * 2 + stars * 2,
+    );
+    await LevelSessionService.instance.clearDraft(level.id);
+    if (CloudService.currentUser != null) {
+      unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
+    }
+    if (!mounted) return;
+    setState(() {
+      _won = true;
+      _busy = false;
+      _feedback = 'إجابة صحيحة! حُفظ تقدمك على الجهاز، وستتم مزامنته عند عودة الإنترنت.';
+    });
+    unawaited(GameSettingsService.successFeedback());
+    unawaited(_advanceToNextLevel());
+  }
+
   Future<void> _restoreHints() async {
     final first = await _progress.hasFirstHint(level.id);
     final second = await _progress.hasSecondHint(level.id);
@@ -93,21 +236,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   }
 
   Future<void> _restoreAttempts() async {
-    Map<String, dynamic> state;
-    final client = CloudService.client;
-    if (client != null && CloudService.currentUser != null) {
-      try {
-        final raw = await client.rpc('get_level_attempt_state_secure', params: {
-          'p_level_id': level.id,
-        });
-        state = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
-      } catch (_) {
-        return; // The server remains authoritative; never replace it with local time.
-      }
-      if (state['ok'] != true) return;
-    } else {
-      state = await _attemptService.state(level.id);
-    }
+    // LevelAttemptService applies one short server timeout and then falls back
+    // to the saved local attempt state. Avoid a second duplicate RPC here.
+    final state = await _attemptService.state(level.id);
     if (!mounted) return;
     final isLocked = state['locked'] == true;
     final seconds = (state['remaining_seconds'] as num?)?.toInt() ??
@@ -153,53 +284,67 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         ],
       ),
     );
+    if (leave == true) _saveDraft();
     return leave == true;
   }
 
   Future<void> _submit({String? overrideAnswer}) async {
     final client = CloudService.client;
     final value = (overrideAnswer ?? _selected ?? _answer.text).trim();
-    if (client == null) {
-      setState(() => _feedback = 'هذا المحتوى يحتاج إلى اتصال بالإنترنت حالياً.');
+    final proof = _interactiveProof();
+    if ((value.isEmpty && proof == null) || _busy || _won || _attemptLocked) return;
+    final stars = _hardTimeExpired || _hintShown || _totalWrongAttempts >= 2
+        ? 1
+        : (_totalWrongAttempts == 1 ? 2 : 3);
+
+    var hasNetwork = false;
+    try {
+      final connectivity = await Connectivity().checkConnectivity();
+      hasNetwork = connectivity.any((item) => item != ConnectivityResult.none);
+    } catch (_) {
+      hasNetwork = client != null;
+    }
+    if (client == null || !hasNetwork) {
+      if (_canVerifyOffline(value, proof)) {
+        setState(() { _busy = true; _feedback = 'تم التحقق محلياً...'; });
+        await _completeOffline(value: value, stars: stars, proof: proof);
+      } else if (mounted) {
+        setState(() => _feedback =
+            'هذه المرحلة تحتاج اتصالاً للتحقق؛ تابع المراحل المحفوظة على جهازك حتى يعود الإنترنت.');
+      }
       return;
     }
-    if (value.isEmpty || _busy || _won || _attemptLocked) return;
-    setState(() {
-      _busy = true;
-      _feedback = '';
-    });
+
+    setState(() { _busy = true; _feedback = ''; });
+    final signedIn = CloudService.currentUser != null;
     try {
-      final signedIn = CloudService.currentUser != null;
-      final stars = _hardTimeExpired || _hintShown || _totalWrongAttempts >= 2
-          ? 1
-          : (_totalWrongAttempts == 1 ? 2 : 3);
-      final proof = _interactiveProof();
-      final isInteractiveProof = proof != null;
-      final raw = signedIn
-          ? isInteractiveProof
-              ? await client.rpc('complete_interactive_level_secure', params: {
+      final Future<dynamic> verification = signedIn
+          ? proof != null
+              ? client.rpc('complete_interactive_level_secure', params: {
                   'p_level_id': level.id,
                   'p_proof': proof,
                   'p_used_hint': _hintShown,
                   'p_stars': stars,
                 })
-              : await client.rpc('complete_level_secure', params: {
+              : client.rpc('complete_level_secure', params: {
                   'p_level_id': level.id,
                   'p_answer': value,
                   'p_used_hint': _hintShown,
                   'p_stars': stars,
                 })
-          : isInteractiveProof
-              ? await client.rpc('validate_published_level_interaction', params: {
+          : proof != null
+              ? client.rpc('validate_published_level_interaction', params: {
                   'p_level_id': level.id,
                   'p_proof': proof,
                 })
-              : await client.rpc('validate_published_level_answer', params: {
+              : client.rpc('validate_published_level_answer', params: {
                   'p_level_id': level.id,
                   'p_answer': value,
                 });
-      final result =
-          raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      final raw = await verification.timeout(const Duration(seconds: 2));
+      final result = raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : <String, dynamic>{};
       if (result['ok'] == true) {
         if (!signedIn) await _attemptService.clear(level.id);
         await _progress.complete(
@@ -207,18 +352,13 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           difficulty: level.difficulty,
           starsEarned: stars,
           usedHint: _hintShown,
-          answer: isInteractiveProof ? '' : value,
+          answer: proof == null ? value : '',
           proof: proof,
-          xpEarned: signedIn
-              ? 0
-              : (10 + level.difficulty * 2 + stars * 2),
+          xpEarned: signedIn ? 0 : (10 + level.difficulty * 2 + stars * 2),
         );
+        await LevelSessionService.instance.clearDraft(level.id);
         if (signedIn) {
-          try {
-            unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
-          } catch (_) {
-            // The secure completion already succeeded; the sync snapshot can retry.
-          }
+          unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
         }
         if (!mounted) return;
         setState(() {
@@ -267,22 +407,35 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         if (isWrong) unawaited(GameSettingsService.wrongFeedback());
       }
     } catch (_) {
-      if (mounted) {
+      if (_canVerifyOffline(value, proof)) {
+        await _completeOffline(value: value, stars: stars, proof: proof);
+      } else if (mounted) {
         setState(() {
           _busy = false;
           _feedback =
-              'تعذر التحقق من الإجابة الآن. حاول مجددًا عند استقرار الاتصال.';
+              'تعذر الاتصال للتحقق من هذه المرحلة. إجاباتك وتقدمك السابق محفوظان؛ حاول عند عودة الإنترنت.';
         });
       }
     }
   }
 
   Future<void> _advanceToNextLevel() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (_advancing) return;
+    _advancing = true;
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final done = await _progress.completed();
-    final next = nextPlayableLevel(done);
-    if (!mounted || next.id == level.id) return;
+    final next = nextPlayableLevelAfter(level.id, done);
+    if (!mounted) return;
+    if (next == null) {
+      await LevelSessionService.instance.clearActive(expectedLevelId: level.id);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رائع! أكملت جميع مراحل لُغز.')),
+      );
+      return;
+    }
+    await LevelSessionService.instance.clearDraft(level.id);
+    await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -404,6 +557,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         _multiSelected.remove(item);
       }
     });
+    _saveDraft();
   }
 
   Future<void> _tapMemoryCard(int index) async {
@@ -417,6 +571,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       return;
     }
     setState(() => _revealedCards.add(index));
+    _saveDraft();
     if (_revealedCards.length < 2) return;
     _memoryResolving = true;
     final first = _revealedCards[0];
@@ -432,6 +587,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       _revealedCards.clear();
       _memoryResolving = false;
     });
+    _saveDraft();
     if (cards.isNotEmpty && _matchedCards.length == cards.length) {
       await _submit(overrideAnswer: _memoryProof());
     }
@@ -453,6 +609,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     if (_mazePath.length > 1 &&
         index == _mazePath[_mazePath.length - 2]) {
       setState(() => _mazePath.removeLast());
+      _saveDraft();
       return;
     }
     final rows = level.mazeRows;
@@ -464,6 +621,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     }
     if (_mazePath.contains(index)) return;
     setState(() => _mazePath.add(index));
+    _saveDraft();
     if (index == level.mazeEnd) {
       _submit(overrideAnswer: _mazePath.join(','));
     }
@@ -820,7 +978,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                   ),
                   onTap: _won || _busy
                       ? null
-                      : () => setState(() => _selected = option),
+                      : () { setState(() => _selected = option); _saveDraft(); },
                 ),
               ),
             ),
@@ -860,7 +1018,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                     ),
                     onDeleted: _busy || _won
                         ? null
-                        : () => setState(() => _wordLetters.removeAt(i)),
+                        : () { setState(() => _wordLetters.removeAt(i)); _saveDraft(); },
                   ),
                 if (_wordLetters.isEmpty)
                   const Text(
@@ -883,9 +1041,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                     borderRadius: BorderRadius.circular(16),
                     onTap: _busy || _won
                         ? null
-                        : () => setState(
-                              () => _wordLetters.add(level.letters[i]),
-                            ),
+                        : () { setState(() => _wordLetters.add(level.letters[i])); _saveDraft(); },
                     child: Ink(
                       width: 54,
                       height: 54,
@@ -931,7 +1087,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             child: TextButton.icon(
               onPressed: _busy || _won
                   ? null
-                  : () => setState(_wordLetters.clear),
+                  : () { setState(_wordLetters.clear); _saveDraft(); },
               icon: const Icon(Icons.backspace_outlined),
               label: const Text('مسح الإجابة'),
             ),
@@ -951,6 +1107,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             controller: _answer,
             textAlign: TextAlign.center,
             textInputAction: TextInputAction.done,
+            onChanged: (_) => _saveDraft(),
             onSubmitted: (_) => _submitCurrentInteraction(),
             decoration: const InputDecoration(hintText: 'إجابتك هنا'),
           ),
@@ -970,7 +1127,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               value: _multiSelected.contains(item),
               onChanged: _busy || _won
                   ? null
-                  : (value) => _toggleMulti(item, value == true),
+                  : (value) { _toggleMulti(item, value == true); _saveDraft(); },
               title: Text(item),
               activeColor: LughzTheme.mint,
               tileColor: LughzTheme.panel,
@@ -1000,6 +1157,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                 final value = _orderedItems.removeAt(oldIndex);
                 _orderedItems.insert(newIndex, value);
               });
+              _saveDraft();
             },
             itemBuilder: (context, index) => Card(
               key: ValueKey('${level.id}-$index-${_orderedItems[index]}'),
@@ -1064,13 +1222,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                             .toList(),
                         onChanged: _busy || _won
                             ? null
-                            : (value) => setState(() {
+                            : (value) {
+                                setState(() {
                                   if (value == null) {
                                     _pairSelections.remove(left);
                                   } else {
                                     _pairSelections[left] = value;
                                   }
-                                }),
+                                });
+                                _saveDraft();
+                              },
                       ),
                     ),
                   ],

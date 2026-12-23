@@ -9,6 +9,7 @@ import '../services/game_settings_service.dart';
 import '../services/answer_normalizer.dart';
 import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
+import '../services/level_session_service.dart';
 import '../theme.dart';
 import 'challenge_engine.dart';
 import 'remote_puzzle_screen.dart';
@@ -33,6 +34,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   bool _hintShown = false;
   bool _secondHintUnlocked = false;
   bool _busy = false;
+  bool _draftReady = false;
+  bool _advancing = false;
   bool _hintBusy = false;
   int _totalFailedAttempts = 0;
   int _cooldownSeconds = 0;
@@ -48,8 +51,41 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   void initState() {
     super.initState();
     _letters = [...widget.level.letters]..shuffle();
+    unawaited(LevelSessionService.instance.activate(widget.level.id));
+    _restoreDraft();
     _restoreHints();
     _restoreAttemptState();
+  }
+
+
+  Future<void> _restoreDraft() async {
+    final draft = await LevelSessionService.instance.loadDraft(widget.level.id);
+    if (!mounted) return;
+    final savedLetters = (draft['letters'] as List?)?.whereType<String>().toList();
+    final savedSelected = (draft['selected'] as List?)
+        ?.whereType<num>()
+        .map((value) => value.toInt())
+        .where((index) => index >= 0 && index < _letters.length)
+        .toList();
+    if (savedLetters != null && savedLetters.length == widget.level.letters.length &&
+        savedLetters.toSet().length == widget.level.letters.toSet().length) {
+      _letters = savedLetters;
+    }
+    if (savedSelected != null) {
+      _selected
+        ..clear()
+        ..addAll(savedSelected.take(widget.level.answer.runes.length));
+    }
+    _draftReady = true;
+    if (mounted) setState(() {});
+  }
+
+  void _saveDraft() {
+    if (!_draftReady || _won) return;
+    unawaited(LevelSessionService.instance.saveDraft(widget.level.id, {
+      'letters': _letters,
+      'selected': _selected.toList(),
+    }));
   }
 
   Future<void> _restoreHints() async {
@@ -116,6 +152,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         answer: _currentAnswer,
         xpEarned: 10 + widget.level.difficulty * 2 + _starsEarned * 2,
       );
+      await LevelSessionService.instance.clearDraft(widget.level.id);
       try {
         unawaited(SyncService().syncPending().then<void>((_) {}).catchError((_) {}));
       } catch (_) {
@@ -146,12 +183,24 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   Future<void> _advanceToNextLevel() async {
-    // Give the player a brief moment to see the reward, then continue in-place.
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (_advancing) return;
+    _advancing = true;
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     final done = await _progress.completed();
-    final next = nextPlayableLevel(done);
-    if (!mounted || next.id == widget.level.id) return;
+    final next = nextPlayableLevelAfter(widget.level.id, done);
+    if (!mounted) return;
+    if (next == null) {
+      await LevelSessionService.instance.clearActive(expectedLevelId: widget.level.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('رائع! أكملت جميع مراحل لُغز.')),
+        );
+      }
+      return;
+    }
+    await LevelSessionService.instance.clearDraft(widget.level.id);
+    await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -198,6 +247,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
               : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
     });
+    _saveDraft();
   }
 
   String _hintTextForType(PuzzleType type, String fallback) => switch (type) {
@@ -241,12 +291,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   void _addLetter(int index) {
     if (_won || _busy || _selected.contains(index) || _selected.length >= widget.level.answer.runes.length) return;
     setState(() { _selected.add(index); _feedback = ''; });
+    _saveDraft();
     unawaited(GameSettingsService.selectionFeedback());
   }
 
   void _removeLetter(int selectedIndex) {
     if (_won || _busy) return;
     setState(() { _selected.removeAt(selectedIndex); _feedback = ''; });
+    _saveDraft();
   }
 
   @override
@@ -351,7 +403,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                     _hintButtons(),
                     const SizedBox(height: 8),
                     Row(children: [
-                      Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () => setState(() { _selected.clear(); _feedback = ''; }), icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
+                      Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () { setState(() { _selected.clear(); _feedback = ''; }); _saveDraft(); }, icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
                       const SizedBox(width: 10),
                       Expanded(flex: 2, child: FilledButton.icon(
                         onPressed: _busy || _attemptLocked ? null : _check,
@@ -469,7 +521,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       const SizedBox(height: 7),
       Text('+${(5 + widget.level.difficulty) * 2 + widget.level.difficulty * 2 + _starsEarned * 2} XP', style: const TextStyle(color: LughzTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
-      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.map_rounded), label: const Text('المرحلة التالية تلقائيًا…'))),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _advancing ? null : _advanceToNextLevel, icon: const Icon(Icons.arrow_forward_rounded), label: const Text('انتقل للمرحلة التالية'))),
     ]),
   );
 }
