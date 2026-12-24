@@ -77,9 +77,6 @@ class _RelationEngineState extends State<RelationEngine> {
   final List<int> _placed = [];
   final Set<int> _hintEliminatedOptions = {};
   final Set<int> _hintEliminatedSelectionIndexes = {};
-  // Track which board changes came from hints, separately from player progress.
-  final Set<int> _hintMatchedPairIndexes = {};
-  final Set<int> _hintPlacedIndexes = {};
 
   PuzzleLevel get _level => widget.level;
   int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 2
@@ -106,9 +103,6 @@ class _RelationEngineState extends State<RelationEngine> {
       debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
-    // Older drafts could save the "used" flag before the visual action was
-    // written. Re-open that action so an already-paid hint can be restored.
-    _reconcileRestoredHintFlags();
     try {
       await _restoreHintState();
     } catch (error, stack) {
@@ -116,20 +110,26 @@ class _RelationEngineState extends State<RelationEngine> {
       debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
+    if (!mounted) return;
+    // Draft and hint entitlements are required to render a correct hint action.
+    // Attempt history is independent: waiting for its local/cloud read here
+    // could leave the entire board (including both hint buttons) disabled when
+    // the attempt queue or network is slow. Publish the ready state first.
+    setState(() => _draftReady = true);
+
+    // These operations are independent of hint restoration. Run them after the
+    // board becomes interactive so a slow attempt lookup cannot block hints.
+    unawaited(LevelSessionService.instance.activate(_level.id));
+    unawaited(_restoreAttemptStateSafely());
+  }
+
+  Future<void> _restoreAttemptStateSafely() async {
     try {
-      await _restoreAttemptState();
+      await _restoreAttemptState().timeout(const Duration(seconds: 4));
     } catch (error, stack) {
       debugPrint('RELATION ATTEMPT RESTORE ERROR: $error');
       debugPrintStack(stackTrace: stack);
     }
-    if (!mounted) return;
-    // Expose hint actions only after draft, entitlement and attempt state have
-    // all completed. This removes the startup race that let a draft overwrite
-    // a just-applied hint action.
-    setState(() => _draftReady = true);
-    // Activate only after reads finish so the session writer cannot overlap
-    // with the draft read during startup.
-    unawaited(LevelSessionService.instance.activate(_level.id));
   }
 
   Future<void> _restoreDraft() async {
@@ -170,16 +170,6 @@ class _RelationEngineState extends State<RelationEngine> {
       ..addAll((draft['hintEliminatedSelectionIndexes'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt())
           .where((i) => i >= 0 && i < _level.groupItems.length));
-    _hintMatchedPairIndexes
-      ..clear()
-      ..addAll((draft['hintMatchedPairIndexes'] as List? ?? const [])
-          .whereType<num>().map((value) => value.toInt())
-          .where((i) => i >= 0 && i < _level.pairs.length && _matched.contains(i)));
-    _hintPlacedIndexes
-      ..clear()
-      ..addAll((draft['hintPlacedIndexes'] as List? ?? const [])
-          .whereType<num>().map((value) => value.toInt())
-          .where((i) => i >= 0 && i < _level.groupItems.length));
     _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
     _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
     _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
@@ -196,8 +186,6 @@ class _RelationEngineState extends State<RelationEngine> {
       'selectedRight': _selectedRight,
       'hintEliminatedOptions': _hintEliminatedOptions.toList(),
       'hintEliminatedSelectionIndexes': _hintEliminatedSelectionIndexes.toList(),
-      'hintMatchedPairIndexes': _hintMatchedPairIndexes.toList(),
-      'hintPlacedIndexes': _hintPlacedIndexes.toList(),
       'firstHintApplied': _firstHintApplied,
       'secondHintApplied': _secondHintApplied,
       'mistakes': _mistakes,
@@ -344,166 +332,121 @@ class _RelationEngineState extends State<RelationEngine> {
     super.dispose();
   }
 
-  bool get _firstHintEffectNeedsRecovery {
-    switch (_level.type) {
-      case PuzzleType.commonLink:
-        final possible = (_level.options.length - 1).clamp(0, 1000000).toInt();
-        return _hintEliminatedOptions.length < (possible == 0 ? 0 : 1);
-      case PuzzleType.multiSelect:
-        if (_level.correctIndexes.isEmpty) return false;
-        final possible = (_level.groupItems.length -
-                _level.correctIndexes.toSet().length)
-            .clamp(0, 1000000).toInt();
-        return _hintEliminatedSelectionIndexes.length < (possible == 0 ? 0 : 1);
-      case PuzzleType.connectPairs:
-        if (_level.pairs.isEmpty || _matched.length == _level.pairs.length) {
-          return false;
+  Future<void> _showHint() async {
+    if (_hintBusy || _won || _busy) return;
+    if (!_draftReady) return;
+    setState(() => _hintBusy = true);
+    if (_firstHintApplied) {
+      setState(() {
+        _hintBusy = false;
+        _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+      });
+      return;
+    }
+    unawaited(GameSettingsService.feedback());
+
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasFirstHint(_level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          // The heart was consumed previously, but the current draft may have
+          // been lost before the action was persisted. Re-apply the action
+          // once; never charge a second heart for restoring its visual effect.
+          _firstHintApplied = true;
+          _hintShown = true;
+          _message = _applyInteractiveHint(second: false);
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
         }
-        return _hintMatchedPairIndexes.isEmpty;
-      case PuzzleType.sequenceOrder:
-        if (_level.groupItems.isEmpty || _placed.length == _level.groupItems.length) {
-          return false;
-        }
-        return _hintPlacedIndexes.isEmpty;
-      default:
-        return false;
+      });
+      _saveDraft();
+      if (alreadyUsed == true) _finishIfHintSolved();
+      return;
     }
-  }
 
-  bool get _secondHintEffectNeedsRecovery {
-    if (_level.type == PuzzleType.commonLink) {
-      final possible = (_level.options.length - 1).clamp(0, 1000000).toInt();
-      final expected = (_firstHintApplied ? 3 : 2).clamp(0, possible).toInt();
-      return _hintEliminatedOptions.length < expected;
+    bool paid = false;
+    try {
+      paid = await HintService.instance.unlockFirstHint(_level.id);
+    } catch (_) {
+      paid = false;
     }
-    if (_level.type == PuzzleType.multiSelect &&
-        _level.correctIndexes.isNotEmpty) {
-      final possible = (_level.groupItems.length -
-              _level.correctIndexes.toSet().length)
-          .clamp(0, 1000000).toInt();
-      final expected = (_firstHintApplied ? 3 : 2).clamp(0, possible).toInt();
-      return _hintEliminatedSelectionIndexes.length < expected;
-    }
-    if (_level.type == PuzzleType.connectPairs) {
-      if (_level.pairs.isEmpty || _matched.length == _level.pairs.length) {
-        return false;
-      }
-      final expected = (_firstHintApplied ? 3 : 2).clamp(0, _level.pairs.length).toInt();
-      return _hintMatchedPairIndexes.length < expected;
-    }
-    if (_level.type == PuzzleType.sequenceOrder) {
-      if (_level.groupItems.isEmpty || _placed.length == _level.groupItems.length) {
-        return false;
-      }
-      final expected = (_firstHintApplied ? 3 : 2).clamp(0, _level.groupItems.length).toInt();
-      return _hintPlacedIndexes.length < expected;
-    }
-    return false;
-  }
-
-  void _reconcileRestoredHintFlags() {
-    if (_firstHintApplied && _firstHintEffectNeedsRecovery) {
-      _firstHintApplied = false;
-    }
-    if (_secondHintApplied && _secondHintEffectNeedsRecovery) {
-      _secondHintApplied = false;
-    }
-  }
-
-  void _commitFirstHintEffect() {
+    if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _firstHintApplied = true;
-      _hintShown = true;
-      _message = _applyInteractiveHint(second: false);
+      if (paid) {
+        _firstHintApplied = true;
+        _hintShown = true;
+        _message = _applyInteractiveHint(second: false);
+      } else {
+        _message = 'نفدت قلوب التلميح أو تعذر الاتصال. حاول مرة أخرى لاحقاً.';
+      }
     });
     _saveDraft();
     _finishIfHintSolved();
   }
 
-  Future<void> _showHint() async {
-    if (_hintBusy || _won || _busy || !_draftReady) return;
-    if (_firstHintApplied && !_firstHintEffectNeedsRecovery) {
-      setState(() => _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
-      return;
-    }
-
-    setState(() => _hintBusy = true);
-    unawaited(GameSettingsService.feedback());
-
-    // This is the single idempotent claim operation. It returns true when the
-    // hint was already unlocked, without spending a second heart. Avoid a
-    // separate hasFirstHint() read followed by unlockFirstHint(): that split
-    // allowed restore/sync races between the read and the reservation.
-    var unlocked = false;
-    try {
-      unlocked = await HintService.instance.unlockFirstHint(_level.id);
-    } catch (error, stack) {
-      debugPrint('RELATION FIRST HINT ERROR: $error');
-      debugPrintStack(stackTrace: stack);
-    }
-    if (!mounted) return;
-
-    if (unlocked) {
-      _commitFirstHintEffect();
-    } else {
-      setState(() {
-        _hintBusy = false;
-        _message = 'نفدت قلوب التلميح أو تعذر الاتصال. حاول مرة أخرى لاحقاً.';
-      });
-    }
-  }
-
   Future<void> _showSecondHint() async {
-    if (_hintBusy || _won || _busy || !_draftReady) return;
-    if (_secondHintApplied && !_secondHintEffectNeedsRecovery) {
-      setState(() => _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
-      return;
-    }
-
+    if (_hintBusy || _won || _busy) return;
+    if (!_draftReady) return;
     setState(() => _hintBusy = true);
-    unawaited(GameSettingsService.feedback());
-
-    bool? alreadyUnlocked;
-    try {
-      alreadyUnlocked = await HintService.instance.hasSecondHint(_level.id);
-    } catch (error, stack) {
-      debugPrint('RELATION SECOND HINT CHECK ERROR: $error');
-      debugPrintStack(stackTrace: stack);
-    }
-    if (!mounted) return;
-
-    if (alreadyUnlocked == null) {
+    if (_secondHintApplied) {
       setState(() {
         _hintBusy = false;
-        _message = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
       });
       return;
     }
+    unawaited(GameSettingsService.feedback());
 
-    var earned = alreadyUnlocked;
-    if (!alreadyUnlocked && RewardedHintAds.canRequestAds) {
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasSecondHint(_level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _secondHintUnlocked = true;
+          _secondHintApplied = true;
+          _hintShown = true;
+          _message = _applyInteractiveHint(second: true);
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      if (alreadyUsed == true) _finishIfHintSolved();
+      return;
+    }
+
+    var earned = false;
+    if (RewardedHintAds.canRequestAds) {
       try {
         earned = await RewardedHintAds.showSecondHintReward(levelId: _level.id);
         if (earned) {
           earned = await HintService.instance.grantRewardedSecondHint(_level.id);
         }
-      } catch (error, stack) {
-        debugPrint('RELATION SECOND HINT ERROR: $error');
-        debugPrintStack(stackTrace: stack);
+      } catch (_) {
         earned = false;
       }
     }
     if (!mounted) return;
-
     setState(() {
       _hintBusy = false;
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
         _secondHintApplied = true;
-        // Apply once whether this is a newly earned reward or an entitlement
-        // restored after its board draft was interrupted.
         _message = _applyInteractiveHint(second: true);
       } else {
         _message = RewardedHintAds.canRequestAds
@@ -512,7 +455,7 @@ class _RelationEngineState extends State<RelationEngine> {
       }
     });
     _saveDraft();
-    if (earned) _finishIfHintSolved();
+    _finishIfHintSolved();
   }
 
   void _finishIfHintSolved() {
@@ -534,7 +477,6 @@ class _RelationEngineState extends State<RelationEngine> {
             .take(count)
             .toList();
         _matched.addAll(nextPairs);
-        _hintMatchedPairIndexes.addAll(nextPairs);
         _selectedLeft = null;
         _selectedRight = null;
         return nextPairs.isEmpty
@@ -579,9 +521,6 @@ class _RelationEngineState extends State<RelationEngine> {
             (correctPrefix + count).clamp(0, _level.groupItems.length);
         while (_placed.length < targetCount) {
           _placed.add(_placed.length);
-        }
-        for (var index = correctPrefix; index < targetCount; index++) {
-          _hintPlacedIndexes.add(index);
         }
         return _placed.isEmpty
             ? 'لا توجد عناصر متاحة لترتيبها.'
@@ -1126,16 +1065,16 @@ class _RelationEngineState extends State<RelationEngine> {
           runSpacing: 8,
           children: [
             _relationAction(
-              label: _firstHintApplied && !_firstHintEffectNeedsRecovery ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب',
+              label: _firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب',
               icon: Icons.lightbulb_rounded,
-              onTap: !_draftReady || _hintBusy || (_firstHintApplied && !_firstHintEffectNeedsRecovery) ? null : _showHint,
+              onTap: !_draftReady || _hintBusy || _firstHintApplied ? null : _showHint,
             ),
             _relationAction(
               label: RewardedHintAds.canRequestAds || _secondHintUnlocked
-                  ? (_secondHintApplied && !_secondHintEffectNeedsRecovery ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
+                  ? (_secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
                   : 'الإعلان غير متاح',
               icon: Icons.ondemand_video_rounded,
-              onTap: !_draftReady || _hintBusy || (_secondHintApplied && !_secondHintEffectNeedsRecovery) || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
+              onTap: !_draftReady || _hintBusy || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
             ),
           ],
         ),
