@@ -164,10 +164,12 @@ class _RelationEngineState extends State<RelationEngine> {
     final second = await _progress.hasSecondHint(_level.id);
     if (!mounted) return;
     setState(() {
+      // An entitlement only means the heart/ad was already consumed. It does
+      // not prove that its visual action was saved in the level draft. Keep
+      // applied-state separate so a restored level can replay the action
+      // locally without charging the player again.
       _hintShown = first || second;
-      _firstHintApplied = _firstHintApplied || first;
       _secondHintUnlocked = second;
-      _secondHintApplied = _secondHintApplied || second;
     });
   }
 
@@ -314,14 +316,18 @@ class _RelationEngineState extends State<RelationEngine> {
       setState(() {
         _hintBusy = false;
         if (alreadyUsed == true) {
+          // The heart was consumed previously, but the current draft may have
+          // been lost before the action was persisted. Re-apply the action
+          // once; never charge a second heart for restoring its visual effect.
           _firstHintApplied = true;
           _hintShown = true;
-          _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+          _message = _applyInteractiveHint(second: false);
         } else {
           _message = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
         }
       });
       _saveDraft();
+      if (alreadyUsed == true) _finishIfHintSolved();
       return;
     }
 
@@ -343,13 +349,7 @@ class _RelationEngineState extends State<RelationEngine> {
       }
     });
     _saveDraft();
-    if (_level.type == PuzzleType.connectPairs &&
-        _matched.length == _level.pairs.length && _level.pairs.isNotEmpty) {
-      unawaited(_finish());
-    } else if (_level.type == PuzzleType.sequenceOrder &&
-        _placed.length == _level.groupItems.length && _level.groupItems.isNotEmpty) {
-      unawaited(_finish());
-    }
+    _finishIfHintSolved();
   }
 
   Future<void> _showSecondHint() async {
@@ -375,12 +375,13 @@ class _RelationEngineState extends State<RelationEngine> {
           _secondHintUnlocked = true;
           _secondHintApplied = true;
           _hintShown = true;
-          _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+          _message = _applyInteractiveHint(second: true);
         } else {
           _message = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
         }
       });
       _saveDraft();
+      if (alreadyUsed == true) _finishIfHintSolved();
       return;
     }
 
@@ -410,6 +411,10 @@ class _RelationEngineState extends State<RelationEngine> {
       }
     });
     _saveDraft();
+    _finishIfHintSolved();
+  }
+
+  void _finishIfHintSolved() {
     if (_level.type == PuzzleType.connectPairs &&
         _matched.length == _level.pairs.length && _level.pairs.isNotEmpty) {
       unawaited(_finish());
