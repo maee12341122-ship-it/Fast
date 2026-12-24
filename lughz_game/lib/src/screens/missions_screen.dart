@@ -110,7 +110,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
           ..add(code);
         updated['claimed'] = claimed.toList()..sort();
         setState(() => daily = updated);
-        unawaited(SyncService().syncPending().catchError((error) {
+        unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
           debugPrint('BACKGROUND DAILY REWARD SYNC ERROR: $error');
         }));
       }
@@ -146,7 +146,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
           ..add(code);
         updated['claimed'] = claimed.toList()..sort();
         setState(() => weekly = updated);
-        unawaited(SyncService().syncPending().catchError((error) {
+        unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
           debugPrint('BACKGROUND WEEKLY REWARD SYNC ERROR: $error');
         }));
       }
