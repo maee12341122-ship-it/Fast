@@ -173,10 +173,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
-    await CloudService.signOut();
-    if (!mounted) return;
-    setState(() { _awaitingCode = false; _email.clear(); _otp.clear(); _message = 'تم تسجيل الخروج. تقدمك على هذا الجهاز محفوظ.'; });
-    await load();
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded, color: LughzTheme.gold),
+        title: const Text('هل تريد تسجيل الخروج؟'),
+        content: const Text(
+          'سيتم إنهاء جلسة حسابك على هذا الجهاز فقط. لن يتم حذف حسابك أو تقدمك المحفوظ.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _message = '';
+    });
+    try {
+      await CloudService.signOut();
+      if (!mounted) return;
+      setState(() {
+        _awaitingCode = false;
+        _email.clear();
+        _otp.clear();
+        _message = 'تم تسجيل الخروج. تقدمك على هذا الجهاز محفوظ.';
+      });
+      await load();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _message = 'تعذر تسجيل الخروج الآن. حاول مرة أخرى.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   String get _leagueName => switch (_league) {
@@ -210,7 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(_displayName, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                   Text(user?.email ?? 'تلعب كضيف', style: const TextStyle(color: LughzTheme.muted, fontSize: 12)),
                 ])),
-                if (user != null) IconButton(tooltip: 'تسجيل الخروج', onPressed: _signOut, icon: const Icon(Icons.logout_rounded)),
+                if (user != null) IconButton(tooltip: 'تسجيل الخروج', onPressed: _busy ? null : _signOut, icon: const Icon(Icons.logout_rounded)),
               ]),
             ),
           ),

@@ -25,7 +25,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showAboutDialog(
       context: context,
       applicationName: 'لُغز',
-      applicationVersion: '2.8.2',
+      applicationVersion: '2.8.3',
       applicationLegalese: 'لعبة ألغاز عربية للتفكير والملاحظة والمنطق.',
     );
   }

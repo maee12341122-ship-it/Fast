@@ -217,88 +217,369 @@ class _HomeScreenState extends State<HomeScreen> {
     await refresh();
   }
 
-  Widget _topBar() => Row(children: [
-        Builder(
-          builder: (drawerContext) => IconButton(
-            tooltip: 'القائمة الرئيسية',
-            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
-            icon: const Icon(Icons.menu_rounded, color: LughzTheme.mint),
-          ),
-        ),
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: LughzTheme.mint.withOpacity(.15),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Icon(Icons.psychology_alt_rounded,
-              color: LughzTheme.mint, size: 28),
-        ),
-        const SizedBox(width: 10),
-        const Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('لُغز',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-            Text('عالم من التفكير والاكتشاف',
-                style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
-          ]),
-        ),
-        _xpPill(xp),
-        const SizedBox(width: 4),
-        _coinPill(coins),
-        const SizedBox(width: 3),
-        ValueListenableBuilder<int>(
-          valueListenable: InAppNotificationService.unreadCountNotifier,
-          builder: (context, unreadNotifications, _) => IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-              );
-              await refresh();
-            },
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_active_rounded,
-                    color: LughzTheme.blue),
-                if (unreadNotifications > 0)
-                  Positioned(
-                    top: -5,
-                    right: -5,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                      decoration: const BoxDecoration(
-                        color: LughzTheme.coral,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        unreadNotifications > 9 ? '9+' : '$unreadNotifications',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
+  Widget _topBar() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Builder(
+                builder: (drawerContext) => IconButton(
+                  tooltip: 'القائمة الرئيسية',
+                  onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+                  icon: const Icon(Icons.menu_rounded, color: LughzTheme.mint),
+                ),
+              ),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: LughzTheme.mint.withOpacity(.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.psychology_alt_rounded,
+                    color: LughzTheme.mint, size: 26),
+              ),
+              const SizedBox(width: 9),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('لُغز',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w900)),
+                    Text('عالم من التفكير والاكتشاف',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: LughzTheme.muted, fontSize: 10.5)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'دليل الاستخدام والتعريفات',
+                onPressed: _showQuickGuide,
+                icon: const Icon(Icons.help_outline_rounded,
+                    color: LughzTheme.gold),
+              ),
+              ValueListenableBuilder<int>(
+                valueListenable: InAppNotificationService.unreadCountNotifier,
+                builder: (context, unreadNotifications, _) => IconButton(
+                  tooltip: 'الإشعارات',
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const NotificationsScreen()),
+                    );
+                    await refresh();
+                  },
+                  icon: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(Icons.notifications_active_rounded,
+                          color: LughzTheme.blue),
+                      if (unreadNotifications > 0)
+                        Positioned(
+                          top: -5,
+                          right: -5,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            constraints: const BoxConstraints(
+                                minWidth: 16, minHeight: 16),
+                            decoration: const BoxDecoration(
+                              color: LughzTheme.coral,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              unreadNotifications > 9
+                                  ? '9+'
+                                  : '$unreadNotifications',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'الإعدادات',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                ),
+                icon: const Icon(Icons.settings_rounded,
+                    color: LughzTheme.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _resourcePill(
+                  label: 'الخبرة',
+                  value: '$xp XP',
+                  description: 'نقاط الخبرة تقيس تقدمك وإنجازك في اللعبة.',
+                  icon: Icons.bolt_rounded,
+                  color: LughzTheme.lime,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: _resourcePill(
+                  label: 'العملات',
+                  value: '$coins',
+                  description:
+                      'رصيدك داخل اللعبة، ويظهر في المكافآت والأنشطة التي تدعمه.',
+                  icon: Icons.monetization_on_rounded,
+                  color: LughzTheme.gold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
+  Widget _resourcePill({
+    required String label,
+    required String value,
+    required String description,
+    required IconData icon,
+    required Color color,
+  }) => Tooltip(
+        message: description,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: color.withOpacity(.09),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: color.withOpacity(.22)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label,
+                        style: const TextStyle(
+                            color: LughzTheme.muted, fontSize: 10)),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: color,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900)),
+                  ],
+                ),
+              ),
+              Icon(Icons.info_outline_rounded,
+                  color: color.withOpacity(.72), size: 15),
+            ],
+          ),
+        ),
+      );
+
+  void _showQuickGuide() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: LughzTheme.panel,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .78,
+        minChildSize: .48,
+        maxChildSize: .94,
+        builder: (context, scrollController) => ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Row(
+              children: [
+                Icon(Icons.menu_book_rounded,
+                    color: LughzTheme.gold, size: 25),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('دليل لُغز السريع',
+                      style: TextStyle(
+                          fontSize: 21, fontWeight: FontWeight.w900)),
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: 5),
+            const Text(
+              'تعرف على معنى مؤشراتك ووظيفة كل قسم قبل أن تبدأ.',
+              style: TextStyle(color: LughzTheme.muted, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            _guideRow(
+              Icons.bolt_rounded,
+              'الخبرة (XP)',
+              'رصيد يعبّر عن تقدمك وإنجازاتك في حل المراحل.',
+              LughzTheme.lime,
+            ),
+            _guideRow(
+              Icons.monetization_on_rounded,
+              'العملات',
+              'رصيد داخل اللعبة يظهر في المكافآت والأنشطة التي تدعمه.',
+              LughzTheme.gold,
+            ),
+            _guideRow(
+              Icons.star_rounded,
+              'النجوم',
+              'تُسجّل مستوى إتقانك لكل مرحلة؛ حاول تحسين نتيجتك وجمع المزيد.',
+              LughzTheme.gold,
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 9),
+              child: Divider(color: Colors.white12),
+            ),
+            const Text('أقسام اللعبة',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            _guideRow(
+              Icons.home_rounded,
+              'الرئيسية',
+              'ابدأ المرحلة التالية، تابع تقدمك، وافتح خريطة العوالم.',
+              LughzTheme.mint,
+            ),
+            _guideRow(
+              Icons.explore_rounded,
+              'الرحلة',
+              'استكشف العوالم والمراحل وتعرّف على ما تم فتحه وما يزال مقفلاً.',
+              LughzTheme.violet,
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 9),
+              child: Divider(color: Colors.white12),
+            ),
+            const Text('معاني ألوان خريطة العوالم',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            _guideRow(
+              Icons.circle,
+              'متاح',
+              'يمكنك فتح العالم والبدء في مراحله.',
+              LughzTheme.mint,
+            ),
+            _guideRow(
+              Icons.circle,
+              'بدأتها',
+              'أنجزت مرحلة واحدة على الأقل في هذا العالم.',
+              LughzTheme.violet,
+            ),
+            _guideRow(
+              Icons.check_circle_rounded,
+              'مكتمل',
+              'أنهيت جميع مراحل هذا العالم.',
+              LughzTheme.gold,
+            ),
+            _guideRow(
+              Icons.lock_rounded,
+              'مقفل',
+              'أكمل العالم السابق حتى تفتح هذه الوجهة.',
+              Colors.white54,
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 9),
+              child: Divider(color: Colors.white12),
+            ),
+            _guideRow(
+              Icons.bolt_rounded,
+              'المهام',
+              'تابع التحديات اليومية والإنجازات والمكافآت المتاحة.',
+              LughzTheme.lime,
+            ),
+            _guideRow(
+              Icons.emoji_events_rounded,
+              'التنافس',
+              'تابع المنافسات والنتائج ولوحة الترتيب عندما تكون متاحة.',
+              LughzTheme.gold,
+            ),
+            _guideRow(
+              Icons.person_rounded,
+              'حسابي',
+              'راجع إحصاءاتك وإنجازاتك، وسجّل الدخول لمزامنة تقدمك.',
+              LughzTheme.blue,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(sheetContext),
+              icon: const Icon(Icons.check_rounded),
+              label: const Text('فهمت، لنبدأ'),
+            ),
+          ],
         ),
-        IconButton(
-          tooltip: 'الإعدادات',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SettingsScreen()),
-          ),
-          icon: const Icon(Icons.settings_rounded, color: LughzTheme.gold),
+      ),
+    );
+  }
+
+  Widget _guideRow(
+    IconData icon,
+    String title,
+    String description,
+    Color color,
+  ) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color.withOpacity(.13),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 3),
+                  Text(description,
+                      style: const TextStyle(
+                          color: LughzTheme.muted,
+                          fontSize: 12,
+                          height: 1.45)),
+                ],
+              ),
+            ),
+          ],
         ),
-      ]);
+      );
 
   Widget _welcomeHero(
     PuzzleLevel next,
@@ -332,7 +613,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: TextStyle(
                       color: LughzTheme.gold, fontWeight: FontWeight.w900)),
             ),
-            _pill('HARD', LughzTheme.coral),
+            Tooltip(
+              message: 'درجة صعوبة هذه المرحلة من 1 إلى 5.',
+              child: _pill('صعوبة ${next.difficulty}/5', LughzTheme.coral),
+            ),
           ]),
           const SizedBox(height: 12),
           const Text('فكّر. اكتشف. سيطر على الألغاز.',
