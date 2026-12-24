@@ -53,6 +53,8 @@ class _RelationEngineState extends State<RelationEngine> {
   bool _busy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _firstHintApplied = false;
+  bool _secondHintApplied = false;
   bool _secondHintUnlocked = false;
   bool _hintBusy = false;
   int _mistakes = 0; // Total mistakes for star calculation.
@@ -73,6 +75,8 @@ class _RelationEngineState extends State<RelationEngine> {
   late final List<int> _displayOrder;
   final Set<int> _selected = {};
   final List<int> _placed = [];
+  final Set<int> _hintEliminatedOptions = {};
+  final Set<int> _hintEliminatedSelectionIndexes = {};
 
   PuzzleLevel get _level => widget.level;
   int get _starsEarned => widget.hardTimeExpired || _hintShown || _mistakes >= 2
@@ -120,6 +124,18 @@ class _RelationEngineState extends State<RelationEngine> {
     final selectedRight = (draft['selectedRight'] as num?)?.toInt();
     _selectedLeft = selectedLeft != null && selectedLeft >= 0 && selectedLeft < _level.pairs.length ? selectedLeft : null;
     _selectedRight = selectedRight != null && selectedRight >= 0 && selectedRight < _level.pairs.length ? selectedRight : null;
+    _hintEliminatedOptions
+      ..clear()
+      ..addAll((draft['hintEliminatedOptions'] as List? ?? const [])
+          .whereType<num>().map((value) => value.toInt())
+          .where((i) => i >= 0 && i < _level.options.length));
+    _hintEliminatedSelectionIndexes
+      ..clear()
+      ..addAll((draft['hintEliminatedSelectionIndexes'] as List? ?? const [])
+          .whereType<num>().map((value) => value.toInt())
+          .where((i) => i >= 0 && i < _level.groupItems.length));
+    _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
+    _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
     _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
     _wrongAttempts = (draft['wrongAttempts'] as num?)?.toInt() ?? _wrongAttempts;
     _draftReady = true;
@@ -134,6 +150,10 @@ class _RelationEngineState extends State<RelationEngine> {
       'placed': _placed,
       'selectedLeft': _selectedLeft,
       'selectedRight': _selectedRight,
+      'hintEliminatedOptions': _hintEliminatedOptions.toList(),
+      'hintEliminatedSelectionIndexes': _hintEliminatedSelectionIndexes.toList(),
+      'firstHintApplied': _firstHintApplied,
+      'secondHintApplied': _secondHintApplied,
       'mistakes': _mistakes,
       'wrongAttempts': _wrongAttempts,
     }));
@@ -145,7 +165,9 @@ class _RelationEngineState extends State<RelationEngine> {
     if (!mounted) return;
     setState(() {
       _hintShown = first || second;
+      _firstHintApplied = _firstHintApplied || first;
       _secondHintUnlocked = second;
+      _secondHintApplied = _secondHintApplied || second;
     });
   }
 
@@ -273,41 +295,105 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   Future<void> _showHint() async {
-    if (_hintBusy || _won) return;
+    if (_hintBusy || _won || _busy) return;
+    if (_firstHintApplied) {
+      setState(() => _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      return;
+    }
     unawaited(GameSettingsService.feedback());
     setState(() => _hintBusy = true);
-    final paid = await HintService.instance.unlockFirstHint(_level.id);
+
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasFirstHint(_level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _firstHintApplied = true;
+          _hintShown = true;
+          _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+
+    bool paid = false;
+    try {
+      paid = await HintService.instance.unlockFirstHint(_level.id);
+    } catch (_) {
+      paid = false;
+    }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = _hintShown || paid;
-      _message = paid
-          ? _level.hint
-          : 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.';
+      if (paid) {
+        _firstHintApplied = true;
+        _hintShown = true;
+        _message = _applyInteractiveHint(second: false);
+      } else {
+        _message = 'نفدت قلوب التلميح أو تعذر الاتصال. حاول مرة أخرى لاحقاً.';
+      }
     });
+    _saveDraft();
+    if (_level.type == PuzzleType.connectPairs &&
+        _matched.length == _level.pairs.length && _level.pairs.isNotEmpty) {
+      unawaited(_finish());
+    } else if (_level.type == PuzzleType.sequenceOrder &&
+        _placed.length == _level.groupItems.length && _level.groupItems.isNotEmpty) {
+      unawaited(_finish());
+    }
   }
 
   Future<void> _showSecondHint() async {
-    if (_hintBusy || _won) return;
+    if (_hintBusy || _won || _busy) return;
+    if (_secondHintApplied) {
+      setState(() => _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
+      return;
+    }
     unawaited(GameSettingsService.feedback());
     setState(() => _hintBusy = true);
-    var earned = false;
+
+    bool? alreadyUsed;
     try {
-      final alreadyUnlocked = await HintService.instance.hasSecondHint(_level.id);
-      if (alreadyUnlocked) {
-        if (!mounted) return;
-        setState(() {
-          _hintBusy = false;
-          _hintShown = true;
-          _secondHintUnlocked = true;
-          _message = _level.secondHint;
-        });
-        return;
-      }
-      earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
-      if (earned) earned = await HintService.instance.grantRewardedSecondHint(_level.id);
+      alreadyUsed = await HintService.instance.hasSecondHint(_level.id);
     } catch (_) {
-      earned = false;
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _secondHintUnlocked = true;
+          _secondHintApplied = true;
+          _hintShown = true;
+          _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+
+    var earned = false;
+    if (RewardedHintAds.canRequestAds) {
+      try {
+        earned = await RewardedHintAds.showSecondHintReward(levelId: _level.id);
+        if (earned) {
+          earned = await HintService.instance.grantRewardedSecondHint(_level.id);
+        }
+      } catch (_) {
+        earned = false;
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -315,11 +401,86 @@ class _RelationEngineState extends State<RelationEngine> {
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
-        _message = _level.secondHint;
+        _secondHintApplied = true;
+        _message = _applyInteractiveHint(second: true);
       } else {
-        _message = 'لم تكتمل مشاهدة الإعلان أو لم يتوفر إعلان. لم يُفتح التلميح.';
+        _message = RewardedHintAds.canRequestAds
+            ? 'لم تكتمل مشاهدة الإعلان أو لم يتوفر إعلان. لم يُفتح التلميح.'
+            : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+    _saveDraft();
+    if (_level.type == PuzzleType.connectPairs &&
+        _matched.length == _level.pairs.length && _level.pairs.isNotEmpty) {
+      unawaited(_finish());
+    } else if (_level.type == PuzzleType.sequenceOrder &&
+        _placed.length == _level.groupItems.length && _level.groupItems.isNotEmpty) {
+      unawaited(_finish());
+    }
+  }
+
+  String _applyInteractiveHint({required bool second}) {
+    final count = second ? 2 : 1;
+    switch (_level.type) {
+      case PuzzleType.connectPairs:
+        final nextPairs = List<int>.generate(_level.pairs.length, (i) => i)
+            .where((i) => !_matched.contains(i))
+            .take(count)
+            .toList();
+        _matched.addAll(nextPairs);
+        _selectedLeft = null;
+        _selectedRight = null;
+        return nextPairs.isEmpty
+            ? 'لا توجد توصيلات متبقية تحتاج إلى مساعدة.'
+            : 'وصلنا لك ${nextPairs.length} من العلاقات الصحيحة. أكمل البقية بنفس الفكرة.';
+      case PuzzleType.commonLink:
+        final wrong = List<int>.generate(_level.options.length, (i) => i)
+            .where((i) => i != _level.correctChoice &&
+                !_hintEliminatedOptions.contains(i))
+            .toList();
+        final removed = wrong.take(count).toList();
+        _hintEliminatedOptions.addAll(removed);
+        return removed.isEmpty
+            ? 'راجع الخيار المتبقي وقارنه بالعناصر الأربعة.'
+            : 'شطبنا ${removed.length == 1 ? 'خياراً واحداً' : 'خيارين'} لا يطابقان العناصر كلها.';
+      case PuzzleType.multiSelect:
+        if (_level.correctIndexes.isEmpty) {
+          return second ? _level.secondHint : _level.hint;
+        }
+        final wrong = List<int>.generate(_level.groupItems.length, (i) => i)
+            .where((i) => !_level.correctIndexes.contains(i) &&
+                !_hintEliminatedSelectionIndexes.contains(i))
+            .toList();
+        final removed = wrong.take(count).toList();
+        _hintEliminatedSelectionIndexes.addAll(removed);
+        _selected.removeAll(removed);
+        return removed.isEmpty
+            ? 'تم استبعاد العناصر غير المناسبة بالفعل؛ اختر العناصر المطابقة للشرط.'
+            : 'استبعدنا ${removed.length} من العناصر التي لا تنتمي إلى المجموعة.';
+      case PuzzleType.sequenceOrder:
+        // Keep any correct prefix already placed, discard only the incorrect
+        // suffix, then reveal the next one or two canonical positions.
+        var correctPrefix = 0;
+        while (correctPrefix < _placed.length &&
+            _placed[correctPrefix] == correctPrefix) {
+          correctPrefix++;
+        }
+        if (correctPrefix < _placed.length) {
+          _placed.removeRange(correctPrefix, _placed.length);
+        }
+        final targetCount =
+            (correctPrefix + count).clamp(0, _level.groupItems.length);
+        while (_placed.length < targetCount) {
+          _placed.add(_placed.length);
+        }
+        return _placed.isEmpty
+            ? 'لا توجد عناصر متاحة لترتيبها.'
+            : second
+                ? 'ثبتنا لك العنصرين التاليين في موضعيهما الصحيحين.'
+                : 'وضعنا لك العنصر التالي في موضعه الصحيح.';
+      default:
+        return second ? _level.secondHint : _level.hint;
+    }
   }
 
   // ---------------------------------------------------------------- pairs
@@ -436,20 +597,22 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   Widget _itemChip(String text,
-      {bool selected = false, VoidCallback? onTap, String? badge}) {
+      {bool selected = false, bool eliminated = false, VoidCallback? onTap, String? badge}) {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: selected
-              ? LughzTheme.mint.withValues(alpha: .22)
-              : const Color(0xFF2B4350),
+          color: eliminated
+              ? LughzTheme.coral.withOpacity(.10)
+              : selected
+                  ? LughzTheme.mint.withValues(alpha: .22)
+                  : const Color(0xFF2B4350),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-              color: selected ? LughzTheme.mint : Colors.white12,
-              width: selected ? 2 : 1),
+              color: eliminated ? LughzTheme.coral.withOpacity(.55) : selected ? LughzTheme.mint : Colors.white12,
+              width: selected || eliminated ? 2 : 1),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (badge != null) ...[
@@ -460,8 +623,12 @@ class _RelationEngineState extends State<RelationEngine> {
           ],
           Flexible(
               child: Text(text,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800))),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: eliminated ? Colors.white38 : Colors.white,
+                    decoration: eliminated ? TextDecoration.lineThrough : TextDecoration.none,
+                  ))),
         ]),
       ),
     );
@@ -496,17 +663,23 @@ class _RelationEngineState extends State<RelationEngine> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.tonal(
-              onPressed: _busy || _won || _attemptsExhausted ? null : () => _chooseOption(i),
+              onPressed: _busy || _won || _attemptsExhausted || _hintEliminatedOptions.contains(i) ? null : () => _chooseOption(i),
               style: FilledButton.styleFrom(
                 padding:
                     const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-                backgroundColor: const Color(0xFF2B4350),
+                backgroundColor: _hintEliminatedOptions.contains(i)
+                    ? LughzTheme.coral.withOpacity(.10)
+                    : const Color(0xFF2B4350),
                 foregroundColor: Colors.white,
               ),
               child: Text(options[i],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.bold)),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: _hintEliminatedOptions.contains(i) ? Colors.white38 : Colors.white,
+                    decoration: _hintEliminatedOptions.contains(i) ? TextDecoration.lineThrough : TextDecoration.none,
+                  )),
             ),
           ),
         ),
@@ -516,7 +689,7 @@ class _RelationEngineState extends State<RelationEngine> {
   // ---------------------------------------------------------- multi select
 
   void _toggleItem(int index) {
-    if (_busy || _won || _attemptsExhausted) return;
+    if (_busy || _won || _attemptsExhausted || _hintEliminatedSelectionIndexes.contains(index)) return;
     setState(() {
       _message = '';
       if (!_selected.remove(index)) _selected.add(index);
@@ -550,7 +723,8 @@ class _RelationEngineState extends State<RelationEngine> {
           for (final index in _displayOrder)
             _itemChip(items[index],
                 selected: _selected.contains(index),
-                onTap: () => _toggleItem(index)),
+                eliminated: _hintEliminatedSelectionIndexes.contains(index),
+                onTap: _hintEliminatedSelectionIndexes.contains(index) ? null : () => _toggleItem(index)),
         ],
       ),
       const SizedBox(height: 10),
@@ -685,7 +859,9 @@ class _RelationEngineState extends State<RelationEngine> {
     required IconData icon,
     required VoidCallback? onTap,
     bool prominent = false,
-  }) => Material(
+  }) {
+    final foreground = onTap == null ? Colors.white70 : const Color(0xFF102A31);
+    return Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
@@ -701,13 +877,14 @@ class _RelationEngineState extends State<RelationEngine> {
               boxShadow: onTap == null ? const [] : [BoxShadow(color: LughzTheme.mint.withOpacity(.16), blurRadius: 12, offset: const Offset(0, 4))],
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: const Color(0xFF102A31), size: 19),
+              Icon(icon, color: foreground, size: 19),
               const SizedBox(width: 7),
-              Text(label, style: const TextStyle(color: Color(0xFF102A31), fontWeight: FontWeight.w900)),
+              Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w900)),
             ]),
           ),
         ),
       );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -823,16 +1000,16 @@ class _RelationEngineState extends State<RelationEngine> {
           runSpacing: 8,
           children: [
             _relationAction(
-              label: 'التلميح الأول • قلب',
+              label: _firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب',
               icon: Icons.lightbulb_rounded,
-              onTap: _hintBusy ? null : _showHint,
+              onTap: _hintBusy || _firstHintApplied ? null : _showHint,
             ),
             _relationAction(
               label: RewardedHintAds.canRequestAds || _secondHintUnlocked
-                  ? 'التلميح الثاني • إعلان'
+                  ? (_secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
                   : 'الإعلان غير متاح',
               icon: Icons.ondemand_video_rounded,
-              onTap: _hintBusy || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
+              onTap: _hintBusy || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
             ),
           ],
         ),

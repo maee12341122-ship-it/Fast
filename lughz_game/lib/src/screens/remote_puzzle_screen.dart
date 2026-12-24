@@ -15,6 +15,7 @@ import '../services/level_session_service.dart';
 import '../services/answer_normalizer.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
+import '../widgets/puzzle_symbol.dart';
 import 'hard_mode_clock.dart';
 import 'puzzle_guide.dart';
 import 'puzzle_screen.dart';
@@ -40,6 +41,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   bool _busy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _firstHintApplied = false;
+  bool _secondHintApplied = false;
   bool _hintBusy = false;
   bool _secondHintUnlocked = false;
   bool _memoryResolving = false;
@@ -58,6 +61,8 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   final List<int> _revealedCards = [];
   final Set<int> _matchedCards = {};
   final List<int> _mazePath = [];
+  final Set<int> _hintEliminatedMultiItems = {};
+  final Set<int> _hintedMazeCells = {};
   final List<String> _wordLetters = [];
   late final List<String> _orderedItems;
 
@@ -109,6 +114,18 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ..clear()
           ..addAll(pairs.map((key, value) => MapEntry(key.toString(), value.toString())));
       }
+      _hintEliminatedMultiItems
+        ..clear()
+        ..addAll((draft['hintEliminatedMultiItems'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.groupItems.length));
+      _hintedMazeCells
+        ..clear()
+        ..addAll((draft['hintedMazeCells'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.mazeRows * level.mazeCols));
+      _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
+      _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
       _revealedCards
         ..clear()
         ..addAll((draft['revealedCards'] as List? ?? const [])
@@ -166,6 +183,10 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       'mazePath': _mazePath,
       'wordLetters': _wordLetters,
       'orderedItems': _orderedItems,
+      'hintEliminatedMultiItems': _hintEliminatedMultiItems.toList(),
+      'hintedMazeCells': _hintedMazeCells.toList(),
+      'firstHintApplied': _firstHintApplied,
+      'secondHintApplied': _secondHintApplied,
     }));
   }
 
@@ -232,7 +253,12 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Future<void> _restoreHints() async {
     final first = await _progress.hasFirstHint(level.id);
     final second = await _progress.hasSecondHint(level.id);
-    if (mounted) setState(() { _hintShown = first || second; _secondHintUnlocked = second; });
+    if (mounted) setState(() {
+      _hintShown = first || second;
+      _firstHintApplied = _firstHintApplied || first;
+      _secondHintUnlocked = second;
+      _secondHintApplied = _secondHintApplied || second;
+    });
   }
 
   Future<void> _restoreAttempts() async {
@@ -447,8 +473,35 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   }
 
   Future<void> _firstHint() async {
-    if (_hintBusy || _won || _memoryPreview) return;
+    if (_hintBusy || _won || _busy || _memoryPreview) return;
+    if (_firstHintApplied) {
+      setState(() => _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
+
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasFirstHint(level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _firstHintApplied = true;
+          _hintShown = true;
+          _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+        } else {
+          _feedback = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+
     var unlocked = false;
     try {
       unlocked = await HintService.instance.unlockFirstHint(level.id);
@@ -456,24 +509,61 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       unlocked = false;
     }
     if (!mounted) return;
-    final remaining = await HintService.instance.hearts();
+    var remaining = HintService.maxHearts;
+    try {
+      remaining = await HintService.instance.hearts();
+    } catch (_) {
+      // A failed wallet refresh must not leave the hint spinner active.
+    }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = _hintShown || unlocked;
-      _feedback = unlocked
-          ? _contextualHint(second: false)
-          : remaining == 0
-              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
-              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+      if (unlocked) {
+        _firstHintApplied = true;
+        _hintShown = true;
+        _feedback = _contextualHint(second: false);
+      } else {
+        _feedback = remaining == 0
+            ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+            : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+      }
     });
+    _saveDraft();
   }
 
   Future<void> _secondHint() async {
-    if (_hintBusy || _won) return;
+    if (_hintBusy || _won || _busy) return;
+    if (_secondHintApplied) {
+      setState(() => _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
-    var earned = await HintService.instance.hasSecondHint(level.id);
-    if (!earned && RewardedHintAds.canRequestAds) {
+
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasSecondHint(level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _secondHintUnlocked = true;
+          _secondHintApplied = true;
+          _hintShown = true;
+          _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+        } else {
+          _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+
+    var earned = false;
+    if (RewardedHintAds.canRequestAds) {
       try {
         earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
         if (earned) {
@@ -489,6 +579,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
+        _secondHintApplied = true;
         _feedback = _contextualHint(second: true);
       } else {
         _feedback = RewardedHintAds.canRequestAds
@@ -496,39 +587,145 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+    _saveDraft();
+    if (level.type == PuzzleType.memoryMatch &&
+        _matchedCards.length == level.memoryCards.length && level.memoryCards.isNotEmpty) {
+      unawaited(_submit(overrideAnswer: _memoryProof()));
+    }
   }
 
   String _contextualHint({required bool second}) {
     switch (level.type) {
       case PuzzleType.memoryMatch:
-        final remaining = List<int>.generate(level.memoryCards.length, (i) => i).where((i) => !_matchedCards.contains(i)).toList();
-        if (remaining.length >= 2) {
+        final remaining = List<int>.generate(level.memoryCards.length, (i) => i)
+            .where((i) => !_matchedCards.contains(i)).toList();
+        if (remaining.isNotEmpty) {
           final symbol = level.memoryCards[remaining.first];
           final pair = remaining.where((i) => level.memoryCards[i] == symbol).take(2).toList();
           if (pair.length == 2) {
             _memoryHintRevealTimer?.cancel();
-            _revealedCards
-              ..clear()
-              ..addAll(pair);
+            if (second) {
+              _revealedCards.clear();
+              _matchedCards.addAll(pair);
+              _memoryResolving = false;
+              return 'المساعدة الإضافية أكملت لك هذا الزوج؛ واصل بقية الأزواج.';
+            }
+            _revealedCards..clear()..addAll(pair);
             _memoryResolving = true;
-            _memoryHintRevealTimer = Timer(const Duration(milliseconds: 1300), () {
-              if (mounted) setState(() { _revealedCards.clear(); _memoryResolving = false; });
+            _memoryHintRevealTimer = Timer(const Duration(milliseconds: 1500), () {
+              if (mounted) setState(() { _revealedCards.clear(); _memoryResolving = false; _saveDraft(); });
             });
-            return 'كشفنا لك زوجاً متطابقاً؛ لاحظ موضعي البطاقتين.';
+            return 'كشفنا لك موضعي زوج متطابق؛ احفظ موضعيهما.';
           }
         }
-        return 'طابق كل رمز مع البطاقة التي تحمل الرمز نفسه.';
+        return 'لا توجد أزواج مخفية متبقية.';
+      case PuzzleType.pictureWord:
+      case PuzzleType.letterGrid:
+      case PuzzleType.proverb:
+      case PuzzleType.crossword:
+      case PuzzleType.treasure:
+      case PuzzleType.password:
+        final answer = level.answer.runes.toList();
+        final addCount = second ? 2 : 1;
+        var added = 0;
+        while (_wordLetters.length < answer.length && added < addCount && level.letters.isNotEmpty) {
+          final expected = String.fromCharCode(answer[_wordLetters.length]);
+          final match = level.letters.where((letter) => letter == expected).toList();
+          if (match.isEmpty) break;
+          _wordLetters.add(match.first);
+          added++;
+        }
+        return added > 0
+            ? 'كشفنا لك $added ${added == 1 ? 'حرفاً' : 'حرفين'} صحيحين في بداية الإجابة.'
+            : (second ? level.secondHint : level.hint);
+      case PuzzleType.commonLink:
+      case PuzzleType.quickChoice:
+      case PuzzleType.oddOneOut:
+      case PuzzleType.logicRiddle:
+      case PuzzleType.visualPattern:
+      case PuzzleType.pictureLogic:
+        // The public CMS payload deliberately omits the correct option. The
+        // private answer is verified by the server, so the client must not
+        // guess which option is wrong from PuzzleLevel's default index.
+        return second ? level.secondHint : level.hint;
       case PuzzleType.connectPairs:
-        return second ? level.secondHint : 'ابدأ بالعلاقة الأكثر وضوحاً، ثم صِل كل عنصر بمقابله.';
+        final candidates = level.pairs.where((pair) => _pairSelections[pair.left] != pair.right).take(second ? 2 : 1).toList();
+        for (final pair in candidates) {
+          _pairSelections[pair.left] = pair.right;
+        }
+        return candidates.isEmpty
+            ? 'لا توجد علاقة أخرى متاحة للتلميح.'
+            : 'وصلنا لك ${candidates.length} من العلاقات الصحيحة.';
       case PuzzleType.sequenceOrder:
-        return second ? level.secondHint : 'حدد نقطة البداية في التسلسل قبل ترتيب بقية العناصر.';
+        // The CMS publishes the available items, but the accepted sequence
+        // remains private. Do not assume their source-array order is correct.
+        return second ? level.secondHint : level.hint;
       case PuzzleType.multiSelect:
-        return second ? level.secondHint : 'اختر العناصر التي تحقق الشرط نفسه فقط.';
+        // Some public stages may explicitly include correctIndexes. When they
+        // are present, eliminate only indexes proven wrong by that payload.
+        // Secure CMS stages intentionally leave the list empty and keep their
+        // answer private, so those continue to use authored text clues.
+        if (level.correctIndexes.isNotEmpty) {
+          final wrong = List<int>.generate(level.groupItems.length, (i) => i)
+              .where((i) => !level.correctIndexes.contains(i) &&
+                  !_hintEliminatedMultiItems.contains(i))
+              .take(second ? 2 : 1)
+              .toList();
+          _hintEliminatedMultiItems.addAll(wrong);
+          for (final index in wrong) {
+            _multiSelected.remove(level.groupItems[index]);
+          }
+          return wrong.isEmpty
+              ? 'تم استبعاد العناصر غير المناسبة بالفعل.'
+              : 'استبعدنا ${wrong.length} من العناصر غير المطابقة.';
+        }
+        return second ? level.secondHint : level.hint;
       case PuzzleType.mazePath:
-        return second ? level.secondHint : 'تحرك بين الخانات المتجاورة وتجنب الحواجز.';
+        final current = _mazePath.isEmpty ? level.mazeStart : _mazePath.last;
+        final route = _shortestMazePath(current, level.mazeEnd);
+        _hintedMazeCells..clear()..addAll(route.skip(1).take(second ? 3 : 1));
+        return _hintedMazeCells.isEmpty
+            ? 'أنت قريب من المخرج؛ تابع المسار الذي بدأته.'
+            : second ? 'أضأنا لك الخطوات التالية من المسار الصحيح.' : 'أضأنا الخانة التالية الصحيحة في المتاهة.';
       default:
+        // CMS stages keep accepted answers and correct-choice indexes private.
+        // Unknown remote types therefore use authored clues, never guessed
+        // eliminations based on PuzzleLevel's default correctChoice (0).
         return second ? level.secondHint : level.hint;
     }
+  }
+
+  List<int> _shortestMazePath(int start, int end) {
+    final total = level.mazeRows * level.mazeCols;
+    if (level.mazeRows < 1 || level.mazeCols < 1 || total > 100 ||
+        start < 0 || end < 0 || start >= total || end >= total ||
+        level.mazeBlocked.contains(start) || level.mazeBlocked.contains(end)) {
+      return const [];
+    }
+    final queue = <int>[start];
+    final previous = <int, int?>{start: null};
+    for (var cursor = 0; cursor < queue.length; cursor++) {
+      final current = queue[cursor];
+      if (current == end) break;
+      final row = current ~/ level.mazeCols;
+      final col = current % level.mazeCols;
+      final neighbors = <int>[
+        if (row > 0) current - level.mazeCols,
+        if (row + 1 < level.mazeRows) current + level.mazeCols,
+        if (col > 0) current - 1,
+        if (col + 1 < level.mazeCols) current + 1,
+      ];
+      for (final next in neighbors) {
+        if (level.mazeBlocked.contains(next) || previous.containsKey(next)) continue;
+        previous[next] = current;
+        queue.add(next);
+      }
+    }
+    if (!previous.containsKey(end)) return const [];
+    final path = <int>[];
+    int? node = end;
+    while (node != null) { path.add(node); node = previous[node]; }
+    return path.reversed.toList();
   }
 
   Map<String, dynamic>? _interactiveProof() {
@@ -620,7 +817,10 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       return;
     }
     if (_mazePath.contains(index)) return;
-    setState(() => _mazePath.add(index));
+    setState(() {
+      _mazePath.add(index);
+      _hintedMazeCells.remove(index);
+    });
     _saveDraft();
     if (index == level.mazeEnd) {
       _submit(overrideAnswer: _mazePath.join(','));
@@ -641,16 +841,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             icon: const Icon(Icons.help_outline_rounded),
           ),
           IconButton(
-            tooltip: 'التلميح الأول • قلب واحد',
-            onPressed: _hintBusy ? null : _firstHint,
+            tooltip: _firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب واحد',
+            onPressed: _hintBusy || _firstHintApplied ? null : _firstHint,
             icon: const Icon(
               Icons.lightbulb_rounded,
               color: LughzTheme.gold,
             ),
           ),
           IconButton(
-            tooltip: 'التلميح الثاني بإعلان مكافأة',
-            onPressed: _hintBusy || _memoryPreview || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
+            tooltip: _secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني بإعلان مكافأة',
+            onPressed: _hintBusy || _memoryPreview || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
             icon: const Icon(
               Icons.ondemand_video_rounded,
               color: LughzTheme.mint,
@@ -771,13 +971,20 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                                   color: LughzTheme.panel2,
                                   alignment: Alignment.center,
                                   padding: const EdgeInsets.all(16),
-                                  child: const Text('تعذر تحميل الصورة. تحقق من اتصال الإنترنت.'),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      PuzzleSymbol(symbol: level.emoji, size: 52),
+                                      const SizedBox(height: 6),
+                                      const Text('تعذر تحميل الصورة؛ استخدم الرمز البديل.'),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           )
                         else if (level.type != PuzzleType.memoryMatch)
-                          Text(level.emoji, style: const TextStyle(fontSize: 64)),
+                          PuzzleSymbol(symbol: level.emoji, size: 64),
                         const SizedBox(height: 12),
                         Text(
                           level.clue,
@@ -957,15 +1164,14 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                         ),
                   borderRadius: BorderRadius.circular(17),
                   border: Border.all(
-                    color: _selected == option
-                        ? LughzTheme.mint
-                        : Colors.white12,
+                    color: _selected == option ? LughzTheme.mint : Colors.white12,
                   ),
                   boxShadow: _selected == option
                       ? [
                           BoxShadow(
                             color: LughzTheme.mint.withOpacity(.12),
-                            blurRadius: 12,
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
                           ),
                         ]
                       : const [],
@@ -1122,13 +1328,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 7),
-          for (final item in level.groupItems)
+          for (var itemIndex = 0; itemIndex < level.groupItems.length; itemIndex++)
             CheckboxListTile(
-              value: _multiSelected.contains(item),
-              onChanged: _busy || _won
+              value: _multiSelected.contains(level.groupItems[itemIndex]),
+              onChanged: _busy || _won || _hintEliminatedMultiItems.contains(itemIndex)
                   ? null
-                  : (value) { _toggleMulti(item, value == true); _saveDraft(); },
-              title: Text(item),
+                  : (value) { _toggleMulti(level.groupItems[itemIndex], value == true); _saveDraft(); },
+              title: Text(level.groupItems[itemIndex], style: TextStyle(
+                color: _hintEliminatedMultiItems.contains(itemIndex) ? Colors.white38 : Colors.white,
+                decoration: _hintEliminatedMultiItems.contains(itemIndex) ? TextDecoration.lineThrough : TextDecoration.none,
+              )),
               activeColor: LughzTheme.mint,
               tileColor: LughzTheme.panel,
               shape: RoundedRectangleBorder(
@@ -1293,13 +1502,13 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  shown ? cards[index] : '؟',
-                  style: TextStyle(
-                    fontSize: shown ? 28 : 23,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
+                child: shown
+                    ? PuzzleSymbol(symbol: cards[index], size: 28)
+                    : const Icon(
+                        Icons.help_outline_rounded,
+                        color: LughzTheme.mint,
+                        size: 30,
+                      ),
               ),
             );
           },
@@ -1350,6 +1559,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           itemBuilder: (context, index) {
             final blocked = level.mazeBlocked.contains(index);
             final onPath = _mazePath.contains(index);
+            final hinted = _hintedMazeCells.contains(index);
             final label = index == level.mazeStart
                 ? 'بداية'
                 : index == level.mazeEnd
@@ -1368,12 +1578,14 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                 decoration: BoxDecoration(
                   color: blocked
                       ? Colors.black45
-                      : onPath
-                          ? LughzTheme.mint.withValues(alpha: .3)
-                          : LughzTheme.panel,
+                      : hinted
+                          ? LughzTheme.gold.withValues(alpha: .32)
+                          : onPath
+                              ? LughzTheme.mint.withValues(alpha: .3)
+                              : LughzTheme.panel,
                   borderRadius: BorderRadius.circular(9),
                   border: Border.all(
-                    color: index == level.mazeEnd
+                    color: hinted || index == level.mazeEnd
                         ? LughzTheme.gold
                         : onPath
                             ? LughzTheme.mint
@@ -1452,8 +1664,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     required IconData icon,
     required VoidCallback? onTap,
     bool loading = false,
-  }) =>
-      Material(
+  }) {
+    final foreground = onTap == null ? Colors.white70 : const Color(0xFF102A31);
+    return Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
@@ -1490,25 +1703,25 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (loading)
-                  const SizedBox(
+                  SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF102A31),
+                      color: foreground,
                     ),
                   )
                 else
                   Icon(
                     icon,
-                    color: const Color(0xFF102A31),
+                    color: foreground,
                     size: 20,
                   ),
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: const TextStyle(
-                    color: Color(0xFF102A31),
+                  style: TextStyle(
+                    color: foreground,
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
                   ),
@@ -1518,4 +1731,5 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ),
         ),
       );
+  }
 }

@@ -11,6 +11,7 @@ import '../services/sync_service.dart';
 import '../services/level_attempt_service.dart';
 import '../services/level_session_service.dart';
 import '../theme.dart';
+import '../widgets/puzzle_symbol.dart';
 import 'challenge_engine.dart';
 import 'remote_puzzle_screen.dart';
 import 'relation_engine.dart';
@@ -32,6 +33,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   String _feedback = '';
   bool _won = false;
   bool _hintShown = false;
+  bool _firstHintApplied = false;
+  bool _secondHintApplied = false;
   bool _secondHintUnlocked = false;
   bool _busy = false;
   bool _draftReady = false;
@@ -62,6 +65,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final draft = await LevelSessionService.instance.loadDraft(widget.level.id);
     if (!mounted) return;
     final savedLetters = (draft['letters'] as List?)?.whereType<String>().toList();
+    _firstHintApplied = draft['firstHintApplied'] == true || _firstHintApplied;
+    _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
+    _hintRevealedLetterIndexes
+      ..clear()
+      ..addAll((draft['hintRevealedLetterIndexes'] as List? ?? const [])
+          .whereType<num>()
+          .map((value) => value.toInt())
+          .where((index) => index >= 0 && index < _letters.length));
     final savedSelected = (draft['selected'] as List?)
         ?.whereType<num>()
         .map((value) => value.toInt())
@@ -85,13 +96,21 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     unawaited(LevelSessionService.instance.saveDraft(widget.level.id, {
       'letters': _letters,
       'selected': _selected.toList(),
+      'firstHintApplied': _firstHintApplied,
+      'secondHintApplied': _secondHintApplied,
+      'hintRevealedLetterIndexes': _hintRevealedLetterIndexes.toList(),
     }));
   }
 
   Future<void> _restoreHints() async {
     final first = await HintService.instance.hasFirstHint(widget.level.id);
     final second = await HintService.instance.hasSecondHint(widget.level.id);
-    if (mounted) setState(() { _hintShown = first || second; _secondHintUnlocked = second; });
+    if (mounted) setState(() {
+      _hintShown = first || second;
+      _firstHintApplied = _firstHintApplied || first;
+      _secondHintUnlocked = second;
+      _secondHintApplied = _secondHintApplied || second;
+    });
   }
 
   Future<bool> _confirmExit() async {
@@ -213,7 +232,32 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   Future<void> _showHint() async {
     if (_busy || _hintBusy || _won) return;
+    if (_firstHintApplied) {
+      setState(() => _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasFirstHint(widget.level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _firstHintApplied = true;
+          _hintShown = true;
+          _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+        } else {
+          _feedback = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
     var unlocked = false;
     try {
       unlocked = await HintService.instance.unlockFirstHint(widget.level.id);
@@ -221,57 +265,100 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       unlocked = false;
     }
     if (!mounted) return;
-    final remaining = await HintService.instance.hearts();
+    var remaining = HintService.maxHearts;
+    try {
+      remaining = await HintService.instance.hearts();
+    } catch (_) {
+      // Keep the hint action responsive if the wallet counter cannot refresh.
+    }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = _hintShown || unlocked;
-      if (unlocked && widget.level.letters.isNotEmpty) {
-        final answer = widget.level.answer.runes.toList();
-        final current = _selected.map((i) => _letters[i]).join().runes.toList();
-        final nextPosition = current.length;
-        if (nextPosition < answer.length) {
-          final expected = String.fromCharCode(answer[nextPosition]);
-          for (var i = 0; i < _letters.length; i++) {
-            if (_letters[i] == expected && !_selected.contains(i)) {
-              _selected.add(i);
-              _hintRevealedLetterIndexes.add(i);
-              break;
-            }
-          }
-        }
+      if (unlocked) {
+        _firstHintApplied = true;
+        _hintShown = true;
+        final revealed = _revealAnswerLetters(1);
+        _feedback = revealed == 1
+            ? 'كشفنا لك حرفاً صحيحاً في موضعه.'
+            : 'إجابتك مكتملة الأحرف؛ راجع ترتيبها ثم تحقق من الحل.';
+      } else {
+        _feedback = remaining == 0
+            ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+            : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
       }
-      _feedback = unlocked
-          ? (widget.level.letters.isNotEmpty ? 'كشفنا لك حرفًا صحيحًا في مكانه.' : _hintTextForType(widget.level.type, widget.level.hint))
-          : remaining == 0
-              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
-              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
     });
     _saveDraft();
   }
 
-  String _hintTextForType(PuzzleType type, String fallback) => switch (type) {
-    PuzzleType.memoryMatch => 'تذكّر أن كل رمز يظهر على بطاقتين متطابقتين.',
-    PuzzleType.connectPairs => 'ابدأ بالطرف الذي تعرف علاقته بوضوح، ثم أكمل بقية التوصيلات.',
-    PuzzleType.sequenceOrder => 'ابحث عن العنصر الذي يجب أن يأتي أولاً قبل ترتيب البقية.',
-    PuzzleType.multiSelect => 'تحقق من صفة المجموعة، ولا تختَر عنصراً لمجرد تشابهه في الشكل.',
-    PuzzleType.mazePath => 'اتبع الخانات المتجاورة وتجنب الحواجز.',
-    _ => fallback,
-  };
+  int _revealAnswerLetters(int count) {
+    final answer = widget.level.answer.runes.toList();
+    var correctPrefix = 0;
+    while (correctPrefix < _selected.length &&
+        correctPrefix < answer.length &&
+        _letters[_selected[correctPrefix]] ==
+            String.fromCharCode(answer[correctPrefix])) {
+      correctPrefix++;
+    }
+    if (correctPrefix < _selected.length) {
+      _hintRevealedLetterIndexes
+          .removeAll(_selected.skip(correctPrefix).toSet());
+      _selected.removeRange(correctPrefix, _selected.length);
+    }
+
+    var revealed = 0;
+    while (revealed < count && _selected.length < answer.length) {
+      final expected = String.fromCharCode(answer[_selected.length]);
+      final match = _letters.asMap().entries.firstWhere(
+        (entry) => entry.value == expected && !_selected.contains(entry.key),
+        orElse: () => const MapEntry<int, String>(-1, ''),
+      );
+      if (match.key < 0) break;
+      _selected.add(match.key);
+      _hintRevealedLetterIndexes.add(match.key);
+      revealed++;
+    }
+    return revealed;
+  }
 
   Future<void> _showSecondHint() async {
     if (_busy || _hintBusy || _won) return;
+    if (_secondHintApplied) {
+      setState(() => _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
-    var earned = await HintService.instance.hasSecondHint(widget.level.id);
-    if (!earned && RewardedHintAds.canRequestAds) {
-      try {
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasSecondHint(widget.level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _secondHintUnlocked = true;
+          _secondHintApplied = true;
+          _hintShown = true;
+          _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+        } else {
+          _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+    var earned = false;
+    try {
+      if (RewardedHintAds.canRequestAds) {
         earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
         if (earned) {
           earned = await HintService.instance.grantRewardedSecondHint(widget.level.id);
         }
-      } catch (_) {
-        earned = false;
       }
+    } catch (_) {
+      earned = false;
     }
     if (!mounted) return;
     setState(() {
@@ -279,13 +366,18 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       if (earned) {
         _hintShown = true;
         _secondHintUnlocked = true;
-        _feedback = _hintTextForType(widget.level.type, widget.level.secondHint);
+        _secondHintApplied = true;
+        final revealed = _revealAnswerLetters(2);
+        _feedback = revealed > 0
+            ? 'كشفنا لك $revealed ${revealed == 1 ? 'حرفاً' : 'حرفين'} إضافيين في موضعهما الصحيح.'
+            : 'الإجابة مكتملة؛ راجع ترتيب الحروف ثم تحقق من الحل.';
       } else {
         _feedback = RewardedHintAds.canRequestAds
             ? 'لم تكتمل مشاهدة الإعلان؛ لم يُفتح التلميح.'
             : 'الإعلان غير متاح حالياً. يمكنك متابعة اللعب دون انتظار.';
       }
     });
+    _saveDraft();
   }
 
   void _addLetter(int index) {
@@ -297,7 +389,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   void _removeLetter(int selectedIndex) {
     if (_won || _busy) return;
-    setState(() { _selected.removeAt(selectedIndex); _feedback = ''; });
+    setState(() {
+      final removed = _selected.removeAt(selectedIndex);
+      _hintRevealedLetterIndexes.remove(removed);
+      _feedback = '';
+    });
     _saveDraft();
   }
 
@@ -403,7 +499,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                     _hintButtons(),
                     const SizedBox(height: 8),
                     Row(children: [
-                      Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () { setState(() { _selected.clear(); _feedback = ''; }); _saveDraft(); }, icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
+                      Expanded(child: OutlinedButton.icon(onPressed: _selected.isEmpty || _busy ? null : () { setState(() { _selected.clear(); _hintRevealedLetterIndexes.clear(); _feedback = ''; }); _saveDraft(); }, icon: const Icon(Icons.backspace_outlined), label: const Text('مسح'))),
                       const SizedBox(width: 10),
                       Expanded(flex: 2, child: FilledButton.icon(
                         onPressed: _busy || _attemptLocked ? null : _check,
@@ -427,19 +523,19 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         runSpacing: 6,
         children: [
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy ? null : _showHint,
+            onPressed: _busy || _hintBusy || _firstHintApplied ? null : _showHint,
             icon: const Icon(Icons.lightbulb_outline),
-            label: const Text('التلميح الأول • قلب'),
+            label: Text(_firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب'),
           ),
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy
+            onPressed: _busy || _hintBusy || _secondHintApplied
                 ? null
                 : RewardedHintAds.canRequestAds || _secondHintUnlocked
                     ? _showSecondHint
                     : null,
             icon: const Icon(Icons.ondemand_video_outlined),
             label: Text(RewardedHintAds.canRequestAds
-                ? 'التلميح الثاني • إعلان'
+                ? (_secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
                 : 'الإعلان غير متاح'),
           ),
         ],
@@ -467,12 +563,22 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : const Center(child: CircularProgressIndicator()),
-              errorBuilder: (_, __, ___) => const Text(
-                'تعذر تحميل الصورة. تحقق من اتصال الإنترنت.',
-                style: TextStyle(color: Colors.white70),
+              errorBuilder: (_, __, ___) => Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  PuzzleSymbol(symbol: level.emoji, size: 54),
+                  const SizedBox(height: 6),
+                  const Text('تعذر تحميل الصورة؛ استخدم الرمز البديل.',
+                      style: TextStyle(color: Colors.white70, fontSize: 11)),
+                ],
               ),
             ),
           ),
+        ),
+      if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: PuzzleSymbol(symbol: level.emoji, size: 64),
         ),
       Text(level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.65)),
       const SizedBox(height: 8),
@@ -503,7 +609,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: hasLetter ? LughzTheme.violet.withOpacity(.6) : Colors.white12),
               ),
-              child: Text(hasLetter ? _letters[_selected[index]] : ' ', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+              child: Text(
+                hasLetter ? _letters[_selected[index]] : ' ',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                  color: hasLetter &&
+                          _hintRevealedLetterIndexes.contains(_selected[index])
+                      ? LughzTheme.lime
+                      : Colors.white,
+                ),
+              ),
             ),
           );
         }),

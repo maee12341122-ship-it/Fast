@@ -11,6 +11,7 @@ import '../services/level_attempt_service.dart';
 import '../services/level_session_service.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
+import '../widgets/puzzle_symbol.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
 
@@ -33,11 +34,14 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   bool _hintBusy = false;
   bool _won = false;
   bool _hintShown = false;
+  bool _firstHintApplied = false;
+  bool _secondHintApplied = false;
   bool _mismatchPending = false;
   bool _memoryPreview = false;
   Timer? _memoryPreviewTimer;
   Timer? _hintRevealTimer;
   final Set<int> _hintEliminatedChoices = {};
+  final Set<int> _hintedMazeCells = {};
   Timer? _mismatchTimer;
   Timer? _attemptTimer;
   int _mistakes = 0; // Total mistakes for star calculation.
@@ -111,6 +115,14 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         ..clear()
         ..addAll(savedEliminated.where((i) => i >= 0 && i < widget.level.options.length));
     }
+    _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
+    _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
+    _hintedMazeCells
+      ..clear()
+      ..addAll((draft['hintedMazeCells'] as List? ?? const [])
+          .whereType<num>()
+          .map((value) => value.toInt())
+          .where((i) => i >= 0 && i < widget.level.mazeRows * widget.level.mazeCols));
     _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
     _wrongAttempts = (draft['wrongAttempts'] as num?)?.toInt() ?? _wrongAttempts;
     if (hasDraft && widget.level.type == PuzzleType.memoryMatch) {
@@ -129,6 +141,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       'flipped': _flipped,
       'mazePath': _mazePath,
       'eliminated': _hintEliminatedChoices.toList(),
+      'hintedMazeCells': _hintedMazeCells.toList(),
+      'firstHintApplied': _firstHintApplied,
+      'secondHintApplied': _secondHintApplied,
       'mistakes': _mistakes,
       'wrongAttempts': _wrongAttempts,
     }));
@@ -137,7 +152,12 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
   Future<void> _restoreHints() async {
     final first = await HintService.instance.hasFirstHint(widget.level.id);
     final second = await HintService.instance.hasSecondHint(widget.level.id);
-    if (mounted) setState(() { _hintShown = first || second; _hasSecondHintCached = second; });
+    if (mounted) setState(() {
+      _hintShown = first || second;
+      _firstHintApplied = _firstHintApplied || first;
+      _hasSecondHintCached = second;
+      _secondHintApplied = _secondHintApplied || second;
+    });
   }
 
   Future<void> _restoreAttemptState() async {
@@ -276,7 +296,32 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
 
   Future<void> _showHint() async {
     if (_busy || _hintBusy || _won) return;
+    if (_firstHintApplied) {
+      setState(() => _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasFirstHint(widget.level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _firstHintApplied = true;
+          _hintShown = true;
+          _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
     var unlocked = false;
     try {
       unlocked = await HintService.instance.unlockFirstHint(widget.level.id);
@@ -284,25 +329,59 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       unlocked = false;
     }
     if (!mounted) return;
-    final remaining = await HintService.instance.hearts();
+    var remaining = HintService.maxHearts;
+    try {
+      remaining = await HintService.instance.hearts();
+    } catch (_) {
+      // Keep the applied local action responsive if refreshing the counter fails.
+    }
     if (!mounted) return;
     setState(() {
       _hintBusy = false;
-      _hintShown = _hintShown || unlocked;
-      _message = unlocked
-          ? _contextualHint(second: false)
-          : remaining == 0
-              ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
-              : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+      if (unlocked) {
+        _firstHintApplied = true;
+        _hintShown = true;
+        _message = _contextualHint(second: false);
+      } else {
+        _message = remaining == 0
+            ? 'نفدت قلوب التلميح. يعود قلب جديد كل 30 دقيقة.'
+            : 'تعذر فتح التلميح الآن. حاول مرة أخرى.';
+      }
     });
     _saveDraft();
   }
 
   Future<void> _showSecondHint() async {
     if (_busy || _hintBusy || _won) return;
+    if (_secondHintApplied) {
+      setState(() => _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
+      return;
+    }
     setState(() => _hintBusy = true);
-    var earned = await HintService.instance.hasSecondHint(widget.level.id);
-    if (!earned && RewardedHintAds.canRequestAds) {
+    bool? alreadyUsed;
+    try {
+      alreadyUsed = await HintService.instance.hasSecondHint(widget.level.id);
+    } catch (_) {
+      alreadyUsed = null;
+    }
+    if (!mounted) return;
+    if (alreadyUsed == null || alreadyUsed) {
+      setState(() {
+        _hintBusy = false;
+        if (alreadyUsed == true) {
+          _hasSecondHintCached = true;
+          _secondHintApplied = true;
+          _hintShown = true;
+          _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+        } else {
+          _message = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
+        }
+      });
+      _saveDraft();
+      return;
+    }
+    var earned = false;
+    if (RewardedHintAds.canRequestAds) {
       try {
         earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
         if (earned) {
@@ -318,6 +397,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       if (earned) {
         _hintShown = true;
         _hasSecondHintCached = true;
+        _secondHintApplied = true;
         _message = _contextualHint(second: true);
       } else {
         _message = RewardedHintAds.canRequestAds
@@ -326,44 +406,122 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       }
     });
     _saveDraft();
+    if (widget.level.type == PuzzleType.memoryMatch &&
+        _matched.length == _deck.length && _deck.isNotEmpty) {
+      unawaited(_finish());
+    }
   }
 
   String _contextualHint({required bool second}) {
     final level = widget.level;
     switch (level.type) {
       case PuzzleType.memoryMatch:
-        final remaining = List<int>.generate(_deck.length, (i) => i).where((i) => !_matched.contains(i)).toList();
-        if (remaining.length >= 2) {
+        final remaining = List<int>.generate(_deck.length, (i) => i)
+            .where((i) => !_matched.contains(i))
+            .toList();
+        if (remaining.isNotEmpty) {
           final target = _deck[remaining.first];
           final pair = remaining.where((i) => _deck[i] == target).take(2).toList();
           if (pair.length == 2) {
             _hintRevealTimer?.cancel();
+            _mismatchTimer?.cancel();
+            if (second) {
+              _flipped.clear();
+              _mismatchPending = false;
+              _matched.addAll(pair);
+              return 'مساعدة إضافية: أكملنا لك هذا الزوج. تابع مطابقة البطاقات المتبقية.';
+            }
             _flipped
               ..clear()
               ..addAll(pair);
             _mismatchPending = true;
-            _hintRevealTimer = Timer(const Duration(milliseconds: 1300), () {
-              if (mounted) { setState(() { _flipped.clear(); _mismatchPending = false; }); _saveDraft(); }
+            _hintRevealTimer = Timer(const Duration(milliseconds: 1500), () {
+              if (mounted) {
+                setState(() { _flipped.clear(); _mismatchPending = false; });
+                _saveDraft();
+              }
             });
-            return 'كشفنا لك زوجاً متطابقاً؛ لاحظ موضعي البطاقتين.';
+            return 'كشفنا لك موضعي زوج متطابق. احفظ المكانين ثم طابقهما.';
           }
         }
-        return 'ابحث عن بطاقتين تحملان الرمز نفسه.';
+        return 'لا توجد أزواج غير مكتشفة متبقية؛ أكمل البطاقات المفتوحة.';
       case PuzzleType.mazePath:
-        return second ? 'تحرك من نقطة البداية إلى النهاية عبر الخانات المتجاورة فقط.' : 'راقب الخانات المغلقة، ولا تتحرك إلا أفقياً أو عمودياً.';
+        final current = _mazePath.isEmpty ? level.mazeStart : _mazePath.last;
+        final route = _shortestMazePath(current, level.mazeEnd);
+        _hintedMazeCells
+          ..clear()
+          ..addAll(route.skip(1).take(second ? 3 : 1));
+        return _hintedMazeCells.isEmpty
+            ? 'أنت قريب من المخرج؛ راجع المسار الذي سلكته.'
+            : second
+                ? 'أضأنا لك الخطوات التالية من المسار الصحيح.'
+                : 'أضأنا لك الخانة التالية الصحيحة؛ اضغطها لمتابعة الطريق.';
       case PuzzleType.quickChoice:
       case PuzzleType.oddOneOut:
       case PuzzleType.logicRiddle:
       case PuzzleType.visualPattern:
       case PuzzleType.pictureLogic:
-        if (_hintEliminatedChoices.isEmpty && level.options.length > 2) {
-          final wrong = List<int>.generate(level.options.length, (i) => i).where((i) => i != level.correctChoice).toList();
-          if (wrong.isNotEmpty) _hintEliminatedChoices.add(wrong.last);
-        }
-        return second ? level.secondHint : 'استبعد أحد الخيارات غير الصحيحة، ثم قارن ما تبقى بالسؤال.';
+        final wrong = List<int>.generate(level.options.length, (i) => i)
+            .where((i) => i != level.correctChoice && !_hintEliminatedChoices.contains(i))
+            .toList();
+        _hintEliminatedChoices.addAll(wrong.take(second ? 2 : 1));
+        return _hintEliminatedChoices.isEmpty
+            ? 'راجع الخيارات وقارنها بشروط السؤال.'
+            : second
+                ? 'استبعدنا خيارين غير صحيحين. ركّز على الخيارات المتبقية.'
+                : 'شطبنا خياراً غير صحيح. قارن الخيارات الباقية بالسؤال.';
       default:
+        if (level.options.length > 1 &&
+            level.correctChoice >= 0 &&
+            level.correctChoice < level.options.length) {
+          final wrong = List<int>.generate(level.options.length, (i) => i)
+              .where((i) => i != level.correctChoice &&
+                  !_hintEliminatedChoices.contains(i));
+          final removed = wrong.take(second ? 2 : 1).toList();
+          _hintEliminatedChoices.addAll(removed);
+          if (removed.isNotEmpty) {
+            return 'شطبنا ${removed.length} من الخيارات غير الصحيحة.';
+          }
+        }
         return second ? level.secondHint : level.hint;
     }
+  }
+
+  List<int> _shortestMazePath(int start, int end) {
+    final level = widget.level;
+    final total = level.mazeRows * level.mazeCols;
+    if (level.mazeRows < 1 || level.mazeCols < 1 || total > 100 ||
+        start < 0 || end < 0 || start >= total || end >= total ||
+        level.mazeBlocked.contains(start) || level.mazeBlocked.contains(end)) {
+      return const [];
+    }
+    final queue = <int>[start];
+    final previous = <int, int?>{start: null};
+    for (var cursor = 0; cursor < queue.length; cursor++) {
+      final current = queue[cursor];
+      if (current == end) break;
+      final row = current ~/ level.mazeCols;
+      final col = current % level.mazeCols;
+      final neighbors = <int>[
+        if (row > 0) current - level.mazeCols,
+        if (row + 1 < level.mazeRows) current + level.mazeCols,
+        if (col > 0) current - 1,
+        if (col + 1 < level.mazeCols) current + 1,
+      ];
+      for (final next in neighbors) {
+        if (level.mazeBlocked.contains(next) || previous.containsKey(next)) continue;
+        previous[next] = current;
+        queue.add(next);
+      }
+    }
+    if (!previous.containsKey(end)) return const [];
+    final path = <int>[];
+    int? node = end;
+    while (node != null) {
+      path.add(node);
+      node = previous[node];
+    }
+    return path.reversed.toList();
   }
 
   List<List<int>> _memoryPairs() {
@@ -452,6 +610,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     }
     setState(() {
       _mazePath.add(index);
+      _hintedMazeCells.remove(index);
       _message = '';
     });
     _saveDraft();
@@ -478,7 +637,7 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       onWillPop: _confirmExit,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(child: Center(child: SingleChildScrollView(child: Column(children: [
-        if (!memory) Text(widget.level.emoji, style: const TextStyle(fontSize: 76)),
+        if (!memory) PuzzleSymbol(symbol: widget.level.emoji, size: 76),
         if (!memory) const SizedBox(height: 16),
         Text(widget.level.clue, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.6)),
         const SizedBox(height: 24),
@@ -509,19 +668,19 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
         runSpacing: 6,
         children: [
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy || _memoryPreview ? null : _showHint,
+            onPressed: _busy || _hintBusy || _memoryPreview || _firstHintApplied ? null : _showHint,
             icon: const Icon(Icons.lightbulb_outline),
-            label: const Text('التلميح الأول • قلب'),
+            label: Text(_firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب'),
           ),
           OutlinedButton.icon(
-            onPressed: _busy || _hintBusy || _memoryPreview
+            onPressed: _busy || _hintBusy || _memoryPreview || _secondHintApplied
                 ? null
                 : RewardedHintAds.canRequestAds || _secondHintUnlocked
                     ? _showSecondHint
                     : null,
             icon: const Icon(Icons.ondemand_video_outlined),
             label: Text(RewardedHintAds.canRequestAds
-                ? 'التلميح الثاني • إعلان'
+                ? (_secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
                 : 'الإعلان غير متاح'),
           ),
         ],
@@ -555,7 +714,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
           child: Container(
             decoration: BoxDecoration(color: visible ? LughzTheme.mint.withOpacity(.2) : const Color(0xFF493343), borderRadius: BorderRadius.circular(14), border: Border.all(color: LughzTheme.mint.withOpacity(.35))),
             alignment: Alignment.center,
-            child: Text(visible ? _deck[i] : '؟', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+            child: visible
+                ? PuzzleSymbol(symbol: _deck[i], size: 30)
+                : const Icon(Icons.help_outline_rounded, color: LughzTheme.mint, size: 31),
           ),
         );
       },
@@ -581,14 +742,21 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
           itemBuilder: (context, index) {
             final blocked = level.mazeBlocked.contains(index);
             final visited = _mazePath.contains(index);
+            final hinted = _hintedMazeCells.contains(index);
             final start = index == level.mazeStart;
             final end = index == level.mazeEnd;
-            final color = blocked ? const Color(0xFF17121B) : visited ? LughzTheme.mint.withOpacity(.35) : const Color(0xFF493343);
+            final color = blocked
+                ? const Color(0xFF17121B)
+                : hinted
+                    ? LughzTheme.gold.withOpacity(.38)
+                    : visited
+                        ? LughzTheme.mint.withOpacity(.35)
+                        : const Color(0xFF493343);
             return InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: blocked || _attemptLocked ? null : () => _tapMazeCell(index),
               child: Container(
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14), border: Border.all(color: start ? LughzTheme.mint : end ? LughzTheme.gold : Colors.white12, width: start || end ? 2 : 1)),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14), border: Border.all(color: hinted ? LughzTheme.gold : start ? LughzTheme.mint : end ? LughzTheme.gold : Colors.white12, width: hinted || start || end ? 2 : 1)),
                 alignment: Alignment.center,
                 child: Text(blocked ? '×' : start ? 'بداية' : end ? 'خروج' : visited ? '${_mazePath.indexOf(index) + 1}' : '', style: TextStyle(color: blocked ? Colors.white24 : Colors.white, fontWeight: FontWeight.w900, fontSize: start || end ? 13 : 20)),
               ),

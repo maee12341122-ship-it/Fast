@@ -96,23 +96,30 @@ class _MissionsScreenState extends State<MissionsScreen> {
     if (mounted) setState(() {});
     var ok = false;
     try {
+      // The local wallet and claim marker are persisted first. Do not wait for
+      // Supabase before telling the player the reward has arrived.
       ok = await _progress.claimDailyMission(
         code,
         rewardXp: reward,
         challengeLevelId: challengeLevelId,
       );
-      if (ok) {
-        try {
-          await SyncService().syncPending();
-        } catch (_) {/* The local claim remains available offline. */}
+      if (ok && mounted) {
+        final updated = Map<String, dynamic>.from(daily);
+        final claimed = (updated['claimed'] as List? ?? const [])
+            .whereType<String>().toSet()
+          ..add(code);
+        updated['claimed'] = claimed.toList()..sort();
+        setState(() => daily = updated);
+        unawaited(SyncService().syncPending().catchError((error) {
+          debugPrint('BACKGROUND DAILY REWARD SYNC ERROR: $error');
+        }));
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok
-            ? 'تمت إضافة $reward نقطة خبرة إلى تقدمك.'
+            ? 'تم استلام $reward نقطة خبرة وإضافتها لرصيدك.'
             : 'أكمل المهمة أولاً أو سبق أن استلمت جائزتها.'),
       ));
-      await load();
     } catch (error, stack) {
       debugPrint('DAILY MISSION CLAIM ERROR: $error');
       debugPrintStack(stackTrace: stack);
@@ -132,16 +139,23 @@ class _MissionsScreenState extends State<MissionsScreen> {
     if (mounted) setState(() {});
     try {
       final ok = await _progress.claimWeeklyMission(code, rewardXp: reward);
-      if (ok) {
-        try { await SyncService().syncPending(); } catch (_) {}
+      if (ok && mounted) {
+        final updated = Map<String, dynamic>.from(weekly);
+        final claimed = (updated['claimed'] as List? ?? const [])
+            .whereType<String>().toSet()
+          ..add(code);
+        updated['claimed'] = claimed.toList()..sort();
+        setState(() => weekly = updated);
+        unawaited(SyncService().syncPending().catchError((error) {
+          debugPrint('BACKGROUND WEEKLY REWARD SYNC ERROR: $error');
+        }));
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok
-            ? 'تمت إضافة $reward نقطة خبرة إلى تقدم الأسبوع.'
+            ? 'تم استلام $reward نقطة خبرة وإضافتها لرصيد الأسبوع.'
             : 'أكمل المهمة الأسبوعية أولاً أو سبق استلامها.'),
       ));
-      await load();
     } catch (error, stack) {
       debugPrint('WEEKLY MISSION CLAIM ERROR: $error');
       debugPrintStack(stackTrace: stack);
