@@ -28,17 +28,22 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.byType(IndexedStack), findsOneWidget);
+    // ShellScreen intentionally builds only the active tab and switches it
+    // with AnimatedSwitcher; assert the active tab identity rather than an
+    // implementation detail from the previous IndexedStack layout.
+    expect(find.byKey(const ValueKey('tab-home')), findsOneWidget);
     expect(find.text('الرئيسية'), findsWidgets);
 
     await tester.tap(find.text('المهام').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('tab-missions')), findsOneWidget);
     expect(find.text('مهمات اليوم'), findsOneWidget);
 
     await tester.tap(find.text('الرحلة').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('tab-journey')), findsOneWidget);
     expect(find.text('أطلس لُغز'), findsOneWidget);
 
     final bodyBackground = tester.widget<ColoredBox>(
