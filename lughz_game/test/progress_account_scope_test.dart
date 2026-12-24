@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lughz/src/services/progress_service.dart';
@@ -26,6 +28,49 @@ void main() {
     expect(await progress.completed(), contains('L001'));
     expect(await progress.coins(), 75);
   });
+
+
+  test(
+    'cloud per-level stars merge by maximum without double-counting or crossing accounts',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'lughz_progress_v2_account-a_lughz_stars_v1': jsonEncode({
+          'L001': 3,
+          'L002': 1,
+        }),
+        'lughz_progress_v2_account-b_lughz_stars_v1': jsonEncode({
+          'L009': 2,
+        }),
+      });
+
+      final progress = ProgressService(scopeResolver: () => 'account-a');
+      await progress.mergeCloudState(
+        scope: 'account-a',
+        completedIds: const [],
+        cloudStars: 6,
+        cloudLevelStars: const {
+          'L001': 2,
+          'L002': 3,
+          'L003': 1,
+        },
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      final merged = Map<String, dynamic>.from(jsonDecode(
+        prefs.getString('lughz_progress_v2_account-a_lughz_stars_v1')!,
+      ) as Map);
+      expect(merged, {'L001': 3, 'L002': 3, 'L003': 1});
+      expect(await progress.stars(scope: 'account-a'), 7);
+
+      // A separate account keeps its own local totals and receives no copied
+      // per-level cache from account-a.
+      expect(await progress.stars(scope: 'account-b'), 2);
+      expect(
+        prefs.getString('lughz_progress_v2_account-b_lughz_cloud_level_stars_v1'),
+        isNull,
+      );
+    },
+  );
 
   test('hint entitlements and their pending sync queue remain account-scoped', () async {
     final hints = HintService.instance;
