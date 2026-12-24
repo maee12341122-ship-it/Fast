@@ -62,6 +62,7 @@ class _RelationEngineState extends State<RelationEngine> {
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
   bool _draftReady = false;
+  late Future<void> _draftRestore;
   bool _advancing = false;
   bool get _attemptsExhausted => _attemptLocked;
 
@@ -90,7 +91,7 @@ class _RelationEngineState extends State<RelationEngine> {
     _displayOrder =
         deterministicOrder(_level.groupItems.length, '${_level.id}:items');
     unawaited(LevelSessionService.instance.activate(_level.id));
-    _restoreDraft();
+    _draftRestore = _restoreDraft();
     _restoreHintState();
     _restoreAttemptState();
   }
@@ -125,12 +126,10 @@ class _RelationEngineState extends State<RelationEngine> {
     _selectedLeft = selectedLeft != null && selectedLeft >= 0 && selectedLeft < _level.pairs.length ? selectedLeft : null;
     _selectedRight = selectedRight != null && selectedRight >= 0 && selectedRight < _level.pairs.length ? selectedRight : null;
     _hintEliminatedOptions
-      ..clear()
       ..addAll((draft['hintEliminatedOptions'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt())
           .where((i) => i >= 0 && i < _level.options.length));
     _hintEliminatedSelectionIndexes
-      ..clear()
       ..addAll((draft['hintEliminatedSelectionIndexes'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt())
           .where((i) => i >= 0 && i < _level.groupItems.length));
@@ -298,12 +297,17 @@ class _RelationEngineState extends State<RelationEngine> {
 
   Future<void> _showHint() async {
     if (_hintBusy || _won || _busy) return;
+    setState(() => _hintBusy = true);
+    await _draftRestore;
+    if (!mounted) return;
     if (_firstHintApplied) {
-      setState(() => _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      setState(() {
+        _hintBusy = false;
+        _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
+      });
       return;
     }
     unawaited(GameSettingsService.feedback());
-    setState(() => _hintBusy = true);
 
     bool? alreadyUsed;
     try {
@@ -354,12 +358,17 @@ class _RelationEngineState extends State<RelationEngine> {
 
   Future<void> _showSecondHint() async {
     if (_hintBusy || _won || _busy) return;
+    setState(() => _hintBusy = true);
+    await _draftRestore;
+    if (!mounted) return;
     if (_secondHintApplied) {
-      setState(() => _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
+      setState(() {
+        _hintBusy = false;
+        _message = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
+      });
       return;
     }
     unawaited(GameSettingsService.feedback());
-    setState(() => _hintBusy = true);
 
     bool? alreadyUsed;
     try {
