@@ -62,7 +62,6 @@ class _RelationEngineState extends State<RelationEngine> {
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
   bool _draftReady = false;
-  late Future<void> _draftRestore;
   bool _advancing = false;
   bool get _attemptsExhausted => _attemptLocked;
 
@@ -90,12 +89,42 @@ class _RelationEngineState extends State<RelationEngine> {
     _rightOrder = deterministicOrder(_level.pairs.length, '${_level.id}:right');
     _displayOrder =
         deterministicOrder(_level.groupItems.length, '${_level.id}:items');
-    unawaited(LevelSessionService.instance.activate(_level.id));
-    _draftRestore = _restoreDraft();
-    _restoreHintState();
-    _restoreAttemptState();
+    unawaited(_restoreStartupState());
   }
 
+  /// Restore persisted state in one ordered pass. The old parallel startup
+  /// reads could race the first hint reservation and overwrite its entitlement
+  /// before the visual hint action was applied.
+  Future<void> _restoreStartupState() async {
+    try {
+      await _restoreDraft();
+    } catch (error, stack) {
+      debugPrint('RELATION DRAFT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreHintState();
+    } catch (error, stack) {
+      debugPrint('RELATION HINT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreAttemptState();
+    } catch (error, stack) {
+      debugPrint('RELATION ATTEMPT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    // Expose hint actions only after draft, entitlement and attempt state have
+    // all completed. This removes the startup race that let a draft overwrite
+    // a just-applied hint action.
+    setState(() => _draftReady = true);
+    // Activate only after reads finish so the session writer cannot overlap
+    // with the draft read during startup.
+    unawaited(LevelSessionService.instance.activate(_level.id));
+  }
 
   Future<void> _restoreDraft() async {
     final draft = await LevelSessionService.instance.loadDraft(_level.id);
@@ -126,10 +155,12 @@ class _RelationEngineState extends State<RelationEngine> {
     _selectedLeft = selectedLeft != null && selectedLeft >= 0 && selectedLeft < _level.pairs.length ? selectedLeft : null;
     _selectedRight = selectedRight != null && selectedRight >= 0 && selectedRight < _level.pairs.length ? selectedRight : null;
     _hintEliminatedOptions
+      ..clear()
       ..addAll((draft['hintEliminatedOptions'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt())
           .where((i) => i >= 0 && i < _level.options.length));
     _hintEliminatedSelectionIndexes
+      ..clear()
       ..addAll((draft['hintEliminatedSelectionIndexes'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt())
           .where((i) => i >= 0 && i < _level.groupItems.length));
@@ -137,8 +168,6 @@ class _RelationEngineState extends State<RelationEngine> {
     _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
     _mistakes = (draft['mistakes'] as num?)?.toInt() ?? _mistakes;
     _wrongAttempts = (draft['wrongAttempts'] as num?)?.toInt() ?? _wrongAttempts;
-    _draftReady = true;
-    if (mounted) setState(() {});
   }
 
   void _saveDraft() {
@@ -159,8 +188,10 @@ class _RelationEngineState extends State<RelationEngine> {
   }
 
   Future<void> _restoreHintState() async {
-    final first = await _progress.hasFirstHint(_level.id);
-    final second = await _progress.hasSecondHint(_level.id);
+    // Read entitlements from their single source of truth after the draft has
+    // loaded. Avoid parallel legacy-wrapper reads during hint initialization.
+    final first = await HintService.instance.hasFirstHint(_level.id);
+    final second = await HintService.instance.hasSecondHint(_level.id);
     if (!mounted) return;
     setState(() {
       // An entitlement only means the heart/ad was already consumed. It does
@@ -297,9 +328,8 @@ class _RelationEngineState extends State<RelationEngine> {
 
   Future<void> _showHint() async {
     if (_hintBusy || _won || _busy) return;
+    if (!_draftReady) return;
     setState(() => _hintBusy = true);
-    await _draftRestore;
-    if (!mounted) return;
     if (_firstHintApplied) {
       setState(() {
         _hintBusy = false;
@@ -358,9 +388,8 @@ class _RelationEngineState extends State<RelationEngine> {
 
   Future<void> _showSecondHint() async {
     if (_hintBusy || _won || _busy) return;
+    if (!_draftReady) return;
     setState(() => _hintBusy = true);
-    await _draftRestore;
-    if (!mounted) return;
     if (_secondHintApplied) {
       setState(() {
         _hintBusy = false;
@@ -677,6 +706,9 @@ class _RelationEngineState extends State<RelationEngine> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.tonal(
+              key: ValueKey(_hintEliminatedOptions.contains(i)
+                  ? 'relation-option-eliminated-$i'
+                  : 'relation-option-$i'),
               onPressed: _busy || _won || _attemptsExhausted || _hintEliminatedOptions.contains(i) ? null : () => _chooseOption(i),
               style: FilledButton.styleFrom(
                 padding:
@@ -686,14 +718,27 @@ class _RelationEngineState extends State<RelationEngine> {
                     : const Color(0xFF2B4350),
                 foregroundColor: Colors.white,
               ),
-              child: Text(options[i],
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: _hintEliminatedOptions.contains(i) ? Colors.white38 : Colors.white,
-                    decoration: _hintEliminatedOptions.contains(i) ? TextDecoration.lineThrough : TextDecoration.none,
-                  )),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_hintEliminatedOptions.contains(i)) ...[
+                    const Icon(Icons.remove_circle_outline_rounded,
+                        color: LughzTheme.coral, size: 19),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(options[i],
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: _hintEliminatedOptions.contains(i) ? Colors.white38 : Colors.white,
+                        decoration: _hintEliminatedOptions.contains(i) ? TextDecoration.lineThrough : TextDecoration.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1016,14 +1061,14 @@ class _RelationEngineState extends State<RelationEngine> {
             _relationAction(
               label: _firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب',
               icon: Icons.lightbulb_rounded,
-              onTap: _hintBusy || _firstHintApplied ? null : _showHint,
+              onTap: !_draftReady || _hintBusy || _firstHintApplied ? null : _showHint,
             ),
             _relationAction(
               label: RewardedHintAds.canRequestAds || _secondHintUnlocked
                   ? (_secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني • إعلان')
                   : 'الإعلان غير متاح',
               icon: Icons.ondemand_video_rounded,
-              onTap: _hintBusy || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
+              onTap: !_draftReady || _hintBusy || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _showSecondHint,
             ),
           ],
         ),
