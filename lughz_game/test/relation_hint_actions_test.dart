@@ -12,6 +12,14 @@ import 'package:lughz/src/widgets/puzzle_symbol.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  Future<void> pumpHintUi(WidgetTester tester) async {
+    // The game UI contains repeating decorative animations, so pumpAndSettle
+    // can wait forever even after the hint action has completed.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await HintService.instance.resetForTesting();
@@ -37,12 +45,12 @@ void main() {
         home: Scaffold(body: RelationEngine(level: level)),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpHintUi(tester);
 
     final hintButton = find.text('التلميح الأول • قلب');
     expect(hintButton, findsOneWidget);
     await tester.tap(hintButton);
-    await tester.pumpAndSettle();
+    await pumpHintUi(tester);
 
     List<String> eliminatedOptions() => tester
         .widgetList<Text>(find.byWidgetPredicate((widget) =>
@@ -92,10 +100,10 @@ void main() {
         home: Scaffold(body: RelationEngine(level: level)),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpHintUi(tester);
 
     await tester.tap(find.text('التلميح الأول • قلب'));
-    await tester.pumpAndSettle();
+    await pumpHintUi(tester);
 
     final eliminated = tester
         .widgetList<Text>(find.byWidgetPredicate((widget) =>
@@ -130,7 +138,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 2700));
-    await tester.pumpAndSettle();
+    await pumpHintUi(tester);
 
     expect(find.byIcon(Icons.help_outline_rounded),
         findsNWidgets(level.memoryCards.length));
