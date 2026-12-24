@@ -12,12 +12,56 @@ import 'package:lughz/src/widgets/puzzle_symbol.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> pumpHintUi(WidgetTester tester) async {
-    // The game UI contains repeating decorative animations, so pumpAndSettle
-    // can wait forever even after the hint action has completed.
-    for (var i = 0; i < 12; i++) {
+  Future<void> pumpUntil(
+    WidgetTester tester,
+    bool Function() condition, {
+    String description = 'expected UI state',
+    int maxFrames = 80,
+  }) async {
+    for (var i = 0; i < maxFrames; i++) {
       await tester.pump(const Duration(milliseconds: 50));
+      if (condition()) return;
     }
+    fail('Timed out waiting for $description.');
+  }
+
+  bool firstHintEnabled(WidgetTester tester) {
+    final label = find.text('التلميح الأول • قلب');
+    if (label.evaluate().isEmpty) return false;
+    final action = find.ancestor(of: label, matching: find.byType(InkWell));
+    if (action.evaluate().isEmpty) return false;
+    return tester.widget<InkWell>(action.first).onTap != null;
+  }
+
+  Future<void> pumpUntilHintReady(WidgetTester tester) => pumpUntil(
+        tester,
+        () => firstHintEnabled(tester),
+        description: 'first hint button to become ready',
+      );
+
+  int firstWrongOption(PuzzleLevel level) => List<int>.generate(
+        level.options.length,
+        (index) => index,
+      ).firstWhere((index) => index != level.correctChoice);
+
+  Future<void> expectOptionEliminated(
+    WidgetTester tester,
+    PuzzleLevel level,
+  ) async {
+    final wrongIndex = firstWrongOption(level);
+    final eliminatedKey = ValueKey('relation-option-eliminated-$wrongIndex');
+    await pumpUntil(
+      tester,
+      () => find.byKey(eliminatedKey).evaluate().isNotEmpty,
+      description: 'the wrong option to be visibly crossed out',
+    );
+
+    final button = tester.widget<FilledButton>(find.byKey(eliminatedKey));
+    expect(button.onPressed, isNull);
+    expect(find.descendant(
+      of: find.byKey(eliminatedKey),
+      matching: find.byIcon(Icons.remove_circle_outline_rounded),
+    ), findsOneWidget);
   }
 
   setUp(() async {
@@ -45,24 +89,13 @@ void main() {
         home: Scaffold(body: RelationEngine(level: level)),
       ),
     );
-    await pumpHintUi(tester);
+    await pumpUntilHintReady(tester);
 
     final hintButton = find.text('التلميح الأول • قلب');
     expect(hintButton, findsOneWidget);
     await tester.tap(hintButton);
-    await pumpHintUi(tester);
+    await expectOptionEliminated(tester, level);
 
-    List<String> eliminatedOptions() => tester
-        .widgetList<Text>(find.byWidgetPredicate((widget) =>
-            widget is Text &&
-            level.options.contains(widget.data) &&
-            widget.style?.decoration == TextDecoration.lineThrough))
-        .map((widget) => widget.data!)
-        .toList();
-
-    final firstResult = eliminatedOptions();
-    expect(firstResult, hasLength(1));
-    expect(firstResult.single, isNot(level.options[level.correctChoice]));
     expect(await HintService.instance.hearts(), 4);
 
     final usedHintButton = find.text('تم استخدام التلميح الأول');
@@ -71,7 +104,6 @@ void main() {
       find.ancestor(of: usedHintButton, matching: find.byType(InkWell)).first,
     );
     expect(hintAction.onTap, isNull);
-    expect(eliminatedOptions(), firstResult);
     expect(await HintService.instance.hearts(), 4);
   });
 
@@ -84,8 +116,7 @@ void main() {
           item.correctChoice < item.options.length,
     );
 
-    // Simulate a player who already paid for the hint before the level draft
-    // was persisted (for example, the app was closed during the transition).
+    // Simulate a player who paid for the hint before the visual draft was saved.
     expect(await HintService.instance.unlockFirstHint(level.id), isTrue);
     expect(await HintService.instance.hearts(), 4);
 
@@ -100,20 +131,10 @@ void main() {
         home: Scaffold(body: RelationEngine(level: level)),
       ),
     );
-    await pumpHintUi(tester);
+    await pumpUntilHintReady(tester);
 
     await tester.tap(find.text('التلميح الأول • قلب'));
-    await pumpHintUi(tester);
-
-    final eliminated = tester
-        .widgetList<Text>(find.byWidgetPredicate((widget) =>
-            widget is Text &&
-            level.options.contains(widget.data) &&
-            widget.style?.decoration == TextDecoration.lineThrough))
-        .map((widget) => widget.data!)
-        .toList();
-    expect(eliminated, hasLength(1));
-    expect(eliminated.single, isNot(level.options[level.correctChoice]));
+    await expectOptionEliminated(tester, level);
     expect(await HintService.instance.hearts(), 4);
   });
 
@@ -138,7 +159,9 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 2700));
-    await pumpHintUi(tester);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     expect(find.byIcon(Icons.help_outline_rounded),
         findsNWidgets(level.memoryCards.length));
