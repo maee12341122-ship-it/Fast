@@ -32,11 +32,17 @@ class LevelAttemptService {
     final previous = _tail;
     final release = Completer<void>();
     _tail = release.future;
-    await previous;
+    // A failed state/write operation must not leave the shared attempt queue
+    // unresolved. That used to block startup restoration and all later hints.
+    try {
+      await previous;
+    } catch (_) {
+      // Continue after the failed predecessor; each caller handles its own error.
+    }
     try {
       return await operation();
     } finally {
-      release.complete();
+      if (!release.isCompleted) release.complete();
     }
   }
 

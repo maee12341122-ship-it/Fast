@@ -22,14 +22,14 @@ class LevelSessionService {
     final previous = _writeTail;
     final release = Completer<void>();
     _writeTail = release.future;
+    // Recover from a failed predecessor instead of permanently blocking
+    // every later draft/activation write.
     try {
-      // A failed earlier write must not permanently block every later draft
-      // save. Continue in order, then always release the next queued writer.
-      try {
-        await previous;
-      } catch (_) {
-        // The next write still validates and writes its own complete snapshot.
-      }
+      await previous;
+    } catch (_) {
+      // The failed write is isolated; continue with the next queued write.
+    }
+    try {
       await action();
     } finally {
       if (!release.isCompleted) release.complete();
