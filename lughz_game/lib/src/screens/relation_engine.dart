@@ -326,64 +326,60 @@ class _RelationEngineState extends State<RelationEngine> {
     super.dispose();
   }
 
-  Future<void> _showHint() async {
-    if (_hintBusy || _won || _busy) return;
-    if (!_draftReady) return;
-    setState(() => _hintBusy = true);
-    if (_firstHintApplied) {
-      setState(() {
-        _hintBusy = false;
-        _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
-      });
-      return;
-    }
-    unawaited(GameSettingsService.feedback());
+  bool get _firstHintEffectNeedsRecovery =>
+      _level.type == PuzzleType.commonLink && _hintEliminatedOptions.isEmpty;
 
-    bool? alreadyUsed;
-    try {
-      alreadyUsed = await HintService.instance.hasFirstHint(_level.id);
-    } catch (_) {
-      alreadyUsed = null;
-    }
-    if (!mounted) return;
-    if (alreadyUsed == null || alreadyUsed) {
-      setState(() {
-        _hintBusy = false;
-        if (alreadyUsed == true) {
-          // The heart was consumed previously, but the current draft may have
-          // been lost before the action was persisted. Re-apply the action
-          // once; never charge a second heart for restoring its visual effect.
-          _firstHintApplied = true;
-          _hintShown = true;
-          _message = _applyInteractiveHint(second: false);
-        } else {
-          _message = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
-        }
-      });
-      _saveDraft();
-      if (alreadyUsed == true) _finishIfHintSolved();
-      return;
-    }
-
-    bool paid = false;
-    try {
-      paid = await HintService.instance.unlockFirstHint(_level.id);
-    } catch (_) {
-      paid = false;
-    }
-    if (!mounted) return;
+  void _commitFirstHintEffect() {
     setState(() {
       _hintBusy = false;
-      if (paid) {
-        _firstHintApplied = true;
-        _hintShown = true;
-        _message = _applyInteractiveHint(second: false);
-      } else {
-        _message = 'نفدت قلوب التلميح أو تعذر الاتصال. حاول مرة أخرى لاحقاً.';
-      }
+      // A previously consumed hint may have lost its visual draft. For a
+      // common-link puzzle, avoid charging again and recreate the elimination.
+      _message = _level.type == PuzzleType.commonLink &&
+              _hintEliminatedOptions.isNotEmpty
+          ? 'تمت استعادة أثر التلميح الأول لهذه المرحلة.'
+          : _applyInteractiveHint(second: false);
+      _firstHintApplied = true;
+      _hintShown = true;
     });
     _saveDraft();
     _finishIfHintSolved();
+  }
+
+  Future<void> _showHint() async {
+    if (_hintBusy || _won || _busy || !_draftReady) return;
+
+    // A stale "applied" flag must not hide a missing common-link action.
+    // This can happen when the heart entitlement was saved but the level draft
+    // was interrupted before the eliminated option was persisted.
+    if (_firstHintApplied && !_firstHintEffectNeedsRecovery) {
+      setState(() => _message = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
+      return;
+    }
+
+    setState(() => _hintBusy = true);
+    unawaited(GameSettingsService.feedback());
+
+    // HintService owns the idempotency check and heart reservation in one
+    // serialized operation. Calling it directly avoids a separate
+    // hasFirstHint/read followed by unlock/write, which could race a restored
+    // entitlement or another in-flight sync operation. It returns true for an
+    // already-unlocked hint without consuming another heart.
+    var unlocked = false;
+    try {
+      unlocked = await HintService.instance.unlockFirstHint(_level.id);
+    } catch (_) {
+      unlocked = false;
+    }
+    if (!mounted) return;
+
+    if (unlocked) {
+      _commitFirstHintEffect();
+    } else {
+      setState(() {
+        _hintBusy = false;
+        _message = 'نفدت قلوب التلميح أو تعذر الاتصال. حاول مرة أخرى لاحقاً.';
+      });
+    }
   }
 
   Future<void> _showSecondHint() async {
