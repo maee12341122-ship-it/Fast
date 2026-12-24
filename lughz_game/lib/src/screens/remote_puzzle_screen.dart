@@ -58,11 +58,17 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   bool _hardTimeExpired = false;
   final Set<String> _multiSelected = {};
   final Map<String, String> _pairSelections = {};
+  final Set<String> _hintedPairKeys = {};
   final List<int> _revealedCards = [];
   final Set<int> _matchedCards = {};
+  final Set<int> _hintMatchedCards = {};
   final List<int> _mazePath = [];
   final Set<int> _hintEliminatedMultiItems = {};
   final Set<int> _hintedMazeCells = {};
+  // Historical markers keep a consumed hint from becoming reusable merely
+  // because the player later edits or walks past its visual cue.
+  final Set<int> _hintedMazeCellsEver = {};
+  final Set<int> _hintedWordLetterPositions = {};
   final List<String> _wordLetters = [];
   late final List<String> _orderedItems;
 
@@ -72,7 +78,6 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   void initState() {
     super.initState();
     _orderedItems = [...level.groupItems]..shuffle(math.Random());
-    unawaited(LevelSessionService.instance.activate(level.id));
     _mazePath.add(level.mazeStart);
     if (level.type == PuzzleType.memoryMatch) {
       _memoryPreview = true;
@@ -81,9 +86,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         if (mounted) setState(() { _memoryPreview = false; _revealedCards.clear(); _feedback = 'انتهت المعاينة؛ ابحث عن الأزواج المتطابقة.'; });
       });
     }
-    _restoreDraft();
-    _restoreHints();
-    _restoreAttempts();
+    unawaited(_restoreStartupState());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       PuzzleGuide.showFirstVisit(context, level.type);
     });
@@ -114,6 +117,11 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           ..clear()
           ..addAll(pairs.map((key, value) => MapEntry(key.toString(), value.toString())));
       }
+      _hintedPairKeys
+        ..clear()
+        ..addAll((draft['hintedPairKeys'] as List? ?? const [])
+            .whereType<String>()
+            .where((key) => level.pairs.any((pair) => pair.left == key)));
       _hintEliminatedMultiItems
         ..clear()
         ..addAll((draft['hintEliminatedMultiItems'] as List? ?? const [])
@@ -124,6 +132,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         ..addAll((draft['hintedMazeCells'] as List? ?? const [])
             .whereType<num>().map((value) => value.toInt())
             .where((value) => value >= 0 && value < level.mazeRows * level.mazeCols));
+      _hintedMazeCellsEver
+        ..clear()
+        ..addAll((draft['hintedMazeCellsEver'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.mazeRows * level.mazeCols));
+      _hintedWordLetterPositions
+        ..clear()
+        ..addAll((draft['hintedWordLetterPositions'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.answer.runes.length));
       _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
       _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
       _revealedCards
@@ -136,6 +154,12 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         ..addAll((draft['matchedCards'] as List? ?? const [])
             .whereType<num>().map((value) => value.toInt())
             .where((value) => value >= 0 && value < level.memoryCards.length));
+      _hintMatchedCards
+        ..clear()
+        ..addAll((draft['hintMatchedCards'] as List? ?? const [])
+            .whereType<num>().map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.memoryCards.length &&
+                _matchedCards.contains(value)));
       final savedPath = (draft['mazePath'] as List? ?? const [])
           .whereType<num>().map((value) => value.toInt()).toList();
       if (savedPath.isNotEmpty && savedPath.first == level.mazeStart &&
@@ -167,8 +191,43 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         }
       }
     }
+  }
+
+  Future<void> _restoreStartupState() async {
+    // Keep the restore chain resilient: a malformed draft should not block
+    // entitlement recovery or the anti-abuse attempt state.
+    try {
+      await _restoreDraft();
+    } catch (error, stack) {
+      debugPrint('REMOTE DRAFT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreHints();
+    } catch (error, stack) {
+      debugPrint('REMOTE HINT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreAttempts();
+    } catch (error, stack) {
+      debugPrint('REMOTE ATTEMPT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+
+    // Recover only a missing board effect; do not infer use from entitlement.
+    if (_firstHintApplied && _firstHintEffectNeedsRecovery) {
+      _firstHintApplied = false;
+    }
+    if (_secondHintApplied && _secondHintEffectNeedsRecovery) {
+      _secondHintApplied = false;
+    }
     _draftReady = true;
-    if (mounted) setState(() {});
+    setState(() {});
+    unawaited(LevelSessionService.instance.activate(level.id));
   }
 
   void _saveDraft() {
@@ -178,13 +237,17 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       'selected': _selected,
       'multiSelected': _multiSelected.toList(),
       'pairSelections': _pairSelections,
+      'hintedPairKeys': _hintedPairKeys.toList(),
       'revealedCards': _revealedCards,
       'matchedCards': _matchedCards.toList(),
+      'hintMatchedCards': _hintMatchedCards.toList(),
       'mazePath': _mazePath,
       'wordLetters': _wordLetters,
       'orderedItems': _orderedItems,
       'hintEliminatedMultiItems': _hintEliminatedMultiItems.toList(),
       'hintedMazeCells': _hintedMazeCells.toList(),
+      'hintedMazeCellsEver': _hintedMazeCellsEver.toList(),
+      'hintedWordLetterPositions': _hintedWordLetterPositions.toList(),
       'firstHintApplied': _firstHintApplied,
       'secondHintApplied': _secondHintApplied,
     }));
@@ -253,12 +316,78 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Future<void> _restoreHints() async {
     final first = await _progress.hasFirstHint(level.id);
     final second = await _progress.hasSecondHint(level.id);
-    if (mounted) setState(() {
-      _hintShown = first || second;
-      _firstHintApplied = _firstHintApplied || first;
-      _secondHintUnlocked = second;
-      _secondHintApplied = _secondHintApplied || second;
-    });
+    if (!mounted) return;
+    _secondHintUnlocked = second;
+    _hintShown = first || second;
+    // The draft, not the entitlement, decides whether the board action was
+    // actually restored. This prevents a consumed hint from becoming a
+    // disabled button while its visual effect is missing.
+  }
+
+  bool get _firstHintEffectNeedsRecovery {
+    switch (level.type) {
+      case PuzzleType.memoryMatch:
+        // The first memory hint is intentionally temporary; expiry is normal.
+        return false;
+      case PuzzleType.pictureWord:
+      case PuzzleType.letterGrid:
+      case PuzzleType.proverb:
+      case PuzzleType.crossword:
+      case PuzzleType.treasure:
+      case PuzzleType.password:
+        return _hintedWordLetterPositions.isEmpty &&
+            _wordLetters.length < level.answer.runes.length;
+      case PuzzleType.connectPairs:
+        return level.pairs.isNotEmpty && _hintedPairKeys.isEmpty &&
+            _pairSelections.length < level.pairs.length;
+      case PuzzleType.multiSelect:
+        if (level.correctIndexes.isEmpty) return false;
+        final possible = (level.groupItems.length - level.correctIndexes.toSet().length)
+            .clamp(0, 1000000).toInt();
+        return _hintEliminatedMultiItems.length < (possible == 0 ? 0 : 1);
+      case PuzzleType.mazePath:
+        return _hintedMazeCellsEver.length <
+            math.min(1, _mazeHintTargetCount);
+      default:
+        // CMS choice/sequence hints are authored clues; they do not expose
+        // private answer indexes to the client.
+        return false;
+    }
+  }
+
+  bool get _secondHintEffectNeedsRecovery {
+    if (!_secondHintApplied) return false;
+    switch (level.type) {
+      case PuzzleType.memoryMatch:
+        return _hintMatchedCards.isEmpty && _matchedCards.length < level.memoryCards.length;
+      case PuzzleType.pictureWord:
+      case PuzzleType.letterGrid:
+      case PuzzleType.proverb:
+      case PuzzleType.crossword:
+      case PuzzleType.treasure:
+      case PuzzleType.password:
+        if (_wordLetters.length >= level.answer.runes.length) return false;
+        final expected = (_firstHintApplied ? 3 : 2).clamp(0, level.answer.runes.length).toInt();
+        return _hintedWordLetterPositions.length < expected;
+      case PuzzleType.multiSelect:
+        if (level.correctIndexes.isEmpty) return false;
+        final possible = (level.groupItems.length - level.correctIndexes.toSet().length)
+            .clamp(0, 1000000).toInt();
+        final expected = (_firstHintApplied ? 3 : 2).clamp(0, possible).toInt();
+        return _hintEliminatedMultiItems.length < expected;
+      case PuzzleType.mazePath:
+        return _hintedMazeCellsEver.length < _mazeHintTargetCount;
+      case PuzzleType.connectPairs:
+        final expected = (_firstHintApplied ? 3 : 2).clamp(0, level.pairs.length).toInt();
+        return _hintedPairKeys.length < expected && _pairSelections.length < level.pairs.length;
+      default:
+        return false;
+    }
+  }
+
+  int get _mazeHintTargetCount {
+    final route = _shortestMazePath(level.mazeStart, level.mazeEnd);
+    return math.min(3, math.max(0, route.length - 1)).toInt();
   }
 
   Future<void> _restoreAttempts() async {
@@ -473,53 +602,38 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   }
 
   Future<void> _firstHint() async {
-    if (_hintBusy || _won || _busy || _memoryPreview) return;
-    if (_firstHintApplied) {
+    if (_hintBusy || _won || _busy || _memoryPreview || !_draftReady) return;
+    if (_firstHintApplied && !_firstHintEffectNeedsRecovery) {
       setState(() => _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
       return;
     }
+
     setState(() => _hintBusy = true);
-
-    bool? alreadyUsed;
-    try {
-      alreadyUsed = await HintService.instance.hasFirstHint(level.id);
-    } catch (_) {
-      alreadyUsed = null;
-    }
-    if (!mounted) return;
-    if (alreadyUsed == null || alreadyUsed) {
-      setState(() {
-        _hintBusy = false;
-        if (alreadyUsed == true) {
-          _firstHintApplied = true;
-          _hintShown = true;
-          _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
-        } else {
-          _feedback = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
-        }
-      });
-      _saveDraft();
-      return;
-    }
-
     var unlocked = false;
     try {
+      // One idempotent operation both reserves a heart and restores an
+      // existing entitlement. It never charges twice for the same level.
       unlocked = await HintService.instance.unlockFirstHint(level.id);
-    } catch (_) {
-      unlocked = false;
+    } catch (error, stack) {
+      debugPrint('REMOTE FIRST HINT ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
+
     var remaining = HintService.maxHearts;
-    try {
-      remaining = await HintService.instance.hearts();
-    } catch (_) {
-      // A failed wallet refresh must not leave the hint spinner active.
+    if (!unlocked) {
+      try {
+        remaining = await HintService.instance.hearts();
+      } catch (_) {
+        // Keep the interface responsive if wallet refresh fails.
+      }
+      if (!mounted) return;
     }
-    if (!mounted) return;
+
     setState(() {
       _hintBusy = false;
       if (unlocked) {
-        _firstHintApplied = true;
+          _firstHintApplied = true;
         _hintShown = true;
         _feedback = _contextualHint(second: false);
       } else {
@@ -532,48 +646,45 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   }
 
   Future<void> _secondHint() async {
-    if (_hintBusy || _won || _busy) return;
-    if (_secondHintApplied) {
+    if (_hintBusy || _won || _busy || !_draftReady) return;
+    if (_secondHintApplied && !_secondHintEffectNeedsRecovery) {
       setState(() => _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
       return;
     }
-    setState(() => _hintBusy = true);
 
-    bool? alreadyUsed;
+    setState(() => _hintBusy = true);
+    bool? alreadyUnlocked;
     try {
-      alreadyUsed = await HintService.instance.hasSecondHint(level.id);
-    } catch (_) {
-      alreadyUsed = null;
+      alreadyUnlocked = await HintService.instance.hasSecondHint(level.id);
+    } catch (error, stack) {
+      debugPrint('REMOTE SECOND HINT CHECK ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
-    if (alreadyUsed == null || alreadyUsed) {
+
+    if (alreadyUnlocked == null) {
       setState(() {
         _hintBusy = false;
-        if (alreadyUsed == true) {
-          _secondHintUnlocked = true;
-          _secondHintApplied = true;
-          _hintShown = true;
-          _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
-        } else {
-          _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
-        }
+        _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
       });
-      _saveDraft();
       return;
     }
 
-    var earned = false;
-    if (RewardedHintAds.canRequestAds) {
+    var earned = alreadyUnlocked;
+    if (!alreadyUnlocked && RewardedHintAds.canRequestAds) {
       try {
-        earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
+        earned = await RewardedHintAds.showSecondHintReward(levelId: level.id);
         if (earned) {
           earned = await HintService.instance.grantRewardedSecondHint(level.id);
         }
-      } catch (_) {
+      } catch (error, stack) {
+        debugPrint('REMOTE SECOND HINT ERROR: $error');
+        debugPrintStack(stackTrace: stack);
         earned = false;
       }
     }
     if (!mounted) return;
+
     setState(() {
       _hintBusy = false;
       if (earned) {
@@ -607,6 +718,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             if (second) {
               _revealedCards.clear();
               _matchedCards.addAll(pair);
+              _hintMatchedCards.addAll(pair);
               _memoryResolving = false;
               return 'المساعدة الإضافية أكملت لك هذا الزوج؛ واصل بقية الأزواج.';
             }
@@ -633,6 +745,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
           final match = level.letters.where((letter) => letter == expected).toList();
           if (match.isEmpty) break;
           _wordLetters.add(match.first);
+          _hintedWordLetterPositions.add(_wordLetters.length - 1);
           added++;
         }
         return added > 0
@@ -652,6 +765,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         final candidates = level.pairs.where((pair) => _pairSelections[pair.left] != pair.right).take(second ? 2 : 1).toList();
         for (final pair in candidates) {
           _pairSelections[pair.left] = pair.right;
+          _hintedPairKeys.add(pair.left);
         }
         return candidates.isEmpty
             ? 'لا توجد علاقة أخرى متاحة للتلميح.'
@@ -684,6 +798,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         final current = _mazePath.isEmpty ? level.mazeStart : _mazePath.last;
         final route = _shortestMazePath(current, level.mazeEnd);
         _hintedMazeCells..clear()..addAll(route.skip(1).take(second ? 3 : 1));
+        _hintedMazeCellsEver.addAll(_hintedMazeCells);
         return _hintedMazeCells.isEmpty
             ? 'أنت قريب من المخرج؛ تابع المسار الذي بدأته.'
             : second ? 'أضأنا لك الخطوات التالية من المسار الصحيح.' : 'أضأنا الخانة التالية الصحيحة في المتاهة.';
@@ -841,16 +956,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             icon: const Icon(Icons.help_outline_rounded),
           ),
           IconButton(
-            tooltip: _firstHintApplied ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب واحد',
-            onPressed: _hintBusy || _firstHintApplied ? null : _firstHint,
+            tooltip: _firstHintApplied && !_firstHintEffectNeedsRecovery ? 'تم استخدام التلميح الأول' : 'التلميح الأول • قلب واحد',
+            onPressed: !_draftReady || _hintBusy || (_firstHintApplied && !_firstHintEffectNeedsRecovery) ? null : _firstHint,
             icon: const Icon(
               Icons.lightbulb_rounded,
               color: LughzTheme.gold,
             ),
           ),
           IconButton(
-            tooltip: _secondHintApplied ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني بإعلان مكافأة',
-            onPressed: _hintBusy || _memoryPreview || _secondHintApplied || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
+            tooltip: _secondHintApplied && !_secondHintEffectNeedsRecovery ? 'تم استخدام التلميح الإضافي' : 'التلميح الثاني بإعلان مكافأة',
+            onPressed: !_draftReady || _hintBusy || _memoryPreview || (_secondHintApplied && !_secondHintEffectNeedsRecovery) || (!RewardedHintAds.canRequestAds && !_secondHintUnlocked) ? null : _secondHint,
             icon: const Icon(
               Icons.ondemand_video_rounded,
               color: LughzTheme.mint,

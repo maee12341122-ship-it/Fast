@@ -43,7 +43,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   int _totalFailedAttempts = 0;
   int _cooldownSeconds = 0;
   bool _attemptLocked = false;
-  final Set<int> _hintRevealedLetterIndexes = {}; 
+  final Set<int> _hintRevealedLetterIndexes = {};
 
   int get _starsEarned => _hintShown || _totalFailedAttempts >= 2
       ? 1
@@ -54,10 +54,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   void initState() {
     super.initState();
     _letters = [...widget.level.letters]..shuffle();
-    unawaited(LevelSessionService.instance.activate(widget.level.id));
-    _restoreDraft();
-    _restoreHints();
-    _restoreAttemptState();
+    unawaited(_restoreStartupState());
   }
 
 
@@ -87,8 +84,45 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         ..clear()
         ..addAll(savedSelected.take(widget.level.answer.runes.length));
     }
+  }
+
+  Future<void> _restoreStartupState() async {
+    // Restore each subsystem independently. A damaged draft must not prevent
+    // the wallet entitlement or attempt lock from being restored.
+    try {
+      await _restoreDraft();
+    } catch (error, stack) {
+      debugPrint('PUZZLE DRAFT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreHints();
+    } catch (error, stack) {
+      debugPrint('PUZZLE HINT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+    try {
+      await _restoreAttemptState();
+    } catch (error, stack) {
+      debugPrint('PUZZLE ATTEMPT RESTORE ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
+
+    // A legacy draft may contain the used flag without the revealed-letter
+    // indexes. Keep the entitlement, but allow the player to restore its UI
+    // effect without consuming another heart.
+    if (_firstHintApplied && _hintRevealedLetterIndexes.isEmpty) {
+      _firstHintApplied = false;
+    }
+    if (_secondHintApplied && _hintRevealedLetterIndexes.isEmpty) {
+      _secondHintApplied = false;
+    }
     _draftReady = true;
-    if (mounted) setState(() {});
+    setState(() {});
+    unawaited(LevelSessionService.instance.activate(widget.level.id));
   }
 
   void _saveDraft() {
@@ -105,12 +139,12 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   Future<void> _restoreHints() async {
     final first = await HintService.instance.hasFirstHint(widget.level.id);
     final second = await HintService.instance.hasSecondHint(widget.level.id);
-    if (mounted) setState(() {
-      _hintShown = first || second;
-      _firstHintApplied = _firstHintApplied || first;
-      _secondHintUnlocked = second;
-      _secondHintApplied = _secondHintApplied || second;
-    });
+    if (!mounted) return;
+    _secondHintUnlocked = second;
+    _hintShown = first || second;
+    // Entitlement and visual application are deliberately separate. The
+    // draft flags are trusted only when their corresponding revealed letters
+    // were restored above.
   }
 
   Future<bool> _confirmExit() async {
@@ -231,51 +265,37 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   Future<void> _showHint() async {
-    if (_busy || _hintBusy || _won) return;
-    if (_firstHintApplied) {
+    if (_busy || _hintBusy || _won || !_draftReady) return;
+    if (_firstHintApplied && _hintRevealedLetterIndexes.isNotEmpty) {
       setState(() => _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.');
       return;
     }
+
     setState(() => _hintBusy = true);
-    bool? alreadyUsed;
-    try {
-      alreadyUsed = await HintService.instance.hasFirstHint(widget.level.id);
-    } catch (_) {
-      alreadyUsed = null;
-    }
-    if (!mounted) return;
-    if (alreadyUsed == null || alreadyUsed) {
-      setState(() {
-        _hintBusy = false;
-        if (alreadyUsed == true) {
-          _firstHintApplied = true;
-          _hintShown = true;
-          _feedback = 'استخدمت التلميح الأول في هذه المرحلة بالفعل.';
-        } else {
-          _feedback = 'تعذر التحقق من حالة التلميح. حاول مرة أخرى.';
-        }
-      });
-      _saveDraft();
-      return;
-    }
     var unlocked = false;
     try {
+      // Idempotent: an already-owned entitlement is restored for free.
       unlocked = await HintService.instance.unlockFirstHint(widget.level.id);
-    } catch (_) {
-      unlocked = false;
+    } catch (error, stack) {
+      debugPrint('PUZZLE FIRST HINT ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
+
     var remaining = HintService.maxHearts;
-    try {
-      remaining = await HintService.instance.hearts();
-    } catch (_) {
-      // Keep the hint action responsive if the wallet counter cannot refresh.
+    if (!unlocked) {
+      try {
+        remaining = await HintService.instance.hearts();
+      } catch (_) {
+        // Keep the UI responsive when the wallet cannot be refreshed.
+      }
+      if (!mounted) return;
     }
-    if (!mounted) return;
+
     setState(() {
       _hintBusy = false;
       if (unlocked) {
-        _firstHintApplied = true;
+          _firstHintApplied = true;
         _hintShown = true;
         final revealed = _revealAnswerLetters(1);
         _feedback = revealed == 1
@@ -321,46 +341,45 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   }
 
   Future<void> _showSecondHint() async {
-    if (_busy || _hintBusy || _won) return;
-    if (_secondHintApplied) {
+    if (_busy || _hintBusy || _won || !_draftReady) return;
+    if (_secondHintApplied && _hintRevealedLetterIndexes.length >= 2) {
       setState(() => _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.');
       return;
     }
+
     setState(() => _hintBusy = true);
-    bool? alreadyUsed;
+    bool? alreadyUnlocked;
     try {
-      alreadyUsed = await HintService.instance.hasSecondHint(widget.level.id);
-    } catch (_) {
-      alreadyUsed = null;
+      alreadyUnlocked = await HintService.instance.hasSecondHint(widget.level.id);
+    } catch (error, stack) {
+      debugPrint('PUZZLE SECOND HINT CHECK ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
     if (!mounted) return;
-    if (alreadyUsed == null || alreadyUsed) {
+
+    if (alreadyUnlocked == null) {
       setState(() {
         _hintBusy = false;
-        if (alreadyUsed == true) {
-          _secondHintUnlocked = true;
-          _secondHintApplied = true;
-          _hintShown = true;
-          _feedback = 'استخدمت التلميح الإضافي في هذه المرحلة بالفعل.';
-        } else {
-          _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
-        }
+        _feedback = 'تعذر التحقق من حالة التلميح الإضافي. حاول مرة أخرى.';
       });
-      _saveDraft();
       return;
     }
-    var earned = false;
-    try {
-      if (RewardedHintAds.canRequestAds) {
+
+    var earned = alreadyUnlocked;
+    if (!alreadyUnlocked && RewardedHintAds.canRequestAds) {
+      try {
         earned = await RewardedHintAds.showSecondHintReward(levelId: widget.level.id);
         if (earned) {
           earned = await HintService.instance.grantRewardedSecondHint(widget.level.id);
         }
+      } catch (error, stack) {
+        debugPrint('PUZZLE SECOND HINT ERROR: $error');
+        debugPrintStack(stackTrace: stack);
+        earned = false;
       }
-    } catch (_) {
-      earned = false;
     }
     if (!mounted) return;
+
     setState(() {
       _hintBusy = false;
       if (earned) {
