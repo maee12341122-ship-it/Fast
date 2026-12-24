@@ -133,7 +133,7 @@ class SyncService {
       final userId = ownerId;
       final progressRows = await client
           .from('player_progress')
-          .select('level_id,is_completed')
+          .select('level_id,is_completed,stars')
           .eq('player_id', userId);
       final stats = await client
           .from('player_stats')
@@ -159,13 +159,27 @@ class SyncService {
           .eq('player_id', userId)
           .maybeSingle();
       if (CloudService.currentUser?.id != ownerId) return synced;
-      final ids = progressRows.where((row) => row['is_completed'] == true).map<String>((row) => row['level_id'] as String).toList();
+      final ids = progressRows
+          .where((row) => row['is_completed'] == true)
+          .map<String>((row) => row['level_id'] as String)
+          .toList();
+      final levelStars = <String, int>{};
+      for (final row in progressRows) {
+        final levelId = row['level_id'];
+        final stars = row['stars'];
+        if (levelId is String && stars is num) {
+          levelStars[levelId] = stars.toInt().clamp(0, 3).toInt();
+        }
+      }
+      final cloudTotalStars = (stats?['total_stars'] as num?)?.toInt() ??
+          levelStars.values.fold<int>(0, (sum, value) => sum + value);
       await _progress.mergeCloudState(
         scope: ownerId,
         completedIds: ids,
         cloudCoins: (wallet?['coins'] as num?)?.toInt(),
         cloudXp: (stats?['xp'] as num?)?.toInt(),
-        cloudStars: (stats?['total_stars'] as num?)?.toInt(),
+        cloudStars: cloudTotalStars,
+        cloudLevelStars: levelStars,
         cloudAchievementIds: achievementRows.map((e) => e['achievement_code'] as String).toList(),
       );
       final firstHints = <String>[];

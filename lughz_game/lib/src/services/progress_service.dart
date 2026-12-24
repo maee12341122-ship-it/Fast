@@ -38,7 +38,13 @@ class ProgressService {
       _cloudXpKey, _cloudStarsKey, _syncedLocalXpKey, _syncedLocalStarsKey,
     ];
     const stringKeys = <String>[
-      _starsKey, _lastDayKey, _dailyKey, _weeklyKey, _pendingKey, _syncedKey,
+      _starsKey,
+      _cloudLevelStarsKey,
+      _lastDayKey,
+      _dailyKey,
+      _weeklyKey,
+      _pendingKey,
+      _syncedKey,
     ];
     const stringListKeys = <String>[
       _completedKey, _achievementKey, _noHintLevelsKey,
@@ -85,6 +91,7 @@ class ProgressService {
   static const _syncedKey = 'lughz_last_sync_v1';
   static const _cloudXpKey = 'lughz_cloud_xp_v1';
   static const _cloudStarsKey = 'lughz_cloud_stars_v1';
+  static const _cloudLevelStarsKey = 'lughz_cloud_level_stars_v1';
   static const _syncedLocalXpKey = 'lughz_synced_local_xp_v1';
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
@@ -152,12 +159,37 @@ class ProgressService {
   Future<int> stars({String? scope}) async {
     final p = await _preferences(scope: scope);
     final raw = p.getString(_starsKey);
-    final data = raw == null
+    final localData = raw == null
         ? <String, dynamic>{}
-        : jsonDecode(raw) as Map<String, dynamic>;
-    final local =
-        data.values.fold<int>(0, (sum, value) => sum + (value as num).toInt());
+        : Map<String, dynamic>.from(jsonDecode(raw) as Map);
     final cloud = p.getInt(_cloudStarsKey) ?? 0;
+    final rawCloudLevels = p.getString(_cloudLevelStarsKey);
+
+    // Once a per-level cloud snapshot is available, count only improvements
+    // that are not yet present in that snapshot. This avoids counting stars
+    // restored from another device twice (once in cloud total and again in
+    // the locally cached per-level map).
+    if (rawCloudLevels != null) {
+      final cloudLevels = Map<String, dynamic>.from(
+        jsonDecode(rawCloudLevels) as Map,
+      );
+      var unsyncedLocalStars = 0;
+      for (final entry in localData.entries) {
+        final localValue = (entry.value as num?)?.toInt() ?? 0;
+        final cloudValue = (cloudLevels[entry.key] as num?)?.toInt() ?? 0;
+        if (localValue > cloudValue) {
+          unsyncedLocalStars += localValue - cloudValue;
+        }
+      }
+      return cloud + unsyncedLocalStars;
+    }
+
+    // Backward-compatible calculation for installations that have not yet
+    // received a per-level cloud snapshot.
+    final local = localData.values.fold<int>(
+      0,
+      (sum, value) => sum + (value as num).toInt(),
+    );
     final alreadyIncluded = p.getInt(_syncedLocalStarsKey) ?? 0;
     return cloud + (local - alreadyIncluded).clamp(0, 1 << 30).toInt();
   }
@@ -552,6 +584,7 @@ class ProgressService {
     int? cloudCoins,
     int? cloudXp,
     int? cloudStars,
+    Map<String, int>? cloudLevelStars,
     List<String>? cloudAchievementIds,
   }) async {
     final p = await _preferences(scope: scope);
@@ -564,8 +597,35 @@ class ProgressService {
     if (cloudCoins != null) await p.setInt(_coinsKey, cloudCoins);
     if (cloudXp != null) await p.setInt(_cloudXpKey, cloudXp);
     if (cloudStars != null) await p.setInt(_cloudStarsKey, cloudStars);
+    if (cloudLevelStars != null) {
+      final rawLocalStars = p.getString(_starsKey);
+      final localStars = rawLocalStars == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(rawLocalStars) as Map);
+      final normalizedCloudStars = <String, int>{};
+
+      for (final entry in cloudLevelStars.entries) {
+        final levelId = entry.key.trim();
+        if (levelId.isEmpty) continue;
+        final cloudValue = entry.value.clamp(0, 3).toInt();
+        normalizedCloudStars[levelId] = cloudValue;
+        final localValue = (localStars[levelId] as num?)?.toInt() ?? 0;
+        // Merge by maximum so an older cloud snapshot never downgrades a
+        // better result earned locally while offline or on another device.
+        if (cloudValue > localValue) {
+          localStars[levelId] = cloudValue;
+        }
+      }
+
+      await p.setString(_starsKey, jsonEncode(localStars));
+      await p.setString(
+        _cloudLevelStarsKey,
+        jsonEncode(normalizedCloudStars),
+      );
+    }
     if (cloudAchievementIds != null) {
-      final localAchievements = (p.getStringList(_achievementKey) ?? <String>[]).toSet();
+      final localAchievements =
+          (p.getStringList(_achievementKey) ?? <String>[]).toSet();
       localAchievements.addAll(cloudAchievementIds);
       await p.setStringList(_achievementKey, localAchievements.toList()..sort());
     }
@@ -588,6 +648,7 @@ class ProgressService {
       _syncedKey,
       _cloudXpKey,
       _cloudStarsKey,
+      _cloudLevelStarsKey,
       _syncedLocalXpKey,
       _syncedLocalStarsKey,
       _achievementKey,
