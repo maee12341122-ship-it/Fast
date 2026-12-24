@@ -6,6 +6,7 @@ import 'package:lughz/src/models.dart';
 import 'package:lughz/src/screens/challenge_engine.dart';
 import 'package:lughz/src/screens/relation_engine.dart';
 import 'package:lughz/src/services/hint_service.dart';
+import 'package:lughz/src/services/level_session_service.dart';
 import 'package:lughz/src/theme.dart';
 import 'package:lughz/src/widgets/puzzle_symbol.dart';
 
@@ -133,6 +134,83 @@ void main() {
     );
     await pumpUntilHintReady(tester);
 
+    await tester.tap(find.text('التلميح الأول • قلب'));
+    await expectOptionEliminated(tester, level);
+    expect(await HintService.instance.hearts(), 4);
+  });
+
+  testWidgets('restored rewarded entitlement reapplies the second hint without another ad or heart',
+      (tester) async {
+    final level = levels.firstWhere(
+      (item) => item.type == PuzzleType.commonLink &&
+          item.options.length >= 3 &&
+          item.correctChoice >= 0 &&
+          item.correctChoice < item.options.length,
+    );
+
+    expect(await HintService.instance.grantRewardedSecondHint(level.id), isTrue);
+    expect(await HintService.instance.hearts(), 5);
+
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LughzTheme.dark(),
+        home: Scaffold(body: RelationEngine(level: level)),
+      ),
+    );
+    await pumpUntilHintReady(tester);
+    await tester.tap(find.text('التلميح الثاني • إعلان'));
+
+    final wrongIndexes = List<int>.generate(
+      level.options.length,
+      (index) => index,
+    ).where((index) => index != level.correctChoice).toList();
+    await pumpUntil(
+      tester,
+      () => wrongIndexes
+              .where((index) => find
+                  .byKey(ValueKey('relation-option-eliminated-$index'))
+                  .evaluate()
+                  .isNotEmpty)
+              .length >=
+          2,
+      description: 'two wrong options to be visibly crossed out',
+    );
+    expect(await HintService.instance.hearts(), 5);
+  });
+
+  testWidgets('stale applied flag restores a missing first-hint effect without another heart',
+      (tester) async {
+    final level = levels.firstWhere(
+      (item) => item.type == PuzzleType.commonLink &&
+          item.options.length >= 3 &&
+          item.correctChoice >= 0 &&
+          item.correctChoice < item.options.length,
+    );
+
+    expect(await HintService.instance.unlockFirstHint(level.id), isTrue);
+    expect(await HintService.instance.hearts(), 4);
+    await LevelSessionService.instance.saveDraft(level.id, {
+      'firstHintApplied': true,
+      'hintEliminatedOptions': <int>[],
+    });
+
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LughzTheme.dark(),
+        home: Scaffold(body: RelationEngine(level: level)),
+      ),
+    );
+    await pumpUntilHintReady(tester);
     await tester.tap(find.text('التلميح الأول • قلب'));
     await expectOptionEliminated(tester, level);
     expect(await HintService.instance.hearts(), 4);
