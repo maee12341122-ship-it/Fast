@@ -24,19 +24,27 @@ class HintService {
   DateTime Function() clock = DateTime.now;
   static Future<void> _operationTail = Future<void>.value();
 
-  Future<T> _serialize<T>(Future<T> Function() operation) async {
+  Future<T> _serialize<T>(Future<T> Function() operation) {
     final previous = _operationTail;
     final release = Completer<void>();
     _operationTail = release.future;
-    // A failed operation must not poison the queue forever. Awaiting an
-    // errored predecessor outside the try/finally previously skipped
-    // release.complete(), leaving every later hint operation waiting forever.
+    return _runSerialized(previous, release, operation);
+  }
+
+  Future<T> _runSerialized<T>(
+    Future<void> previous,
+    Completer<void> release,
+    Future<T> Function() operation,
+  ) async {
     try {
-      await previous;
-    } catch (_) {
-      // The previous caller receives its own error; this operation still runs.
-    }
-    try {
+      // A failed earlier operation must not poison the wallet queue forever.
+      // The operation that follows it still gets a chance to read and validate
+      // the persisted balance before changing it.
+      try {
+        await previous;
+      } catch (_) {
+        // Continue with the current transaction; release is handled below.
+      }
       return await operation();
     } finally {
       if (!release.isCompleted) release.complete();
@@ -145,11 +153,17 @@ class HintService {
     return (prefs.getStringList(_key(name, activeScope)) ?? <String>[]).toSet();
   }
 
-  Future<bool> hasFirstHint(String levelId, {String? scope}) async =>
-      (await _unlocked('first', scope: scope)).contains(levelId);
+  Future<bool> hasFirstHint(String levelId, {String? scope}) async {
+    final normalizedId = levelId.trim();
+    if (normalizedId.isEmpty) return false;
+    return (await _unlocked('first', scope: scope)).contains(normalizedId);
+  }
 
-  Future<bool> hasSecondHint(String levelId, {String? scope}) async =>
-      (await _unlocked('second', scope: scope)).contains(levelId);
+  Future<bool> hasSecondHint(String levelId, {String? scope}) async {
+    final normalizedId = levelId.trim();
+    if (normalizedId.isEmpty) return false;
+    return (await _unlocked('second', scope: scope)).contains(normalizedId);
+  }
 
   Future<void> _queue(
     String type,
@@ -220,6 +234,7 @@ class HintService {
       // Reserve the heart securely when the account service responds. The
       // short timeout prevents a disconnected phone from waiting on Supabase.
       final cloud = CloudService.client;
+      var queueForSync = true;
       if (cloud != null &&
           activeScope != 'guest_device' &&
           CloudService.currentUser?.id == activeScope) {
@@ -231,35 +246,46 @@ class HintService {
           final data = result is Map
               ? Map<String, dynamic>.from(result)
               : <String, dynamic>{};
-          if (data['ok'] != true || CloudService.currentUser?.id != activeScope) {
+          if (data['ok'] == true && CloudService.currentUser?.id == activeScope) {
+            final prefs = await SharedPreferences.getInstance();
+            final unlocked =
+                (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
+                    .toSet()
+                  ..add(normalizedId);
+            await prefs.setStringList(
+              _key('first', activeScope),
+              unlocked.toList()..sort(),
+            );
+            if (data['hearts'] is num) {
+              await prefs.setString(
+                _key('wallet', activeScope),
+                jsonEncode({
+                  'hearts': (data['hearts'] as num).toInt().clamp(0, maxHearts),
+                  'nextHeartAt': data['next_heart_at'] as String?,
+                }),
+              );
+            }
+            await removePending('first_hint:$normalizedId', scope: activeScope);
+            return true;
+          }
+
+          // Bundled/offline catalogue stages may not have a cloud row. They
+          // can still use the local heart wallet, but should not create a
+          // permanently failing cloud-sync event. Other server denials (most
+          // importantly no_hearts) remain authoritative and are not bypassed.
+          if (data['code'] == 'level_not_found') {
+            queueForSync = false;
+          } else {
             return false;
           }
-          final prefs = await SharedPreferences.getInstance();
-          final unlocked =
-              (prefs.getStringList(_key('first', activeScope)) ?? <String>[])
-                  .toSet()
-                ..add(normalizedId);
-          await prefs.setStringList(
-            _key('first', activeScope),
-            unlocked.toList()..sort(),
-          );
-          if (data['hearts'] is num) {
-            await prefs.setString(
-              _key('wallet', activeScope),
-              jsonEncode({
-                'hearts': (data['hearts'] as num).toInt().clamp(0, maxHearts),
-                'nextHeartAt': data['next_heart_at'] as String?,
-              }),
-            );
-          }
-          await removePending('first_hint:$normalizedId', scope: activeScope);
-          return true;
         } catch (_) {
-          // Use the cached wallet and queue the same entitlement offline.
+          // A network timeout/error uses the cached wallet and queues the
+          // entitlement for reconciliation when the account reconnects.
         }
       }
 
-      // Local persistence is immediate for guest play and network failures.
+      // Local persistence is immediate for guest play, unsupported bundled
+      // stages, and network failures.
       final prefs = await SharedPreferences.getInstance();
       final wallet = await _readHeartState(prefs, scope: activeScope);
       final available = wallet['hearts'] as int;
@@ -287,7 +313,9 @@ class HintService {
         _key('first', activeScope),
         unlocked.toList()..sort(),
       );
-      await _queue('first_hint', normalizedId, scope: activeScope);
+      if (queueForSync) {
+        await _queue('first_hint', normalizedId, scope: activeScope);
+      }
       return true;
     });
   }
