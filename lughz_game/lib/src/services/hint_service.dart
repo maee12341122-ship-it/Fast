@@ -22,6 +22,7 @@ class HintService {
   static const String _prefix = 'lughz_hint_v2';
 
   DateTime Function() clock = DateTime.now;
+  String? _testingScope;
   static Future<void> _operationTail = Future<void>.value();
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
@@ -51,7 +52,11 @@ class HintService {
     }
   }
 
-  String get _scope => CloudService.currentUser?.id ?? 'guest_device';
+  // Widget/unit tests must not depend on an authenticated Supabase session.
+  // A test may pin the service to a deterministic local scope; production
+  // never sets this override.
+  String get _scope =>
+      _testingScope ?? CloudService.currentUser?.id ?? 'guest_device';
   String _key(String name, [String? scope]) =>
       '${_prefix}_${name}_${scope ?? _scope}';
 
@@ -390,10 +395,20 @@ class HintService {
   void setClockForTesting(DateTime Function() value) => clock = value;
 
   @visibleForTesting
-  Future<void> resetForTesting() async {
+  Future<void> resetForTesting({String scope = 'guest_device'}) async {
+    // The hint service tests exercise local persistence and heart accounting,
+    // not the live RPC path. Pin the test instance to a guest scope so CI
+    // environment/auth state can never turn a widget test into a network call.
+    _testingScope = scope;
     final activeScope = _scope;
     final prefs = await SharedPreferences.getInstance();
-    for (final name in ['wallet', 'first', 'second', 'pending', 'legacy_migrated']) {
+    for (final name in [
+      'wallet',
+      'first',
+      'second',
+      'pending',
+      'legacy_migrated',
+    ]) {
       await prefs.remove(_key(name, activeScope));
     }
     clock = DateTime.now;
