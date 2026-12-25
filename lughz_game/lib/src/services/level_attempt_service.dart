@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_service.dart';
@@ -14,13 +15,23 @@ class LevelAttemptService {
 
   final String Function()? _scopeResolver;
   static Future<void> _tail = Future<void>.value();
+  static String? _testingScope;
 
   static const int maxAttemptsBeforeCooldown = 2;
   static const int cooldownSeconds = 30;
   static const String _prefix = 'lughz_level_attempts_v1';
 
   String get _activeScope =>
-      _scopeResolver?.call() ?? CloudService.currentUser?.id ?? 'guest_device';
+      _scopeResolver?.call() ?? _testingScope ??
+      CloudService.currentUser?.id ?? 'guest_device';
+
+  @visibleForTesting
+  static void resetForTesting({String scope = 'guest_device'}) {
+    // Keep widget tests completely offline and clear any stale serialized tail
+    // left by a previous test. Production never sets this override.
+    _testingScope = scope;
+    _tail = Future<void>.value();
+  }
 
   String _key(String scope, String levelId) {
     final safeScope = scope.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -134,15 +145,17 @@ class LevelAttemptService {
     });
   }
 
-
-  Future<Map<String, dynamic>?> _readServerState(String levelId, String owner) async {
+  Future<Map<String, dynamic>?> _readServerState(
+      String levelId, String owner) async {
     final client = CloudService.client;
     if (client == null || CloudService.currentUser?.id != owner) return null;
     try {
       final raw = await client.rpc('get_level_attempt_state_secure', params: {
         'p_level_id': levelId,
       }).timeout(const Duration(seconds: 2));
-      if (CloudService.currentUser?.id != owner || raw is! Map || raw['ok'] != true) {
+      if (CloudService.currentUser?.id != owner ||
+          raw is! Map ||
+          raw['ok'] != true) {
         return null;
       }
       return _normalizeServer(raw);
@@ -151,7 +164,8 @@ class LevelAttemptService {
     }
   }
 
-  Future<Map<String, dynamic>?> _recordServerWrong(String levelId, String owner) async {
+  Future<Map<String, dynamic>?> _recordServerWrong(
+      String levelId, String owner) async {
     final client = CloudService.client;
     if (client == null || CloudService.currentUser?.id != owner) return null;
     try {
@@ -171,7 +185,8 @@ class LevelAttemptService {
 
   Map<String, dynamic> _normalizeServer(Map<dynamic, dynamic> data) => {
         'wrongAttempts': (data['wrong_attempts'] as num?)?.toInt() ?? 0,
-        'totalWrongAttempts': (data['total_wrong_attempts'] as num?)?.toInt() ?? 0,
+        'totalWrongAttempts':
+            (data['total_wrong_attempts'] as num?)?.toInt() ?? 0,
         'attemptsRemaining': (data['attempts_remaining'] as num?)?.toInt() ?? 2,
         'remainingSeconds': (data['remaining_seconds'] as num?)?.toInt() ?? 0,
         'locked': data['locked'] == true,
@@ -195,12 +210,12 @@ class LevelAttemptService {
   }
 
   Map<String, dynamic> _status(
-      int wrong, int total, DateTime? lockedUntil, DateTime now) => {
+          int wrong, int total, DateTime? lockedUntil, DateTime now) =>
+      {
         'wrongAttempts': wrong,
         'totalWrongAttempts': total,
         'attemptsRemaining': (maxAttemptsBeforeCooldown - wrong)
             .clamp(0, maxAttemptsBeforeCooldown),
-        'lockedUntil': lockedUntil,
         'remainingSeconds': lockedUntil == null
             ? 0
             : lockedUntil.difference(now).inSeconds.clamp(1, cooldownSeconds),
