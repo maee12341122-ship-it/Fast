@@ -3,6 +3,7 @@ import '../content.dart';
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
 import '../services/sync_service.dart';
+import '../services/level_session_service.dart';
 import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -36,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     _createAccount = widget.initialCreateAccount;
     CloudService.authRevisionNotifier.addListener(_authChanged);
+    CloudService.progressRevisionNotifier.addListener(_progressChanged);
     load();
   }
 
@@ -43,9 +45,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) load();
   }
 
+  void _progressChanged() {
+    if (mounted) load();
+  }
+
   @override
   void dispose() {
     CloudService.authRevisionNotifier.removeListener(_authChanged);
+    CloudService.progressRevisionNotifier.removeListener(_progressChanged);
     _email.dispose();
     _otp.dispose();
     _name.dispose();
@@ -138,13 +145,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await CloudService.verifyEmailCode(_email.text, _otp.text);
       await CloudService.refreshAdminStatus();
+
+      // Merge this device's guest progress without deleting its backup, then
+      // recover the cloud session if it is newer than the local draft.
+      var recoveredStages = 0;
       try {
-        await SyncService().syncPending().timeout(const Duration(seconds: 7));
+        recoveredStages = await _progress.restoreGuestProgressToAccount();
+        await LevelSessionService.instance.mergeGuestSessionToAccount();
+        await LevelSessionService.instance.restoreCloudSession();
+      } catch (error, stack) {
+        debugPrint('ACCOUNT RECOVERY DEFERRED: $error');
+        debugPrintStack(stackTrace: stack);
+      }
+      try {
+        await SyncService().syncPending().timeout(const Duration(seconds: 12));
       } catch (_) {
-        // Cloud snapshot restoration can retry on the next connection.
+        // The local recovery batch remains queued and is retried on reconnect.
       }
       if (!mounted) return;
-      setState(() { _awaitingCode = false; _otp.clear(); _message = 'أهلًا بك! أصبح حسابك جاهزًا للمنافسات.'; });
+      setState(() {
+        _awaitingCode = false;
+        _otp.clear();
+        _message = recoveredStages > 0
+            ? 'أهلًا بك! دمجنا $recoveredStages مرحلة من هذا الجهاز. المراحل القابلة للتحقق ستُحفظ في حسابك، واحتفظنا بنسخة الجهاز الأصلية.'
+            : 'أهلًا بك! حسابك جاهز، وتمت مزامنة التقدم المتاح.';
+      });
       await load();
     } catch (error) {
       if (mounted) setState(() => _message = 'تعذر إكمال العملية الآن. تحقق من البريد أو الرمز وحاول مجددًا.');

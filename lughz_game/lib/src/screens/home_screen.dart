@@ -5,6 +5,7 @@ import '../models.dart';
 import '../services/progress_service.dart';
 import '../services/cloud_service.dart';
 import '../services/level_session_service.dart';
+import '../services/remote_content_service.dart';
 import '../services/in_app_notification_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
@@ -105,6 +106,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _playNext() async {
+    final activeId = _activeLevelId;
+    if (activeId != null && !completed.contains(activeId) && levelById(activeId) == null) {
+      // A restored CMS stage may not yet be in the local catalogue on a new
+      // device. Try to hydrate published remote content before falling back.
+      try {
+        await RemoteContentService.refresh()
+            .timeout(const Duration(seconds: 8));
+        await refresh();
+      } catch (_) {
+        // The bundled catalogue remains playable when the network is offline.
+      }
+    }
     final next = _nextToPlay();
     await LevelSessionService.instance.activate(next.id);
     await Navigator.push(
@@ -623,7 +636,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 7),
           Text(
-            'أنت في ${countryNameForWorld(world)} ${countryFlagForWorld(world)} • المرحلة ${next.number} من ${world.levelCount}.',
+            'أنت في ${countryNameForWorld(world)} ${countryFlagForWorld(world)} • المرحلة ${next.number} من ${levelsForWorld(world.id).length}.',
             style: const TextStyle(color: Colors.white70, height: 1.55),
           ),
           const SizedBox(height: 16),

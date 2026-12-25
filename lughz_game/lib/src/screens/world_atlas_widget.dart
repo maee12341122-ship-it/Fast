@@ -165,7 +165,7 @@ class WorldAtlasWidget extends StatelessWidget {
         .where((level) => completedIds.contains(level.id))
         .length;
     final unlocked = isWorldUnlocked(world.id, completedIds);
-    final finished = world.levelCount > 0 && done >= world.levelCount;
+    final finished = levelsForWorld(world.id).length > 0 && done >= levelsForWorld(world.id).length;
     final color = !unlocked
         ? Colors.white54
         : finished
@@ -173,9 +173,9 @@ class WorldAtlasWidget extends StatelessWidget {
             : done > 0
                 ? LughzTheme.violet
                 : LughzTheme.mint;
-    final progress = world.levelCount <= 0
+    final progress = levelsForWorld(world.id).length <= 0
         ? 0.0
-        : (done / world.levelCount).clamp(0.0, 1.0).toDouble();
+        : (done / levelsForWorld(world.id).length).clamp(0.0, 1.0).toDouble();
 
     return SizedBox(
       width: nodeWidth,
@@ -262,7 +262,7 @@ class WorldAtlasWidget extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text('$done/${world.levelCount}',
+                Text('$done/${levelsForWorld(world.id).length}',
                     style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,

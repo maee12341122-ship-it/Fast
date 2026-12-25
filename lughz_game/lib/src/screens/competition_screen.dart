@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
+import '../services/sync_service.dart';
+import '../services/in_app_notification_service.dart';
 import 'live_match_screen.dart';
 
 class CompetitionScreen extends StatefulWidget {
@@ -28,11 +32,45 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
   bool busy = false;
   String message = '';
   final Map<String, String> _names = {};
+  final Set<String> _loadFailures = <String>{};
 
   @override
   void initState() {
     super.initState();
     load();
+  }
+
+  Future<List<Map<String, dynamic>>> _safeRows(
+    String section,
+    Future<dynamic> Function() query,
+  ) async {
+    try {
+      final raw = await query();
+      return (raw as List)
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    } catch (error, stack) {
+      _loadFailures.add(section);
+      debugPrint('COMPETITION $section QUERY ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  Future<Map<String, dynamic>?> _safeSingle(
+    String section,
+    Future<dynamic> Function() query,
+  ) async {
+    try {
+      final raw = await query();
+      return raw is Map ? Map<String, dynamic>.from(raw) : null;
+    } catch (error, stack) {
+      _loadFailures.add(section);
+      debugPrint('COMPETITION $section QUERY ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      return null;
+    }
   }
 
   Future<void> load() async {
@@ -48,52 +86,49 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       return;
     }
     if (mounted) setState(() { loading = true; message = ''; });
+    _loadFailures.clear();
     try {
+      // Load each competition section independently. A missing season column
+      // or a temporary friendship query failure must not blank the leaderboard
+      // and all the other working sections.
       final results = await Future.wait<dynamic>([
-        client.from('leaderboard_global').select()
+        _safeRows('leaderboard', () => client.from('leaderboard_global').select()
             .order('competition_points', ascending: false)
             .order('xp', ascending: false)
-            .order('completed_levels', ascending: false).limit(30),
-        // Query the signed-in player independently so players outside the
-        // first 30 still receive their real global rank from the view.
-        client.from('leaderboard_global').select()
-            .eq('player_id', user.id).maybeSingle(),
-        client.from('seasons')
+            .order('completed_levels', ascending: false).limit(30)),
+        _safeSingle('player standing', () => client.from('leaderboard_global').select()
+            .eq('player_id', user.id).maybeSingle()),
+        _safeRows('seasons (migration 019)', () => client.from('seasons')
             .select('id,code,title,starts_at,ends_at,finalized_at')
             .eq('is_published', true)
-            .order('starts_at', ascending: false),
-        client.from('game_events')
+            .order('starts_at', ascending: false)),
+        _safeRows('events', () => client.from('game_events')
             .select('id,code,title,description,starts_at,ends_at,event_type')
-            .eq('is_published', true).order('starts_at'),
-        client.from('player_challenges')
+            .eq('is_published', true).order('starts_at')),
+        _safeRows('outgoing challenges', () => client.from('player_challenges')
             .select('id,challenger_id,opponent_id,level_id,status,challenger_score,opponent_score,created_at')
-            .eq('challenger_id', user.id),
-        client.from('player_challenges')
+            .eq('challenger_id', user.id)),
+        _safeRows('incoming challenges', () => client.from('player_challenges')
             .select('id,challenger_id,opponent_id,level_id,status,challenger_score,opponent_score,created_at')
-            .eq('opponent_id', user.id),
-        client.from('friendships')
+            .eq('opponent_id', user.id)),
+        _safeRows('outgoing friends', () => client.from('friendships')
             .select('id,requester_id,addressee_id,status,created_at')
-            .eq('requester_id', user.id),
-        client.from('friendships')
+            .eq('requester_id', user.id)),
+        _safeRows('incoming friends', () => client.from('friendships')
             .select('id,requester_id,addressee_id,status,created_at')
-            .eq('addressee_id', user.id),
-        client.from('live_matches')
+            .eq('addressee_id', user.id)),
+        _safeRows('player one matches', () => client.from('live_matches')
             .select('id,player_one,player_two,status,player_one_score,player_two_score,created_at,completed_at')
-            .eq('player_one', user.id).order('created_at', ascending: false).limit(10),
-        client.from('live_matches')
+            .eq('player_one', user.id).order('created_at', ascending: false).limit(10)),
+        _safeRows('player two matches', () => client.from('live_matches')
             .select('id,player_one,player_two,status,player_one_score,player_two_score,created_at,completed_at')
-            .eq('player_two', user.id).order('created_at', ascending: false).limit(10),
+            .eq('player_two', user.id).order('created_at', ascending: false).limit(10)),
       ]);
 
-      final board = (results[0] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      final ownBoardRow = results[1] == null
-          ? null
-          : Map<String, dynamic>.from(results[1] as Map);
-      final seasonRows = (results[2] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      final eventRows = (results[3] as List)
-          .map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final board = results[0] as List<Map<String, dynamic>>;
+      final ownBoardRow = results[1] as Map<String, dynamic>?;
+      final seasonRows = results[2] as List<Map<String, dynamic>>;
+      final eventRows = results[3] as List<Map<String, dynamic>>;
 
       final combinedChallenges = <String, Map<String, dynamic>>{};
       for (final row in [...(results[4] as List), ...(results[5] as List)]) {
@@ -210,10 +245,18 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
         _names
           ..clear()
           ..addAll(names);
+        if (_loadFailures.isNotEmpty) {
+          final missing019 = _loadFailures.contains('seasons (migration 019)');
+          message = missing019
+              ? 'تم تحميل الأقسام المتاحة، لكن قسم المواسم يحتاج تطبيق ترحيل قاعدة البيانات 019 ثم تحديث مخطط Supabase.'
+              : 'تم تحميل الأقسام المتاحة؛ تعذر تحميل: ${_loadFailures.join('، ')}. استخدم السحب للتحديث.';
+        }
       });
-    } catch (error) {
+    } catch (error, stack) {
+      debugPrint('COMPETITION LOAD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
       if (mounted) {
-        setState(() => message = 'ساحة التنافس غير متاحة الآن. تحقق من اتصال Supabase وترحيل 019.');
+        setState(() => message = 'تعذر تحميل بيانات ساحة التنافس. افحص اتصال الإنترنت وصلاحيات قاعدة البيانات، ثم أعد المحاولة.');
       }
     } finally {
       if (mounted) setState(() => loading = false);
@@ -433,6 +476,21 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
                 : 'تم استلام مكافأتك: $coins عملة و$xp XP.';
           });
         }
+        if (!already) {
+          unawaited(InAppNotificationService.add(
+            id: 'season-reward:$seasonId',
+            title: 'وصلت مكافأة الموسم! 🏆',
+            body: 'أضيفت مكافأتك: $coins عملة و$xp XP إلى حسابك.',
+            icon: '🏆',
+            action: 'profile',
+            actionLabel: 'عرض رصيدي',
+          ));
+        }
+        // The claim RPC is authoritative. Refresh the cached wallet/XP now so
+        // the top resource bar updates without requiring a screen restart.
+        unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
+          debugPrint('SEASON REWARD SNAPSHOT DEFERRED: $error');
+        }));
       } else {
         final code = data['code']?.toString();
         final text = switch (code) {

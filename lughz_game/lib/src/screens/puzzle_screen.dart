@@ -12,6 +12,7 @@ import '../services/level_attempt_service.dart';
 import '../services/level_session_service.dart';
 import '../theme.dart';
 import '../widgets/puzzle_symbol.dart';
+import '../widgets/player_economy_bar.dart';
 import 'challenge_engine.dart';
 import 'remote_puzzle_screen.dart';
 import 'relation_engine.dart';
@@ -252,6 +253,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       }
       return;
     }
+    await RewardedHintAds.showMilestoneInterstitial(
+      completedLevels: done.length,
+    );
     await LevelSessionService.instance.clearDraft(widget.level.id);
     await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(
@@ -445,7 +449,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         title: Text('المرحلة ${level.number} • العالم ${level.world}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        actions: const [],
+        actions: const [PlayerEconomyBar()],
       ),
       body: SafeArea(
         child: Padding(
@@ -560,6 +564,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         ],
       );
 
+  ImageProvider _stageImageProvider(String path) =>
+      path.startsWith('assets/') ? AssetImage(path) : NetworkImage(path);
+
   Widget _clueCard(PuzzleLevel level) => Container(
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(19, 20, 19, 22),
@@ -570,15 +577,15 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       boxShadow: [BoxShadow(color: LughzTheme.coral.withOpacity(.07), blurRadius: 18, offset: const Offset(0, 7))],
     ),
     child: Column(children: [
-      if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isNotEmpty)
+      if ((level.type == PuzzleType.pictureWord || level.type == PuzzleType.crossword) && level.imageUrl.trim().isNotEmpty)
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: SizedBox(
             width: double.infinity,
             height: 200,
-            child: Image.network(
-              level.imageUrl,
-              fit: BoxFit.contain,
+            child: Image(
+              image: _stageImageProvider(level.imageUrl),
+              fit: level.type == PuzzleType.crossword ? BoxFit.cover : BoxFit.contain,
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : const Center(child: CircularProgressIndicator()),
@@ -594,7 +601,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
             ),
           ),
         ),
-      if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isEmpty)
+      if ((level.type == PuzzleType.pictureWord || level.type == PuzzleType.crossword) && level.imageUrl.trim().isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: PuzzleSymbol(symbol: level.emoji, size: 64),
@@ -605,7 +612,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   );
 
   Widget _answerSlots(PuzzleLevel level) {
-    final slotCount = level.answer.runes.length;
+    final slotCount = level.solutionLength;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),

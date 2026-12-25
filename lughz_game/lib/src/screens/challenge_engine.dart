@@ -273,6 +273,9 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       );
       return;
     }
+    await RewardedHintAds.showMilestoneInterstitial(
+      completedLevels: completed.length,
+    );
     await LevelSessionService.instance.clearDraft(widget.level.id);
     await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(

@@ -320,6 +320,9 @@ class _RelationEngineState extends State<RelationEngine> {
       );
       return;
     }
+    await RewardedHintAds.showMilestoneInterstitial(
+      completedLevels: done.length,
+    );
     await LevelSessionService.instance.clearDraft(_level.id);
     await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(

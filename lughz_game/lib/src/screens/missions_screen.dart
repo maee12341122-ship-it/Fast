@@ -6,6 +6,7 @@ import '../services/daily_service.dart';
 import '../services/cloud_service.dart';
 import '../services/progress_service.dart';
 import '../services/sync_service.dart';
+import '../services/in_app_notification_service.dart';
 import '../theme.dart';
 import 'profile_screen.dart';
 import 'puzzle_screen.dart';
@@ -110,6 +111,14 @@ class _MissionsScreenState extends State<MissionsScreen> {
           ..add(code);
         updated['claimed'] = claimed.toList()..sort();
         setState(() => daily = updated);
+        unawaited(InAppNotificationService.add(
+          id: 'daily-reward:$code:${updated['day'] ?? DateTime.now().toIso8601String().substring(0, 10)}',
+          title: 'استلمت مكافأة المهمة! 🎁',
+          body: 'أضيفت $reward نقطة خبرة إلى رصيدك.',
+          icon: '🎁',
+          action: 'profile',
+          actionLabel: 'عرض رصيدي',
+        ));
         unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
           debugPrint('BACKGROUND DAILY REWARD SYNC ERROR: $error');
         }));
@@ -146,6 +155,14 @@ class _MissionsScreenState extends State<MissionsScreen> {
           ..add(code);
         updated['claimed'] = claimed.toList()..sort();
         setState(() => weekly = updated);
+        unawaited(InAppNotificationService.add(
+          id: 'weekly-reward:$code:${updated['week'] ?? DateTime.now().toIso8601String().substring(0, 10)}',
+          title: 'استلمت مكافأة الأسبوع! 🏅',
+          body: 'أضيفت $reward نقطة خبرة إلى رصيدك الأسبوعي.',
+          icon: '🏅',
+          action: 'profile',
+          actionLabel: 'عرض رصيدي',
+        ));
         unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
           debugPrint('BACKGROUND WEEKLY REWARD SYNC ERROR: $error');
         }));

@@ -16,6 +16,7 @@ import '../services/answer_normalizer.dart';
 import '../services/game_settings_service.dart';
 import '../theme.dart';
 import '../widgets/puzzle_symbol.dart';
+import '../widgets/player_economy_bar.dart';
 import 'hard_mode_clock.dart';
 import 'puzzle_guide.dart';
 import 'puzzle_screen.dart';
@@ -70,6 +71,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   final Set<int> _hintedMazeCellsEver = {};
   final Set<int> _hintedWordLetterPositions = {};
   final List<String> _wordLetters = [];
+  final List<int> _wordLetterTileIndexes = [];
   late final List<String> _orderedItems;
 
   PuzzleLevel get level => widget.level;
@@ -141,7 +143,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
         ..clear()
         ..addAll((draft['hintedWordLetterPositions'] as List? ?? const [])
             .whereType<num>().map((value) => value.toInt())
-            .where((value) => value >= 0 && value < level.answer.runes.length));
+            .where((value) => value >= 0 && value < level.solutionLength));
       _firstHintApplied = _firstHintApplied || draft['firstHintApplied'] == true;
       _secondHintApplied = _secondHintApplied || draft['secondHintApplied'] == true;
       _revealedCards
@@ -171,6 +173,32 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       _wordLetters
         ..clear()
         ..addAll((draft['wordLetters'] as List? ?? const []).whereType<String>());
+      _wordLetterTileIndexes
+        ..clear()
+        ..addAll((draft['wordLetterTileIndexes'] as List? ?? const [])
+            .whereType<num>()
+            .map((value) => value.toInt())
+            .where((value) => value >= 0 && value < level.letters.length)
+            .toSet());
+      // Older drafts stored only the selected glyphs. Reconstruct unique tile
+      // indexes in order so repeated letters remain selectable only once.
+      if (_wordLetterTileIndexes.length != _wordLetters.length) {
+        _wordLetterTileIndexes.clear();
+        for (final letter in _wordLetters) {
+          var index = -1;
+          for (var candidate = 0; candidate < level.letters.length; candidate++) {
+            if (level.letters[candidate] == letter &&
+                !_wordLetterTileIndexes.contains(candidate)) {
+              index = candidate;
+              break;
+            }
+          }
+          if (index >= 0) _wordLetterTileIndexes.add(index);
+        }
+        while (_wordLetters.length > _wordLetterTileIndexes.length) {
+          _wordLetters.removeLast();
+        }
+      }
       final savedOrder = (draft['orderedItems'] as List?)?.whereType<String>().toList();
       if (savedOrder != null && savedOrder.length == level.groupItems.length &&
           savedOrder.toSet().length == level.groupItems.toSet().length) {
@@ -225,6 +253,15 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     if (_secondHintApplied && _secondHintEffectNeedsRecovery) {
       _secondHintApplied = false;
     }
+    if (level.type == PuzzleType.crossword) {
+      // Picture-crossword hints are authored text (the answer remains private),
+      // so restore the visible clue after returning to the saved draft.
+      if (_secondHintApplied) {
+        _feedback = level.secondHintText ?? level.hint;
+      } else if (_firstHintApplied) {
+        _feedback = level.hint;
+      }
+    }
     _draftReady = true;
     setState(() {});
     unawaited(LevelSessionService.instance.activate(level.id));
@@ -243,6 +280,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       'hintMatchedCards': _hintMatchedCards.toList(),
       'mazePath': _mazePath,
       'wordLetters': _wordLetters,
+      'wordLetterTileIndexes': _wordLetterTileIndexes,
       'orderedItems': _orderedItems,
       'hintEliminatedMultiItems': _hintEliminatedMultiItems.toList(),
       'hintedMazeCells': _hintedMazeCells.toList(),
@@ -329,14 +367,17 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       case PuzzleType.memoryMatch:
         // The first memory hint is intentionally temporary; expiry is normal.
         return false;
+      case PuzzleType.crossword:
+        // Server-validated picture crosswords deliberately keep the answer
+        // private. Their first hint is an authored clue, not a revealed letter.
+        return false;
       case PuzzleType.pictureWord:
       case PuzzleType.letterGrid:
       case PuzzleType.proverb:
-      case PuzzleType.crossword:
       case PuzzleType.treasure:
       case PuzzleType.password:
         return _hintedWordLetterPositions.isEmpty &&
-            _wordLetters.length < level.answer.runes.length;
+            _wordLetters.length < level.solutionLength;
       case PuzzleType.connectPairs:
         return level.pairs.isNotEmpty && _hintedPairKeys.isEmpty &&
             _pairSelections.length < level.pairs.length;
@@ -360,14 +401,15 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     switch (level.type) {
       case PuzzleType.memoryMatch:
         return _hintMatchedCards.isEmpty && _matchedCards.length < level.memoryCards.length;
+      case PuzzleType.crossword:
+        return false;
       case PuzzleType.pictureWord:
       case PuzzleType.letterGrid:
       case PuzzleType.proverb:
-      case PuzzleType.crossword:
       case PuzzleType.treasure:
       case PuzzleType.password:
-        if (_wordLetters.length >= level.answer.runes.length) return false;
-        final expected = (_firstHintApplied ? 3 : 2).clamp(0, level.answer.runes.length).toInt();
+        if (_wordLetters.length >= level.solutionLength) return false;
+        final expected = (_firstHintApplied ? 3 : 2).clamp(0, level.solutionLength).toInt();
         return _hintedWordLetterPositions.length < expected;
       case PuzzleType.multiSelect:
         if (level.correctIndexes.isEmpty) return false;
@@ -589,6 +631,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       );
       return;
     }
+    await RewardedHintAds.showMilestoneInterstitial(
+      completedLevels: done.length,
+    );
     await LevelSessionService.instance.clearDraft(level.id);
     await LevelSessionService.instance.activate(next.id);
     await Navigator.pushReplacement(
@@ -950,6 +995,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       appBar: AppBar(
         title: Text('العالم ${level.world} • المرحلة ${level.number}'),
         actions: [
+          const PlayerEconomyBar(),
           IconButton(
             tooltip: 'شرح هذا النمط',
             onPressed: () => PuzzleGuide.show(context, level.type),
@@ -1070,15 +1116,15 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                     ),
                     child: Column(
                       children: [
-                        if (level.type == PuzzleType.pictureWord && level.imageUrl.trim().isNotEmpty)
+                        if ((level.type == PuzzleType.pictureWord || level.type == PuzzleType.crossword) && level.imageUrl.trim().isNotEmpty)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(18),
                             child: SizedBox(
                               width: double.infinity,
                               height: 210,
-                              child: Image.network(
-                                level.imageUrl,
-                                fit: BoxFit.contain,
+                              child: Image(
+                                image: _stageImageProvider(level.imageUrl),
+                                fit: level.type == PuzzleType.crossword ? BoxFit.cover : BoxFit.contain,
                                 loadingBuilder: (context, child, progress) => progress == null
                                     ? child
                                     : const Center(child: CircularProgressIndicator()),
@@ -1229,6 +1275,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     ));
   }
 
+  ImageProvider _stageImageProvider(String path) =>
+      path.startsWith('assets/') ? AssetImage(path) : NetworkImage(path);
+
   Widget _buildInteraction() {
     switch (level.type) {
       case PuzzleType.memoryMatch:
@@ -1309,9 +1358,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
   Widget _buildLetterBoard() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'كوّن الحل من الحروف المتاحة',
-            style: TextStyle(fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('كوّن الحل من الحروف المتاحة',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              if (level.solutionLength > 0)
+                Text('${_wordLetters.length}/${level.solutionLength}',
+                    style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900)),
+            ],
           ),
           const SizedBox(height: 10),
           Container(
@@ -1323,31 +1379,62 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                 color: LughzTheme.mint.withValues(alpha: .25),
               ),
             ),
-            child: Wrap(
-              spacing: 7,
-              runSpacing: 7,
-              alignment: WrapAlignment.center,
-              children: [
-                for (var i = 0; i < _wordLetters.length; i++)
-                  InputChip(
-                    label: Text(
-                      _wordLetters[i],
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    onDeleted: _busy || _won
-                        ? null
-                        : () { setState(() => _wordLetters.removeAt(i)); _saveDraft(); },
+            child: level.solutionLength > 0
+                ? Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    alignment: WrapAlignment.center,
+                    children: List.generate(level.solutionLength, (index) {
+                      final filled = index < _wordLetters.length;
+                      return InkWell(
+                        onTap: filled && !_busy && !_won
+                            ? () {
+                                setState(() {
+                                  _wordLetters.removeAt(index);
+                                  _wordLetterTileIndexes.removeAt(index);
+                                });
+                                _saveDraft();
+                              }
+                            : null,
+                        borderRadius: BorderRadius.circular(8),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          width: 42,
+                          height: 45,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: filled ? LughzTheme.violet.withOpacity(.32) : Colors.white.withOpacity(.045),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: filled ? LughzTheme.mint : Colors.white24),
+                          ),
+                          child: Text(
+                            filled ? _wordLetters[index] : '',
+                            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                      );
+                    }),
+                  )
+                : Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (var i = 0; i < _wordLetters.length; i++)
+                        InputChip(
+                          label: Text(_wordLetters[i], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                          onDeleted: _busy || _won ? null : () {
+                            setState(() {
+                              _wordLetters.removeAt(i);
+                              if (i < _wordLetterTileIndexes.length) _wordLetterTileIndexes.removeAt(i);
+                            });
+                            _saveDraft();
+                          },
+                        ),
+                      if (_wordLetters.isEmpty)
+                        const Text('اضغط الحروف بالترتيب الصحيح', style: TextStyle(color: LughzTheme.muted)),
+                    ],
                   ),
-                if (_wordLetters.isEmpty)
-                  const Text(
-                    'اضغط الحروف بالترتيب الصحيح',
-                    style: TextStyle(color: LughzTheme.muted),
-                  ),
-              ],
-            ),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -1360,9 +1447,16 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: _busy || _won
+                    onTap: _busy || _won || _wordLetterTileIndexes.contains(i) ||
+                            (level.solutionLength > 0 && _wordLetters.length >= level.solutionLength)
                         ? null
-                        : () { setState(() => _wordLetters.add(level.letters[i])); _saveDraft(); },
+                        : () {
+                            setState(() {
+                              _wordLetters.add(level.letters[i]);
+                              _wordLetterTileIndexes.add(i);
+                            });
+                            _saveDraft();
+                          },
                     child: Ink(
                       width: 54,
                       height: 54,
@@ -1408,7 +1502,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
             child: TextButton.icon(
               onPressed: _busy || _won
                   ? null
-                  : () { setState(_wordLetters.clear); _saveDraft(); },
+                  : () { setState(() { _wordLetters.clear(); _wordLetterTileIndexes.clear(); }); _saveDraft(); },
               icon: const Icon(Icons.backspace_outlined),
               label: const Text('مسح الإجابة'),
             ),
