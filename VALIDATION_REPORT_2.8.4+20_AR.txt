@@ -1,0 +1,132 @@
+[PASS] Python syntax check for crossword validator (exit=0)
+[FAIL] 100-stage crossword static validator (exit=1)
+PASS: 100 bundled crossword IDs are present (found=100)
+PASS: crossword IDs are unique (unique=100)
+PASS: each of the 20 worlds has exactly five crossword stages ({1: 5, 2: 5, 3: 5, 4: 5, 5: 5, 6: 5, 7: 5, 8: 5, 9: 5, 10: 5, 11: 5, 12: 5, 13: 5, 14: 5, 15: 5, 16: 5, 17: 5, 18: 5, 19: 5, 20: 5})
+PASS: legacy world-20 IDs are retained
+PASS: stages use 51..55 in each world
+PASS: all entries use the new crossword grid model (layouts=100)
+PASS: every board has five entries (entries=500)
+PASS: first hint text is bundled for all stages
+PASS: second hint text is bundled for all stages
+PASS: all levels use local image assets
+PASS: 100 local crossword images exist (images=100)
+PASS: all crossword images have nontrivial content (valid=100)
+PASS: SQL migration preflights 100 stage slots (rows=100)
+PASS: SQL migration publishes 100 crossword rows (game_type_rows=100)
+PASS: accepted answers are stored in the private schema
+PASS: public payload does not serialize answer fields
+PASS: existing player progress is not deleted
+PASS: CMS ownership is disabled for bundled stages
+PASS: migration is transaction-wrapped
+PASS: crossword gameplay integration: _hintedLetterAt
+PASS: crossword gameplay integration: HintService.instance.unlockFirstHint
+PASS: crossword gameplay integration: RewardedHintAds.showSecondHintReward
+PASS: crossword gameplay integration: LevelSessionService.instance.loadDraft
+PASS: crossword gameplay integration: LevelSessionService.instance.saveDraft
+PASS: crossword gameplay integration: _progress.complete
+PASS: crossword gameplay integration: SyncService().syncPending
+PASS: crossword gameplay integration: !_draftReady
+PASS: optional crosswords do not relock worlds
+PASS: main progression skips optional crosswords
+PASS: world page exposes a dedicated picture-crossword filter
+PASS: bundled catalogue registers the 100 optional crossword stages
+PASS: main puzzle screen routes grid layouts to the dedicated engine
+PASS: account recovery preserves guest first-hint entitlements
+PASS: second hint remains controlled by rewarded-ad availability
+PASS: package version is 2.8.4+20
+PASS: guest progress merges into the authenticated account
+PASS: guest active-stage drafts merge without overwriting account drafts
+FAIL: account sign-in performs progress/session recovery before cloud sync
+
+RESULT: 37/38 checks passed
+[FAIL] Existing project pre-release static validator (exit=1)
+LUGHZ STATIC PREFLIGHT: 66/66 passed; 0 failed
+PASS | pubspec YAML and dependencies parse
+PASS | Android manifest XML parses
+PASS | audio assets declared in pubspec
+PASS | puzzle_screen.dart uses central HintService
+PASS | remote_puzzle_screen.dart uses central HintService
+PASS | challenge_engine.dart uses central HintService
+PASS | relation_engine.dart uses central HintService
+PASS | hint wallet settings are 5 hearts / 30 minutes
+PASS | first hint is idempotent and no coin spend
+PASS | signed-in rewarded hints wait for AdMob server-side verification
+PASS | ad is unavailable when unit ID is blank
+PASS | legacy coin purchase entry point is disabled
+PASS | 012 is a single transaction with balanced dollar quotes
+PASS | new wallet defaults and auth bootstrap start at zero
+PASS | solo completion pays configured coins once and replays do not pay twice
+PASS | solo XP formula is independent of legacy coin reward column
+PASS | competition points are separate from XP and coin wallet
+PASS | competitive match payouts are unique per player and match
+PASS | live match positions are renumbered 1-5 after random sampling
+PASS | competition achievements are granted by server result trigger
+PASS | achievement sync is server-validated and idempotent
+PASS | blank-answer interactive stages include proofs in the sync queue
+PASS | offline replay preserves the best pending stars
+PASS | cloud coin snapshot refreshes despite unrelated pending work
+PASS | automatic sync subscribes to app/network changes
+PASS | hint queue sync occurs before completion upload
+PASS | admin requires confirmed email and private allowlist
+PASS | owner-only admin management exists
+PASS | season/event RLS uses strengthened admin predicate
+PASS | admin tab only appears when server notifier is true
+PASS | profile does not expose direct administration navigation
+PASS | admin authority refresh invokes protected claim RPC
+PASS | settings show الأصوات
+PASS | settings show الاهتزاز
+PASS | settings show تأكيد مغادرة المرحلة
+PASS | settings show عن لُغز
+PASS | settings does not expose timer or difficulty controls
+PASS | puzzle_screen.dart enforces confirm-exit setting
+PASS | remote_puzzle_screen.dart enforces confirm-exit setting
+PASS | challenge_engine.dart enforces confirm-exit setting
+PASS | relation_engine.dart enforces confirm-exit setting
+PASS | audio playback is gated by the sound setting
+PASS | vibration feedback respects setting
+PASS | AdMob SSV verifies ECDSA signatures and Google key IDs
+PASS | SSV receipt is tied to server-issued account/stage session
+PASS | SSV transaction replay is blocked
+PASS | external AdMob callback function has JWT verification disabled only for that route
+PASS | no app-bundled service-role secrets or signing keystore
+PASS | all Dart source delimiters are balanced
+PASS | 013 is transactional and does not delete player records
+PASS | friend and challenge INSERT are revoked including PUBLIC
+PASS | relationship creation uses scoped pending-only RPCs
+PASS | server attempt table enforces two errors and a 30-second lock
+PASS | normal and interactive completion both pass through attempt checks
+PASS | Flutter uses secure relationship RPCs instead of direct inserts
+PASS | app startup never calls a player-data reset and still syncs
+PASS | retired reset service is a non-destructive compatibility shim
+PASS | legacy guest progress is imported without deleting original values
+PASS | guest progress is merged per account while the source backup is retained
+PASS | live matches restore submissions and use the existing expired-match finalizer
+PASS | friend challenge lets the server select its actual five match levels
+PASS | global player rank is queried independently of the first leaderboard page
+PASS | season rewards can be configured and finalized through migration 019 RPCs
+PASS | season leaderboard and claims use server-authoritative RPCs
+PASS | event score table is surfaced in competition UI
+PASS | manual cloud reset has an explicit authorization gate
+PREFLIGHT COULD NOT RUN: supabase/migrations/023_intersecting_crossword_mode.sql
+Traceback (most recent call last):
+  File "/mnt/data/LUGHZ_FINAL_WORK/LUGHZ-main/lughz_game/tool/validate_release_pre_012.py", line 19, in <module>
+    subprocess.run([sys.executable, str(ROOT / script)], cwd=ROOT, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/opt/pyvenv/bin/python3', '/mnt/data/LUGHZ_FINAL_WORK/LUGHZ-main/lughz_game/tool/validate_release_additions.py']' returned non-zero exit status 2.
+[PASS] YAML parses: codemagic.yaml
+[PASS] YAML parses: lughz_game/codemagic.yaml
+[PASS] YAML parses: lughz_game/pubspec.yaml
+[PASS] Bundled stage IDs: 100 (unique 100)
+[PASS] Local crossword images: 100
+[PASS] lughz_game/supabase/migrations/021_rewards_recovery_sessions.sql
+[PASS] lughz_game/supabase/migrations/022_picture_crossword_stages.sql
+[PASS] lughz_game/supabase/migrations/023_distributed_crossword_worlds.sql
+[NOT AVAILABLE] Flutter SDK: not installed in this container
+[NOT AVAILABLE] Dart SDK: not installed in this container
+[NOT RUN] flutter analyze / flutter test / Android APK-AAB build: Flutter SDK is not installed here; Codemagic is the execution environment.
+
+OVERALL STATIC CHECKS: FAIL
