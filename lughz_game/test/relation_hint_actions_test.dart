@@ -41,6 +41,16 @@ void main() {
         description: 'first hint button to become ready',
       );
 
+  Future<void> tapVisible(WidgetTester tester, Finder target) async {
+    expect(target, findsOneWidget);
+    // The relation board is taller than a phone viewport. A found widget may
+    // still be outside the hit-test area, so reveal it before tapping.
+    await tester.ensureVisible(target);
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(target);
+    await tester.pump();
+  }
+
   int firstWrongOption(PuzzleLevel level) => List<int>.generate(
         level.options.length,
         (index) => index,
@@ -101,7 +111,7 @@ void main() {
 
     final hintButton = find.text('التلميح الأول • قلب');
     expect(hintButton, findsOneWidget);
-    await tester.tap(hintButton);
+    await tapVisible(tester, hintButton);
     await expectOptionEliminated(tester, level);
 
     expect(await HintService.instance.hearts(), 4);
@@ -141,7 +151,7 @@ void main() {
     );
     await pumpUntilHintReady(tester);
 
-    await tester.tap(find.text('التلميح الأول • قلب'));
+    await tapVisible(tester, find.text('التلميح الأول • قلب'));
     await expectOptionEliminated(tester, level);
     expect(await HintService.instance.hearts(), 4);
   });
@@ -170,7 +180,7 @@ void main() {
       ),
     );
     await pumpUntilHintReady(tester);
-    await tester.tap(find.text('التلميح الثاني • إعلان'));
+    await tapVisible(tester, find.text('التلميح الثاني • إعلان'));
 
     final wrongIndexes = List<int>.generate(
       level.options.length,
@@ -218,7 +228,7 @@ void main() {
       ),
     );
     await pumpUntilHintReady(tester);
-    await tester.tap(find.text('التلميح الأول • قلب'));
+    await tapVisible(tester, find.text('التلميح الأول • قلب'));
     await expectOptionEliminated(tester, level);
     expect(await HintService.instance.hearts(), 4);
   });
