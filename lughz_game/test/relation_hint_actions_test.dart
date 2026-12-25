@@ -9,6 +9,7 @@ import 'package:lughz/src/screens/challenge_engine.dart';
 import 'package:lughz/src/screens/relation_engine.dart';
 import 'package:lughz/src/services/game_settings_service.dart';
 import 'package:lughz/src/services/hint_service.dart';
+import 'package:lughz/src/services/level_attempt_service.dart';
 import 'package:lughz/src/theme.dart';
 import 'package:lughz/src/widgets/puzzle_symbol.dart';
 
@@ -44,9 +45,26 @@ void main() {
 
   Future<void> tapVisible(WidgetTester tester, Finder target) async {
     expect(target, findsOneWidget);
-    await tester.ensureVisible(target);
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.tap(target);
+    final actionFinder =
+        find.ancestor(of: target, matching: find.byType(InkWell)).first;
+    await tester.ensureVisible(actionFinder);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final actionRect = tester.getRect(actionFinder);
+    final dpr = tester.view.devicePixelRatio;
+    final viewport = Rect.fromLTWH(
+      0,
+      0,
+      tester.view.physicalSize.width / dpr,
+      tester.view.physicalSize.height / dpr,
+    );
+    final visibleRect = actionRect.intersect(viewport);
+    expect(
+      visibleRect.isEmpty,
+      isFalse,
+      reason: 'The hint action must intersect the test viewport: $actionRect',
+    );
+    await tester.tapAt(visibleRect.center);
     await tester.pump();
   }
 
@@ -116,6 +134,7 @@ void main() {
       'lughz_settings_vibration_v1': false,
     });
     GameSettingsService.resetForTesting();
+    LevelAttemptService.resetForTesting(scope: 'guest_device');
     await HintService.instance.resetForTesting(scope: 'guest_device');
   });
 
