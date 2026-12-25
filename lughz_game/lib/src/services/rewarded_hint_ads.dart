@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'cloud_service.dart';
@@ -12,8 +13,17 @@ import 'cloud_service.dart';
 class RewardedHintAds {
   RewardedHintAds._();
 
+  static const bool adsEnabled = bool.fromEnvironment(
+    'LUGHZ_ADS_ENABLED',
+    defaultValue: false,
+  );
+  static const int interstitialEveryCompletedLevels = 10;
   static const String _androidUnit = String.fromEnvironment(
     'ADMOB_REWARDED_UNIT_ID',
+    defaultValue: '',
+  );
+  static const String _interstitialUnit = String.fromEnvironment(
+    'ADMOB_INTERSTITIAL_UNIT_ID',
     defaultValue: '',
   );
 
@@ -22,14 +32,17 @@ class RewardedHintAds {
   static bool _initializing = false;
 
   static bool get canRequestAds =>
-      _androidUnit.isNotEmpty && _initialized && _canRequestAds;
+      adsEnabled && _androidUnit.isNotEmpty && _initialized && _canRequestAds;
+  static bool get canRequestInterstitial =>
+      adsEnabled && _interstitialUnit.isNotEmpty && _initialized && _canRequestAds;
 
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Initializes consent and Mobile Ads without blocking gameplay.
   static Future<void> initialize() async {
-    if (!_isAndroid || _androidUnit.isEmpty) return;
+    if (!adsEnabled || !_isAndroid ||
+        (_androidUnit.isEmpty && _interstitialUnit.isEmpty)) return;
     if (_initialized || _initializing) return;
 
     _initializing = true;
@@ -108,9 +121,67 @@ class RewardedHintAds {
     }
   }
 
+  /// Shows one interstitial after each ten newly completed stages.
+  /// Disabled by default; enabling requires an explicit build define and an
+  /// AdMob interstitial unit ID. A failed load never blocks gameplay.
+  static Future<void> showMilestoneInterstitial({required int completedLevels}) async {
+    if (!canRequestInterstitial || completedLevels <= 0 ||
+        completedLevels % interstitialEveryCompletedLevels != 0) return;
+
+    final scope = CloudService.currentUser?.id ?? 'guest_device';
+    final prefs = await SharedPreferences.getInstance();
+    final marker = 'lughz_interstitial_milestone_v1_$scope';
+    if ((prefs.getInt(marker) ?? 0) >= completedLevels) return;
+
+    final loaded = Completer<InterstitialAd?>();
+    InterstitialAd.load(
+      adUnitId: _interstitialUnit,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          if (!loaded.isCompleted) loaded.complete(ad);
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('Milestone interstitial failed to load: ${error.message}');
+          if (!loaded.isCompleted) loaded.complete(null);
+        },
+      ),
+    );
+
+    InterstitialAd? ad;
+    try {
+      ad = await loaded.future.timeout(const Duration(seconds: 12));
+    } catch (_) {
+      return;
+    }
+    if (ad == null) return;
+
+    // Mark before showing to avoid a repeat after an Activity recreation while
+    // the full-screen ad is open.
+    await prefs.setInt(marker, completedLevels);
+    final finished = Completer<void>();
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (value) {
+        value.dispose();
+        if (!finished.isCompleted) finished.complete();
+      },
+      onAdFailedToShowFullScreenContent: (value, error) {
+        debugPrint('Milestone interstitial failed to show: ${error.message}');
+        value.dispose();
+        if (!finished.isCompleted) finished.complete();
+      },
+    );
+    try {
+      ad.show();
+      await finished.future.timeout(const Duration(seconds: 45));
+    } catch (_) {
+      ad.dispose();
+    }
+  }
+
   /// Returns true only if the user actually earns the reward.
   static Future<bool> showSecondHintReward({required String levelId}) async {
-    if (!_isAndroid || !canRequestAds) {
+    if (!adsEnabled || !_isAndroid || !canRequestAds) {
       return false;
     }
 

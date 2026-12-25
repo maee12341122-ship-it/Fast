@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'in_app_notification_service.dart';
 import 'hint_service.dart';
@@ -96,6 +98,161 @@ class ProgressService {
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
   static const _noHintLevelsKey = 'lughz_no_hint_levels_v1';
+  static const _guestImportPendingKey = 'lughz_guest_import_pending_v1';
+  static const _guestImportFingerprintKey = 'lughz_guest_import_fingerprint_v1';
+
+  String _newBatchId() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  /// Merge the guest device's local progress into one signed-in account.
+  /// The guest namespace is intentionally retained as a recoverable backup.
+  /// This method is local-only so the merge itself is safe to unit test.
+  Future<int> mergeGuestProgressLocally({required String accountId}) async {
+    final id = accountId.trim();
+    if (id.isEmpty || id == 'guest_device') return 0;
+    final guest = await _preferences(scope: 'guest_device');
+    final account = await _preferences(scope: id);
+    final guestCompleted = (guest.getStringList(_completedKey) ?? const <String>[]).toSet();
+    final guestStarsRaw = guest.getString(_starsKey);
+    final guestStars = guestStarsRaw == null
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(jsonDecode(guestStarsRaw) as Map);
+    final importIds = <String>{...guestCompleted, ...guestStars.keys};
+
+    final accountCompleted = (account.getStringList(_completedKey) ?? const <String>[]).toSet();
+    final mergedCompleted = <String>{...accountCompleted, ...importIds};
+    await account.setStringList(_completedKey, mergedCompleted.toList()..sort());
+
+    final accountStarsRaw = account.getString(_starsKey);
+    final accountStars = accountStarsRaw == null
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(jsonDecode(accountStarsRaw) as Map);
+    for (final entry in guestStars.entries) {
+      final incoming = (entry.value as num?)?.toInt() ?? 0;
+      final existing = (accountStars[entry.key] as num?)?.toInt() ?? 0;
+      if (incoming > existing) accountStars[entry.key] = incoming.clamp(0, 3);
+    }
+    await account.setString(_starsKey, jsonEncode(accountStars));
+
+    final guestAchievements = (guest.getStringList(_achievementKey) ?? const <String>[]).toSet();
+    final accountAchievements = (account.getStringList(_achievementKey) ?? const <String>[]).toSet();
+    accountAchievements.addAll(guestAchievements);
+    await account.setStringList(_achievementKey, accountAchievements.toList()..sort());
+
+    final guestNoHint = (guest.getStringList(_noHintLevelsKey) ?? const <String>[]).toSet();
+    final accountNoHint = (account.getStringList(_noHintLevelsKey) ?? const <String>[]).toSet();
+    accountNoHint.addAll(guestNoHint);
+    await account.setStringList(_noHintLevelsKey, accountNoHint.toList()..sort());
+
+    final guestQueue = await pendingSync(scope: 'guest_device');
+    final completionByLevel = <String, Map<String, dynamic>>{};
+    for (final item in guestQueue) {
+      if (item['type'] != 'level') continue;
+      final id = item['levelId']?.toString();
+      if (id == null || id.isEmpty) continue;
+      completionByLevel[id] = item;
+    }
+    final levelsPayload = importIds.toList()..sort();
+    final levels = levelsPayload.map((levelId) {
+      final completion = completionByLevel[levelId];
+      return <String, dynamic>{
+        'id': levelId,
+        'stars': ((guestStars[levelId] as num?)?.toInt() ??
+            (completion?['starsEarned'] as num?)?.toInt() ?? 1).clamp(1, 3),
+        'usedHint': completion?['usedHint'] == true &&
+            ((guestStars[levelId] as num?)?.toInt() ??
+                (completion?['starsEarned'] as num?)?.toInt() ?? 1) <= 1,
+        if (completion?['answer'] is String) 'answer': completion!['answer'],
+        if (completion?['proof'] is Map) 'proof': completion!['proof'],
+      };
+    }).toList();
+    final achievementCodes = guestAchievements.toList()..sort();
+    final fingerprint = jsonEncode({
+      'levels': levels,
+      'achievements': achievementCodes,
+    });
+
+    // A fingerprint avoids resending an unchanged guest snapshot on every
+    // resume while allowing a later guest session on this device to be merged.
+    if (account.getString(_guestImportPendingKey) == null &&
+        importIds.isNotEmpty &&
+        account.getString(_guestImportFingerprintKey) != fingerprint) {
+      await account.setString(_guestImportPendingKey, jsonEncode({
+        'batchId': _newBatchId(),
+        'fingerprint': fingerprint,
+        'levels': levels,
+        'achievements': achievementCodes,
+      }));
+    }
+
+    if (importIds.isEmpty) {
+      await account.setString(_guestImportFingerprintKey, 'empty');
+    }
+    return importIds.length;
+  }
+
+  /// Upload the queued guest import. The SQL RPC derives XP and coin rewards
+  /// from the server catalogue and uses a batch UUID to make retries safe.
+  Future<bool> syncGuestProgressImport() async {
+    final user = CloudService.currentUser;
+    final client = CloudService.client;
+    if (user == null || client == null) return false;
+    final account = await _preferences(scope: user.id);
+    final raw = account.getString(_guestImportPendingKey);
+    if (raw == null || raw.isEmpty) return false;
+
+    try {
+      final payload = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final batchId = payload['batchId'] as String?;
+      final levels = (payload['levels'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      final achievements = (payload['achievements'] as List? ?? const [])
+          .whereType<String>()
+          .toList();
+      final fingerprint = payload['fingerprint']?.toString();
+      if (batchId == null || levels.length > 1500) return false;
+      if (CloudService.currentUser?.id != user.id) return false;
+      final result = await client.rpc('import_guest_progress_secure', params: {
+        'p_batch_id': batchId,
+        'p_levels': levels,
+        'p_achievement_codes': achievements,
+      }).timeout(const Duration(seconds: 45));
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (data['ok'] != true || CloudService.currentUser?.id != user.id) return false;
+      await account.remove(_guestImportPendingKey);
+      if (fingerprint != null && fingerprint.isNotEmpty) {
+        await account.setString(_guestImportFingerprintKey, fingerprint);
+      }
+      CloudService.progressRevisionNotifier.value++;
+      return true;
+    } catch (error, stack) {
+      // Keep the exact batch for retry; never delete guest data on a network
+      // error or partial authentication transition.
+      debugPrint('GUEST PROGRESS IMPORT DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
+      return false;
+    }
+  }
+
+  /// Full recovery entry point called immediately after email OTP succeeds.
+  Future<int> restoreGuestProgressToAccount() async {
+    final user = CloudService.currentUser;
+    if (user == null) return 0;
+    final merged = await mergeGuestProgressLocally(accountId: user.id);
+    await syncGuestProgressImport();
+    if (CloudService.currentUser?.id == user.id) {
+      CloudService.progressRevisionNotifier.value++;
+    }
+    return merged;
+  }
 
   DateTime _adenDate([DateTime? now]) =>
       (now ?? DateTime.now()).toUtc().add(const Duration(hours: 3));
@@ -436,6 +593,7 @@ class ProgressService {
       pending['usedHint'] = pending['usedHint'] == true && usedHint;
       await p.setString(_pendingKey, jsonEncode(queue));
     }
+    CloudService.progressRevisionNotifier.value++;
   }
 
   @Deprecated('Hints use HintService hearts and rewarded ads, never coins.')
@@ -494,6 +652,7 @@ class ProgressService {
       });
       await p.setString(_pendingKey, jsonEncode(queue));
     }
+    CloudService.progressRevisionNotifier.value++;
     return true;
   }
 
@@ -533,6 +692,7 @@ class ProgressService {
       });
       await p.setString(_pendingKey, jsonEncode(queue));
     }
+    CloudService.progressRevisionNotifier.value++;
     return true;
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../content.dart';
+import '../bonus_crossword_levels.dart';
 import '../models.dart';
 import 'cloud_service.dart';
 
@@ -26,13 +27,17 @@ class RemoteContentService {
       _worldsSnapshot = List<WorldInfo>.unmodifiable(List<WorldInfo>.of(worlds));
     }
     if (_levelsSnapshot == null && levels.isNotEmpty) {
-      _levelsSnapshot = List<PuzzleLevel>.unmodifiable(List<PuzzleLevel>.of(levels));
+      final allBundled = <PuzzleLevel>[
+        ...levels,
+        ...bundledPictureCrosswordLevels.where(
+          (bonus) => !levels.any((level) => level.id == bonus.id),
+        ),
+      ];
+      _levelsSnapshot = List<PuzzleLevel>.unmodifiable(allBundled);
+      levels
+        ..clear()
+        ..addAll(allBundled);
     }
-  }
-
-  static List<WorldInfo> get _bundledWorlds {
-    captureBundledCatalogue();
-    return _worldsSnapshot ?? const <WorldInfo>[];
   }
 
   static List<PuzzleLevel> get _bundledLevels {
@@ -88,7 +93,8 @@ class RemoteContentService {
       ];
       final nextLevels = <PuzzleLevel>[
         ..._bundledLevels.where(
-            (level) => !hasCatalog || visibleLevelIds.contains(level.id)),
+            (level) => !hasCatalog || visibleLevelIds.contains(level.id) ||
+                bundledCrosswordStageIds.contains(level.id)),
       ];
 
       for (final raw in worldRows) {
@@ -186,6 +192,7 @@ class RemoteContentService {
           clue: row['clue'] as String? ?? '',
           emoji: payload['emoji']?.toString() ?? '🧩',
           imageUrl: payload['imageUrl']?.toString() ?? payload['image_url']?.toString() ?? '',
+          answerLength: (payload['answerLength'] as num?)?.toInt() ?? 0,
           letters: letters,
           answer: '', // The accepted answer is only kept in private.level_answers.
           hint: row['hint_first'] as String? ?? '',

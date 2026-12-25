@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'cloud_service.dart';
 import 'hint_service.dart';
 import 'progress_service.dart';
+import 'level_session_service.dart';
+import 'in_app_notification_service.dart';
 
 /// Idempotent upload queue. All game state is saved locally before this service
 /// is called; transient failures deliberately leave queued work untouched.
@@ -30,6 +33,29 @@ class SyncService {
     final user = CloudService.currentUser;
     if (client == null || user == null) return 0;
     final ownerId = user.id;
+
+    // Recover guest-owned local data into the signed-in namespace before the
+    // normal queue/snapshot flow. Both operations are idempotent and keep the
+    // original guest copy intact if the network is unavailable.
+    try {
+      await _progress.mergeGuestProgressLocally(accountId: ownerId);
+      if (CloudService.currentUser?.id != ownerId) return 0;
+      await _progress.syncGuestProgressImport();
+      if (CloudService.currentUser?.id != ownerId) return 0;
+    } catch (error, stack) {
+      debugPrint('GUEST PROGRESS RECOVERY DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    try {
+      if (CloudService.currentUser?.id != ownerId) return 0;
+      await LevelSessionService.instance.mergeGuestSessionToAccount();
+      if (CloudService.currentUser?.id != ownerId) return 0;
+      await LevelSessionService.instance.restoreCloudSession();
+    } catch (error, stack) {
+      debugPrint('CLOUD GAME SESSION RECOVERY DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+
     final queue = await _progress.pendingSync(scope: ownerId);
     // Never upload legacy/unowned entries or records created by another
     // account. They remain in their own local namespace for later recovery.
@@ -107,6 +133,17 @@ class SyncService {
         }
         final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
         if (data['ok'] == true && CloudService.currentUser?.id == ownerId) {
+          final earnedCoins = (data['reward_coins'] as num?)?.toInt() ?? 0;
+          if (earnedCoins > 0) {
+            unawaited(InAppNotificationService.add(
+              id: 'level-reward:$queueKey',
+              title: 'وصلت مكافأة المرحلة! 🪙',
+              body: 'أضاف الخادم $earnedCoins عملة إلى محفظتك.',
+              icon: '🪙',
+              action: 'home',
+              actionLabel: 'متابعة اللعب',
+            ));
+          }
           final alreadyCompleted = data['already_completed'] == true;
           await _progress.removePending(
             queueKey,
@@ -199,6 +236,9 @@ class SyncService {
       // An upload may have succeeded even if the follow-up snapshot is offline.
     }
     if (CloudService.currentUser?.id == ownerId) {
+      // Mirror the latest local draft after the cloud progress snapshot. A
+      // transient failure leaves the local session untouched for retry.
+      await LevelSessionService.instance.syncToCloud();
       CloudService.progressRevisionNotifier.value++;
     }
     return synced;
