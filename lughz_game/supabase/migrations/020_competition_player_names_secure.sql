@@ -68,6 +68,16 @@ as $function$
         where s.player_id = p.id
           and e.is_published = true
       )
+
+      -- Season leaderboards are also public competition surfaces. Reveal a
+      -- display name only when the player has a result in a published season.
+      or exists (
+        select 1
+        from public.season_results as r
+        join public.seasons as season on season.id = r.season_id
+        where r.player_id = p.id
+          and season.is_published = true
+      )
     )
   order by p.id
   limit 500;

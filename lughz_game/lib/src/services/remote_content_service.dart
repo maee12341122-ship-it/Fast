@@ -124,12 +124,24 @@ class RemoteContentService {
         }
       }
 
-      final levelRows = await client
-          .from('levels')
-          .select('id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,hint_first,hint_second,is_live_managed')
-          .eq('is_published', true)
-          .order('world_id')
-          .order('level_number');
+      // PostgREST may cap a response at the configured row limit. Read
+      // every published level in bounded, deterministically ordered pages.
+      const pageSize = 500;
+      final levelRows = <dynamic>[];
+      var offset = 0;
+      while (true) {
+        final page = await client
+            .from('levels')
+            .select('id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,hint_first,hint_second,is_live_managed')
+            .eq('is_published', true)
+            .order('world_id')
+            .order('level_number')
+            .order('id')
+            .range(offset, offset + pageSize - 1);
+        levelRows.addAll(page);
+        if (page.length < pageSize) break;
+        offset += pageSize;
+      }
 
       for (final raw in levelRows) {
         final row = Map<String, dynamic>.from(raw as Map);

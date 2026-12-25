@@ -179,13 +179,21 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       final missingIds = profileIds.where((id) => !names.containsKey(id)).toList();
       if (missingIds.isNotEmpty) {
         try {
-          final profiles = await client.from('profiles')
-              .select('id,display_name').inFilter('id', missingIds);
-          for (final row in profiles as List) {
-            final item = Map<String, dynamic>.from(row as Map);
-            names[item['id'].toString()] = item['display_name']?.toString() ?? 'لاعب';
+          // This RPC returns display names only for players this account is
+          // allowed to identify (friends, challenges, matches, and public boards).
+          final publicNames = await client.rpc(
+            'get_competition_player_names_secure',
+            params: {'p_player_ids': missingIds},
+          );
+          for (final raw in publicNames as List) {
+            final item = Map<String, dynamic>.from(raw as Map);
+            names[item['player_id'].toString()] =
+                item['display_name']?.toString() ?? 'لاعب';
           }
-        } catch (_) {}
+        } catch (_) {
+          // Keep the competition usable with the neutral fallback name when
+          // migration 020 has not yet been applied or the network is offline.
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -375,13 +383,18 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
           .toSet().toList();
       if (missingIds.isNotEmpty) {
         try {
-          final profiles = await client.from('profiles').select('id,display_name')
-              .inFilter('id', missingIds);
-          for (final raw in profiles as List) {
+          final publicNames = await client.rpc(
+            'get_competition_player_names_secure',
+            params: {'p_player_ids': missingIds},
+          );
+          for (final raw in publicNames as List) {
             final profile = Map<String, dynamic>.from(raw as Map);
-            _names[profile['id'].toString()] = profile['display_name']?.toString() ?? 'لاعب';
+            _names[profile['player_id'].toString()] =
+                profile['display_name']?.toString() ?? 'لاعب';
           }
-        } catch (_) {}
+        } catch (_) {
+          // Missing names remain private and are displayed as the neutral label.
+        }
       }
       if (!mounted) return;
       setState(() {

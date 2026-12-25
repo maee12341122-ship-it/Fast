@@ -1,4 +1,4 @@
-# التشغيل والفحص والنشر — LUGHZ 2.6.0
+# التشغيل والفحص والنشر — LUGHZ 2.8.3+17
 
 ## 1) المتطلبات
 
@@ -40,11 +40,17 @@ flutter run \
 
 استخدم Publishable Key فقط في التطبيق. لا تضمّن `service_role` أو أسرار الخادم في أي dart-define أو ملف مصدر. يلزم إعداد OTP/SMTP وRLS وصلاحية المشرف وفق وثائق الحساب والإدارة.
 
-## 5) قاعدة البيانات — migration الإصدار 2.6.0
+## 5) قاعدة البيانات — migration 020
 
-هذا الإصدار يضيف `009_live_friend_matches.sql` فقط. خذ نسخة احتياطية، وطبّقه أولاً على staging بعد التأكد أن migrations `001` إلى `008` مطبقة. لا تعِد تشغيل `001` إلى `008` أو `007_catalogue_1000.sql` على قاعدة موجودة، ولا تعِد إدخال المراحل. لا يحذف migration 009 بيانات اللاعب أو المراحل. راجع `PHASE_14_LIVE_MATCHES_AR.md` واختبر RLS وRealtime قبل الإنتاج.
+يضيف هذا التحديث الدالة `get_competition_player_names_secure` من خلال الملف `supabase/migrations/020_competition_player_names_secure.sql`، حتى تعرض شاشة المنافسات أسماء اللاعبين المسموح بعرضها فقط دون قراءة ملفات `profiles` الخاصة بالآخرين مباشرة.
 
-لإنشاء قاعدة جديدة من الصفر، راجع `DATABASE_SETUP_AND_ADMIN_CMS_AR.md` و`SAFE_DATABASE_PATCH_AR.md` واتبع ترتيب migrations هناك بعد مراجعتها. لا تستخدم إجراءات إعداد القاعدة الجديدة على مشروع إنتاج قائم دون تشخيص مسبق.
+1. خذ نسخة احتياطية من قاعدة البيانات.
+2. تأكد أن migrations من `001` إلى `019` مطبقة بالفعل.
+3. افتح ملف migration `020_competition_player_names_secure.sql` في مستودع المشروع، وانسخ محتواه إلى SQL Editor في Supabase ثم نفّذه مرة واحدة.
+4. تحقق من وجود الدالة `public.get_competition_player_names_secure(uuid[])`.
+5. لا تعِد تشغيل migration `020` أو migrations السابقة على قاعدة إنتاج قائمة. لا يحذف هذا الترحيل بيانات اللاعبين أو المراحل.
+
+جرّب الترحيل أولاً على بيئة staging متى كانت متاحة. لإنشاء قاعدة جديدة من الصفر، راجع `DATABASE_SETUP_AND_ADMIN_CMS_AR.md` و`SAFE_DATABASE_PATCH_AR.md` واتبع ترتيب migrations كاملاً بعد مراجعته.
 
 ## 6) بناء Android APK / AAB
 
@@ -85,4 +91,4 @@ flutter build appbundle --release \
 - Hard يضيف ضغط وقت ونجمة سرعة؛ لا يغيّر معرّفات المراحل أو ينشئ محتوى أصعب تلقائياً.
 - المباريات المباشرة تقتصر حالياً على تحدي صديق مقبول وخمس مراحل؛ لا يوجد matchmaking عام.
 - نقاط الفعاليات تُمنح من نتائج المباريات المكتملة فقط للفعاليات المنشورة من النوع `live_match` أو `challenge`.
-- لم تُنفذ Flutter analyze/test أو بناء Android في بيئة تجهيز ZIP لعدم توفر Flutter/Dart SDK.
+- لم يُنفذ Flutter analyze أو flutter test أو بناء Android في بيئة تجهيز هذا التحديث لعدم توفر Flutter/Dart SDK؛ يجب انتظار نجاح هذه الخطوات في Codemagic قبل نشر إصدار عام.
