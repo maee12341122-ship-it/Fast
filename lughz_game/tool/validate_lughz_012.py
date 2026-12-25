@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static safety and feature preflight for LUGHZ 2.8.2+16.
+"""Static safety and feature preflight for LUGHZ 2.8.4+18.
 
 This is intentionally not a substitute for Dart analysis, Flutter tests,
 PostgreSQL migration execution, AdMob SSV integration tests, or Android builds.
@@ -87,7 +87,8 @@ legacy_progress_migration = progress.split('static const _completedKey', 1)[0]
 sync = (ROOT / 'lib/src/services/sync_service.dart').read_text(encoding='utf-8')
 check('012 is a single transaction with balanced dollar quotes', sql.count('$$') % 2 == 0 and len(re.findall(r'(?im)^begin;\s*$', sql)) == 1 and len(re.findall(r'(?im)^commit;\s*$', sql)) == 1)
 check('new wallet defaults and auth bootstrap start at zero', 'alter column coins set default 0' in sql and sql.count('values (new.id, 0)') >= 2)
-check('solo completion path does not award coins', "'reward', 0" in sql and "'coins'," in sql and 'spendCoins' in progress and 'async => false' in progress)
+sql021 = (ROOT / 'supabase/migrations/021_rewards_recovery_sessions.sql').read_text(encoding='utf-8')
+check('solo completion pays configured coins once and replays do not pay twice', 'v_reward_coins' in sql021 and 'level_completion' in sql021 and 'already_completed' in sql021 and 'spendCoins' in progress and 'async => false' in progress)
 check('solo XP formula is independent of legacy coin reward column', 'v_xp := 10' in sql and 'coalesce(p_reward,' not in sql and '10 + difficulty * 2 + starsEarned * 2' in progress)
 check('competition points are separate from XP and coin wallet', 'competition_points bigint' in sql and 'leaderboard_global' in sql and 'competitive_match_awards' in sql)
 check('competitive match payouts are unique per player and match', 'primary key (match_id, player_id)' in sql and 'on conflict (match_id, player_id) do nothing' in sql)
@@ -156,7 +157,7 @@ check('Flutter uses secure relationship RPCs instead of direct inserts', 'send_f
 check('app startup never calls a player-data reset and still syncs', 'PlayerDataResetService' not in main and 'await SyncService().syncPending()' in main and 'allowSync' not in main)
 check('retired reset service is a non-destructive compatibility shim', 'static Future<bool> resetOnce() async => false' in reset_service and 'SharedPreferences' not in reset_service and 'remove(' not in reset_service)
 check('legacy guest progress is imported without deleting original values', '_migrateLegacyGuestProgress' in progress and 'lughz_legacy_guest_progress_migrated_v2' in progress and "if (activeScope == 'guest_device')" in progress and '.remove(' not in legacy_progress_migration and 'lughz_progress_v2_guest_device_' in progress)
-check('legacy progress is never copied into a signed-in account', "activeScope == 'guest_device'" in progress and 'lughz_progress_v2_${scope}_' in progress)
+check('guest progress is merged per account while the source backup is retained', 'mergeGuestProgressLocally' in progress and 'syncGuestProgressImport' in progress and 'guest_device' in progress and 'remove(_guestImportPendingKey)' in progress)
 check('live matches restore submissions and use the existing expired-match finalizer', 'live_match_submissions' in (ROOT / 'lib/src/screens/live_match_screen.dart').read_text(encoding='utf-8') and 'finalize_expired_live_match' in (ROOT / 'lib/src/screens/live_match_screen.dart').read_text(encoding='utf-8'))
 check('friend challenge lets the server select its actual five match levels', "'p_level_id': null" in competition)
 check('global player rank is queried independently of the first leaderboard page', "eq('player_id', user.id).maybeSingle()" in competition and 'myStanding = ownBoardRow' in competition)
