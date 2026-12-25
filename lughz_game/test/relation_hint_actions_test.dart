@@ -5,6 +5,7 @@ import 'package:lughz/src/content.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/screens/challenge_engine.dart';
 import 'package:lughz/src/screens/relation_engine.dart';
+import 'package:lughz/src/services/game_settings_service.dart';
 import 'package:lughz/src/services/hint_service.dart';
 import 'package:lughz/src/services/level_session_service.dart';
 import 'package:lughz/src/theme.dart';
@@ -66,8 +67,14 @@ void main() {
   }
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    await HintService.instance.resetForTesting();
+    // Keep this suite deterministic and fully offline: no AdMob/audio/haptics
+    // plugins and no signed-in Supabase heart reservation calls.
+    SharedPreferences.setMockInitialValues({
+      'lughz_settings_sound_v1': false,
+      'lughz_settings_vibration_v1': false,
+    });
+    GameSettingsService.resetForTesting();
+    await HintService.instance.resetForTesting(scope: 'guest_device');
   });
 
   testWidgets('common-link first hint crosses out one wrong option once',
