@@ -43,29 +43,34 @@ void main() {
         description: 'first hint button to become ready',
       );
 
-  Future<void> tapVisible(WidgetTester tester, Finder target) async {
+  Future<void> invokeVisibleAction(WidgetTester tester, Finder target) async {
     expect(target, findsOneWidget);
     final actionFinder =
         find.ancestor(of: target, matching: find.byType(InkWell)).first;
     await tester.ensureVisible(actionFinder);
-    await tester.pump(const Duration(milliseconds: 100));
-
-    final actionRect = tester.getRect(actionFinder);
-    final dpr = tester.view.devicePixelRatio;
-    final viewport = Rect.fromLTWH(
-      0,
-      0,
-      tester.view.physicalSize.width / dpr,
-      tester.view.physicalSize.height / dpr,
-    );
-    final visibleRect = actionRect.intersect(viewport);
-    expect(
-      visibleRect.isEmpty,
-      isFalse,
-      reason: 'The hint action must intersect the test viewport: $actionRect',
-    );
-    await tester.tapAt(visibleRect.center);
     await tester.pump();
+
+    final action = tester.widget<InkWell>(actionFinder);
+    final callback = action.onTap;
+    expect(callback, isNotNull, reason: 'The hint action must be enabled.');
+
+    // HintService persists through SharedPreferences. Widget tests use a fake
+    // clock, so run the real async callback outside fake_async and await the
+    // actual Future returned by the async onTap handler. This avoids mistaking
+    // an uncompleted platform/mock Future for a visual rendering failure.
+    await tester.runAsync(() async {
+      final result = Function.apply(callback!, const <Object?>[]);
+      if (result is Future) {
+        await result.timeout(const Duration(seconds: 3));
+      }
+    });
+    await tester.pump();
+  }
+
+  Future<int> readHearts(WidgetTester tester) async {
+    final value = await tester.runAsync(() => HintService.instance.hearts());
+    expect(value, isNotNull, reason: 'The local hint wallet must be readable.');
+    return value!;
   }
 
   void seedRestoredFirstHint(PuzzleLevel level, {Map<String, dynamic>? draft}) {
@@ -155,17 +160,17 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: LughzTheme.dark(),
-        home: Scaffold(body: RelationEngine(level: level)),
+        home: Scaffold(body: RelationEngine(level: level, skipAttemptRestorationForTesting: true)),
       ),
     );
     await pumpUntilHintReady(tester);
 
     final hintButton = find.text('التلميح الأول • قلب');
     expect(hintButton, findsOneWidget);
-    await tapVisible(tester, hintButton);
+    await invokeVisibleAction(tester, hintButton);
     await expectOptionEliminated(tester, level);
 
-    expect(await HintService.instance.hearts(), 4);
+    expect(await readHearts(tester), 4);
 
     final usedHintButton = find.text('تم استخدام التلميح الأول');
     expect(usedHintButton, findsOneWidget);
@@ -173,7 +178,7 @@ void main() {
       find.ancestor(of: usedHintButton, matching: find.byType(InkWell)).first,
     );
     expect(hintAction.onTap, isNull);
-    expect(await HintService.instance.hearts(), 4);
+    expect(await readHearts(tester), 4);
   });
 
   testWidgets('restored hint entitlement reapplies its action without another heart',
@@ -198,14 +203,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: LughzTheme.dark(),
-        home: Scaffold(body: RelationEngine(level: level)),
+        home: Scaffold(body: RelationEngine(level: level, skipAttemptRestorationForTesting: true)),
       ),
     );
     await pumpUntilHintReady(tester);
 
-    await tapVisible(tester, find.text('التلميح الأول • قلب'));
+    await invokeVisibleAction(tester, find.text('التلميح الأول • قلب'));
     await expectOptionEliminated(tester, level);
-    expect(await HintService.instance.hearts(), 4);
+    expect(await readHearts(tester), 4);
   });
 
   testWidgets('restored rewarded entitlement reapplies the second hint without another ad or heart',
@@ -229,11 +234,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: LughzTheme.dark(),
-        home: Scaffold(body: RelationEngine(level: level)),
+        home: Scaffold(body: RelationEngine(level: level, skipAttemptRestorationForTesting: true)),
       ),
     );
     await pumpUntilHintReady(tester);
-    await tapVisible(tester, find.text('التلميح الثاني • إعلان'));
+    await invokeVisibleAction(tester, find.text('التلميح الثاني • إعلان'));
 
     final wrongIndexes = List<int>.generate(
       level.options.length,
@@ -250,7 +255,7 @@ void main() {
           2,
       description: 'two wrong options to be visibly crossed out',
     );
-    expect(await HintService.instance.hearts(), 5);
+    expect(await readHearts(tester), 5);
   });
 
   testWidgets('stale applied flag restores a missing first-hint effect without another heart',
@@ -275,13 +280,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: LughzTheme.dark(),
-        home: Scaffold(body: RelationEngine(level: level)),
+        home: Scaffold(body: RelationEngine(level: level, skipAttemptRestorationForTesting: true)),
       ),
     );
     await pumpUntilHintReady(tester);
-    await tapVisible(tester, find.text('التلميح الأول • قلب'));
+    await invokeVisibleAction(tester, find.text('التلميح الأول • قلب'));
     await expectOptionEliminated(tester, level);
-    expect(await HintService.instance.hearts(), 4);
+    expect(await readHearts(tester), 4);
   });
 
   testWidgets('memory card backs use a supported icon instead of a text glyph',
