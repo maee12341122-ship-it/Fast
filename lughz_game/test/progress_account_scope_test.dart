@@ -125,4 +125,45 @@ void main() {
     expect(prefs.getStringList('lughz_completed_levels_v1'), contains('PRIVATE-GUEST-LEVEL'));
     expect(prefs.getStringList('lughz_progress_v2_account-c_lughz_completed_levels_v1'), isNull);
   });
+
+  test('guest progress merges into the signed-in account without deleting the guest backup', () async {
+    SharedPreferences.setMockInitialValues({
+      'lughz_progress_v2_guest_device_lughz_completed_levels_v1': <String>['W01L02'],
+      'lughz_progress_v2_guest_device_lughz_stars_v1': jsonEncode({
+        'W01L01': 3,
+        'W01L02': 2,
+      }),
+      'lughz_progress_v2_guest_device_lughz_achievements_v1': <String>['first_step', 'explorer_10'],
+      'lughz_progress_v2_account-a_lughz_completed_levels_v1': <String>['W01L01'],
+      'lughz_progress_v2_account-a_lughz_stars_v1': jsonEncode({
+        'W01L01': 1,
+      }),
+      'lughz_progress_v2_account-b_lughz_completed_levels_v1': <String>['W02L01'],
+    });
+
+    final progress = ProgressService(scopeResolver: () => 'account-a');
+    final merged = await progress.mergeGuestProgressLocally(accountId: 'account-a');
+
+    expect(merged, 2);
+    expect(await progress.completed(scope: 'account-a'), {'W01L01', 'W01L02'});
+    expect(await progress.completed(scope: 'account-b'), {'W02L01'});
+
+    final prefs = await SharedPreferences.getInstance();
+    final stars = Map<String, dynamic>.from(jsonDecode(
+      prefs.getString('lughz_progress_v2_account-a_lughz_stars_v1')!,
+    ) as Map);
+    expect(stars, {'W01L01': 3, 'W01L02': 2});
+    expect(
+      prefs.getString('lughz_progress_v2_guest_device_lughz_completed_levels_v1'),
+      isNotNull,
+    );
+    expect(
+      prefs.getString('lughz_progress_v2_account-a_lughz_guest_import_pending_v1'),
+      contains('W01L02'),
+    );
+  });
+
 }
+
+// Regression coverage for account recovery: guest progress is merged into one
+// account by ID and best-stars, while the original guest backup stays intact.

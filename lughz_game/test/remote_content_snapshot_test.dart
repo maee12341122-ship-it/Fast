@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
+import 'package:lughz/src/bonus_crossword_levels.dart';
 import 'package:lughz/src/services/remote_content_service.dart';
 
 void main() {
@@ -14,7 +15,9 @@ void main() {
     RemoteContentService.captureBundledCatalogue();
 
     expect(worlds.length, worldCount);
-    expect(levels.length, levelCount);
+    expect(levels.length, levelCount + bundledPictureCrosswordLevels.length);
+    expect(levels.where((level) => bundledCrosswordStageIds.contains(level.id)).length, 3);
+    expect(levelsForWorld(20).length, 53);
   });
 
   test('nextPlayableLevel always returns a level', () {
