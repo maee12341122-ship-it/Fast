@@ -152,6 +152,7 @@ class PuzzleLevel {
     this.isRemote = false,
     this.secondHintText,
     this.imageUrl = '',
+    this.answerLength = 0,
   });
 
   final String id;
@@ -187,6 +188,9 @@ class PuzzleLevel {
   final String? secondHintText;
   /// Public HTTPS image used by image-and-question stages.
   final String imageUrl;
+  /// Public answer length for server-validated stages; the answer itself stays private.
+  final int answerLength;
+  int get solutionLength => answerLength > 0 ? answerLength : answer.runes.length;
 
   /// A second, stronger hint for the rewarded-hint slot. It narrows the
   /// reasoning path without directly exposing the answer. Content authors can
