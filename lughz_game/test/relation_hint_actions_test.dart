@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +9,6 @@ import 'package:lughz/src/screens/challenge_engine.dart';
 import 'package:lughz/src/screens/relation_engine.dart';
 import 'package:lughz/src/services/game_settings_service.dart';
 import 'package:lughz/src/services/hint_service.dart';
-import 'package:lughz/src/services/level_session_service.dart';
 import 'package:lughz/src/theme.dart';
 import 'package:lughz/src/widgets/puzzle_symbol.dart';
 
@@ -43,12 +44,45 @@ void main() {
 
   Future<void> tapVisible(WidgetTester tester, Finder target) async {
     expect(target, findsOneWidget);
-    // The relation board is taller than a phone viewport. A found widget may
-    // still be outside the hit-test area, so reveal it before tapping.
     await tester.ensureVisible(target);
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(target);
     await tester.pump();
+  }
+
+  void seedRestoredFirstHint(PuzzleLevel level, {Map<String, dynamic>? draft}) {
+    final values = <String, Object>{
+      'lughz_settings_sound_v1': false,
+      'lughz_settings_vibration_v1': false,
+      'lughz_hint_v2_first_guest_device': <String>[level.id],
+      'lughz_hint_v2_second_guest_device': <String>[],
+      'lughz_hint_v2_wallet_guest_device': jsonEncode({
+        'hearts': 4,
+        'nextHeartAt': null,
+      }),
+      'lughz_hint_v2_legacy_migrated_guest_device': true,
+    };
+    if (draft != null) {
+      values['lughz_level_draft_v1_guest_device_${level.id}'] =
+          jsonEncode(draft);
+    }
+    SharedPreferences.setMockInitialValues(values);
+    GameSettingsService.resetForTesting();
+  }
+
+  void seedRestoredSecondHint(PuzzleLevel level) {
+    SharedPreferences.setMockInitialValues({
+      'lughz_settings_sound_v1': false,
+      'lughz_settings_vibration_v1': false,
+      'lughz_hint_v2_first_guest_device': <String>[],
+      'lughz_hint_v2_second_guest_device': <String>[level.id],
+      'lughz_hint_v2_wallet_guest_device': jsonEncode({
+        'hearts': 5,
+        'nextHeartAt': null,
+      }),
+      'lughz_hint_v2_legacy_migrated_guest_device': true,
+    });
+    GameSettingsService.resetForTesting();
   }
 
   int firstWrongOption(PuzzleLevel level) => List<int>.generate(
@@ -77,8 +111,6 @@ void main() {
   }
 
   setUp(() async {
-    // Keep this suite deterministic and fully offline: no AdMob/audio/haptics
-    // plugins and no signed-in Supabase heart reservation calls.
     SharedPreferences.setMockInitialValues({
       'lughz_settings_sound_v1': false,
       'lughz_settings_vibration_v1': false,
@@ -134,9 +166,10 @@ void main() {
           item.correctChoice < item.options.length,
     );
 
-    // Simulate a player who paid for the hint before the visual draft was saved.
-    expect(await HintService.instance.unlockFirstHint(level.id), isTrue);
-    expect(await HintService.instance.hearts(), 4);
+    // Simulate a previously purchased entitlement directly in the mocked
+    // persistence layer. The widget test must not await the wallet service
+    // before its first pump (that can stall the fake-async test clock).
+    seedRestoredFirstHint(level);
 
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
@@ -165,8 +198,9 @@ void main() {
           item.correctChoice < item.options.length,
     );
 
-    expect(await HintService.instance.grantRewardedSecondHint(level.id), isTrue);
-    expect(await HintService.instance.hearts(), 5);
+    // Restore the server-confirmed rewarded entitlement from local storage;
+    // do not invoke the asynchronous grant flow during widget-test setup.
+    seedRestoredSecondHint(level);
 
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
@@ -209,9 +243,7 @@ void main() {
           item.correctChoice < item.options.length,
     );
 
-    expect(await HintService.instance.unlockFirstHint(level.id), isTrue);
-    expect(await HintService.instance.hearts(), 4);
-    await LevelSessionService.instance.saveDraft(level.id, {
+    seedRestoredFirstHint(level, draft: {
       'firstHintApplied': true,
       'hintEliminatedOptions': <int>[],
     });
