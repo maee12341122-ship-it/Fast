@@ -349,6 +349,35 @@ class HintService {
   }
 
   /// Pulls account entitlements and heart balance after login/sync.
+  /// Copies only the guest entitlements associated with recovered stages
+  /// into the signed-in device namespace. The account heart balance is not
+  /// overwritten, and this local import does not charge a second heart.
+  Future<void> mergeGuestEntitlementsIntoAccount({
+    required Iterable<String> levelIds,
+    required String accountId,
+  }) async {
+    final ownerId = accountId.trim();
+    if (ownerId.isEmpty || ownerId == 'guest_device') return;
+    final ids = levelIds.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    if (ids.isEmpty) return;
+
+    final first = <String>[];
+    for (final id in ids) {
+      if (await hasFirstHint(id, scope: 'guest_device')) first.add(id);
+    }
+    if (first.isEmpty) return;
+    // Only the heart-backed first hint is imported as an account entitlement.
+    // Rewarded second hints remain represented by the saved board draft; they
+    // are not promoted to a verified account ad reward by a local guest copy.
+    await mergeCloudState(
+      firstHints: first,
+      secondHints: const <String>[],
+      hearts: null,
+      nextHeartAt: null,
+      scope: ownerId,
+    );
+  }
+
   Future<void> mergeCloudState({
     required List<String> firstHints,
     required List<String> secondHints,

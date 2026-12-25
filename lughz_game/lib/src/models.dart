@@ -125,6 +125,142 @@ class PairItem {
   final String right;
 }
 
+enum CrosswordDirection { across, down }
+
+/// One playable word in an intersecting picture-crossword board.
+/// Column zero is the right-most column (Arabic reading direction).
+class CrosswordEntry {
+  const CrosswordEntry({
+    required this.id,
+    required this.row,
+    required this.column,
+    required this.direction,
+    required this.answer,
+    required this.clue,
+  });
+
+  final String id;
+  final int row;
+  final int column;
+  final CrosswordDirection direction;
+  final String answer;
+  final String clue;
+
+  int get length => answer.runes.length;
+
+  CrosswordCellPosition cellAt(int index) => direction == CrosswordDirection.across
+      ? CrosswordCellPosition(row, column + index)
+      : CrosswordCellPosition(row + index, column);
+}
+
+class CrosswordCellPosition {
+  const CrosswordCellPosition(this.row, this.column);
+  final int row;
+  final int column;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CrosswordCellPosition &&
+      row == other.row && column == other.column;
+
+  @override
+  int get hashCode => Object.hash(row, column);
+}
+
+/// Layout and reusable letter bank for a complete, intersecting crossword.
+/// Answers are part of bundled offline stages; CMS stages should publish only
+/// geometry/clues and keep accepted answers in private.level_answers.
+class CrosswordLayout {
+  const CrosswordLayout({
+    required this.rows,
+    required this.columns,
+    required this.entries,
+    required this.letterBank,
+  });
+
+  final int rows;
+  final int columns;
+  final List<CrosswordEntry> entries;
+  final List<String> letterBank;
+
+  String get canonicalAnswer => entries.map((entry) => entry.answer).join();
+
+  /// Validates the complete board before it is shown to a player.
+  /// Every answer must fit inside the grid, share matching letters at every
+  /// crossing, be connected to the other entries, and be formable from the
+  /// reusable letter bank. This catches content-authoring mistakes early.
+  bool get hasValidDimensions {
+    if (rows <= 0 || rows > 12 || columns <= 0 || columns > 12 ||
+        entries.length < 2 || letterBank.isEmpty) {
+      return false;
+    }
+
+    final ids = <String>{};
+    final cellLetters = <CrosswordCellPosition, String>{};
+    final cellOwners = <CrosswordCellPosition, Set<String>>{};
+    final graph = <String, Set<String>>{};
+    final available = <String, int>{};
+    for (final letter in letterBank) {
+      available.update(letter, (count) => count + 1, ifAbsent: () => 1);
+    }
+
+    for (final entry in entries) {
+      if (entry.id.trim().isEmpty || !ids.add(entry.id) ||
+          entry.clue.trim().isEmpty || entry.length < 2) {
+        return false;
+      }
+      graph[entry.id] = <String>{};
+      final needed = <String, int>{};
+      final runes = entry.answer.runes.toList();
+      for (var index = 0; index < runes.length; index++) {
+        final position = entry.cellAt(index);
+        if (position.row < 0 || position.row >= rows ||
+            position.column < 0 || position.column >= columns) {
+          return false;
+        }
+        final letter = String.fromCharCode(runes[index]);
+        final oldLetter = cellLetters[position];
+        if (oldLetter != null && oldLetter != letter) return false;
+        cellLetters[position] = letter;
+        final owners = cellOwners.putIfAbsent(position, () => <String>{});
+        for (final owner in owners) {
+          graph[entry.id]!.add(owner);
+          graph[owner]!.add(entry.id);
+        }
+        owners.add(entry.id);
+        needed.update(letter, (count) => count + 1, ifAbsent: () => 1);
+      }
+      for (final item in needed.entries) {
+        if ((available[item.key] ?? 0) < item.value) return false;
+      }
+    }
+
+    // Every word must cross at least one other word, and no disconnected
+    // group of slots may masquerade as one crossword board.
+    if (graph.values.any((neighbours) => neighbours.isEmpty)) return false;
+    final reached = <String>{entries.first.id};
+    final pending = <String>[entries.first.id];
+    while (pending.isNotEmpty) {
+      final current = pending.removeLast();
+      for (final neighbour in graph[current] ?? const <String>{}) {
+        if (reached.add(neighbour)) pending.add(neighbour);
+      }
+    }
+    return reached.length == entries.length;
+  }
+
+  Map<CrosswordCellPosition, String> get answerGrid {
+    final cells = <CrosswordCellPosition, String>{};
+    for (final entry in entries) {
+      final runes = entry.answer.runes.toList();
+      for (var index = 0; index < runes.length; index++) {
+        cells[entry.cellAt(index)] = String.fromCharCode(runes[index]);
+      }
+    }
+    return cells;
+  }
+}
+
 class PuzzleLevel {
   const PuzzleLevel({
     required this.id,
@@ -153,6 +289,7 @@ class PuzzleLevel {
     this.secondHintText,
     this.imageUrl = '',
     this.answerLength = 0,
+    this.crosswordLayout,
   });
 
   final String id;
@@ -190,6 +327,7 @@ class PuzzleLevel {
   final String imageUrl;
   /// Public answer length for server-validated stages; the answer itself stays private.
   final int answerLength;
+  final CrosswordLayout? crosswordLayout;
   int get solutionLength => answerLength > 0 ? answerLength : answer.runes.length;
 
   /// A second, stronger hint for the rewarded-hint slot. It narrows the

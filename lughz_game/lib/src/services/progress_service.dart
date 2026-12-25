@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:math' show max;
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,6 +99,7 @@ class ProgressService {
   static const _syncedLocalStarsKey = 'lughz_synced_local_stars_v1';
   static const _achievementKey = 'lughz_achievements_v1';
   static const _noHintLevelsKey = 'lughz_no_hint_levels_v1';
+  static const _guestImportedQueueKeysKey = 'lughz_guest_imported_queue_keys_v1';
   static const _guestImportPendingKey = 'lughz_guest_import_pending_v1';
   static const _guestImportFingerprintKey = 'lughz_guest_import_fingerprint_v1';
 
@@ -792,6 +794,171 @@ class ProgressService {
     await p.setString(_syncedKey, DateTime.now().toUtc().toIso8601String());
   }
 
+  /// Imports locally saved guest progress into the signed-in account.
+  ///
+  /// The guest copy is deliberately retained. Queue entries are re-owned by
+  /// the account and remain subject to the same server answer/proof checks as
+  /// ordinary offline progress. Repeated calls are idempotent and merge XP by
+  /// the maximum queue reward rather than adding the same reward twice.
+  Future<void> mergeGuestProgressIntoAccount({String? accountId}) async {
+    final ownerId = (accountId ?? CloudService.currentUser?.id ?? '').trim();
+    if (ownerId.isEmpty || ownerId == 'guest_device') return;
+
+    final guest = await _preferences(scope: 'guest_device');
+    final account = await _preferences(scope: ownerId);
+
+    // Merge completed stage IDs and best stars monotonically.
+    final completed = (account.getStringList(_completedKey) ?? <String>[]).toSet()
+      ..addAll(guest.getStringList(_completedKey) ?? const <String>[]);
+    await account.setStringList(_completedKey, completed.toList()..sort());
+
+    Map<String, dynamic> decodeMap(String? raw) {
+      if (raw == null || raw.isEmpty) return <String, dynamic>{};
+      try {
+        return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+
+    final accountStars = decodeMap(account.getString(_starsKey));
+    final guestStars = decodeMap(guest.getString(_starsKey));
+    for (final entry in guestStars.entries) {
+      final incoming = (entry.value as num?)?.toInt() ?? 0;
+      final existing = (accountStars[entry.key] as num?)?.toInt() ?? 0;
+      if (incoming > existing) accountStars[entry.key] = incoming.clamp(0, 3);
+    }
+    if (accountStars.isNotEmpty) {
+      await account.setString(_starsKey, jsonEncode(accountStars));
+    }
+
+    final achievements = (account.getStringList(_achievementKey) ?? <String>[]).toSet()
+      ..addAll(guest.getStringList(_achievementKey) ?? const <String>[]);
+    await account.setStringList(_achievementKey, achievements.toList()..sort());
+
+    final noHintLevels = (account.getStringList(_noHintLevelsKey) ?? <String>[]).toSet()
+      ..addAll(guest.getStringList(_noHintLevelsKey) ?? const <String>[]);
+    await account.setStringList(_noHintLevelsKey, noHintLevels.toList()..sort());
+
+    final guestStreak = guest.getInt(_streakKey) ?? 0;
+    final accountStreak = account.getInt(_streakKey) ?? 0;
+    if (guestStreak > accountStreak) {
+      await account.setInt(_streakKey, guestStreak);
+    }
+    final guestLastDay = guest.getString(_lastDayKey) ?? '';
+    final accountLastDay = account.getString(_lastDayKey) ?? '';
+    if (guestLastDay.compareTo(accountLastDay) > 0) {
+      await account.setString(_lastDayKey, guestLastDay);
+    }
+
+    // Preserve the current daily/weekly counters using set union, never sum
+    // duplicated IDs from the two local namespaces.
+    final guestDaily = await dailyState(scope: 'guest_device');
+    final accountDaily = await dailyState(scope: ownerId);
+    if (guestDaily['day'] == accountDaily['day']) {
+      final dailyIds = _activityIds(accountDaily, 'completedIds', 'solved', 'legacy_daily_solved_')
+        ..addAll(_activityIds(guestDaily, 'completedIds', 'solved', 'legacy_daily_solved_'));
+      final noHintIds = _activityIds(accountDaily, 'withoutHintIds', 'withoutHint', 'legacy_daily_no_hint_')
+        ..addAll(_activityIds(guestDaily, 'withoutHintIds', 'withoutHint', 'legacy_daily_no_hint_'));
+      final claimed = (accountDaily['claimed'] as List? ?? const []).whereType<String>().toSet()
+        ..addAll((guestDaily['claimed'] as List? ?? const []).whereType<String>());
+      accountDaily['completedIds'] = dailyIds.toList()..sort();
+      accountDaily['withoutHintIds'] = noHintIds.toList()..sort();
+      accountDaily['solved'] = dailyIds.length;
+      accountDaily['withoutHint'] = noHintIds.length;
+      accountDaily['claimed'] = claimed.toList()..sort();
+      accountDaily['hints'] = max((accountDaily['hints'] as num?)?.toInt() ?? 0,
+          (guestDaily['hints'] as num?)?.toInt() ?? 0);
+      accountDaily['coinsEarned'] = max(
+          (accountDaily['coinsEarned'] as num?)?.toInt() ?? 0,
+          (guestDaily['coinsEarned'] as num?)?.toInt() ?? 0);
+      accountDaily['challengeLevelId'] ??= guestDaily['challengeLevelId'];
+      await account.setString(_dailyKey, jsonEncode(accountDaily));
+    } else if ((guestDaily['day']?.toString() ?? '')
+        .compareTo(accountDaily['day']?.toString() ?? '') > 0) {
+      await account.setString(_dailyKey, jsonEncode(guestDaily));
+    }
+
+    final guestWeekly = await weeklyState(scope: 'guest_device');
+    final accountWeekly = await weeklyState(scope: ownerId);
+    if (guestWeekly['week'] == accountWeekly['week']) {
+      final weeklyIds = _activityIds(accountWeekly, 'completedIds', 'solved', 'legacy_weekly_solved_')
+        ..addAll(_activityIds(guestWeekly, 'completedIds', 'solved', 'legacy_weekly_solved_'));
+      final noHintWeeklyIds = _activityIds(accountWeekly, 'withoutHintIds', 'withoutHint', 'legacy_weekly_no_hint_')
+        ..addAll(_activityIds(guestWeekly, 'withoutHintIds', 'withoutHint', 'legacy_weekly_no_hint_'));
+      final claimed = (accountWeekly['claimed'] as List? ?? const []).whereType<String>().toSet()
+        ..addAll((guestWeekly['claimed'] as List? ?? const []).whereType<String>());
+      accountWeekly['completedIds'] = weeklyIds.toList()..sort();
+      accountWeekly['withoutHintIds'] = noHintWeeklyIds.toList()..sort();
+      accountWeekly['solved'] = weeklyIds.length;
+      accountWeekly['withoutHint'] = noHintWeeklyIds.length;
+      accountWeekly['claimed'] = claimed.toList()..sort();
+      accountWeekly['coinsEarned'] = max(
+          (accountWeekly['coinsEarned'] as num?)?.toInt() ?? 0,
+          (guestWeekly['coinsEarned'] as num?)?.toInt() ?? 0);
+      await account.setString(_weeklyKey, jsonEncode(accountWeekly));
+    } else if ((guestWeekly['week']?.toString() ?? '')
+        .compareTo(accountWeekly['week']?.toString() ?? '') > 0) {
+      await account.setString(_weeklyKey, jsonEncode(guestWeekly));
+    }
+
+    // Merge offline operations. When both namespaces contain the same daily
+    // operation, retain the larger XP/stars reward and avoid a duplicate item.
+    final guestQueue = await pendingSync(scope: 'guest_device');
+    final accountQueue = await pendingSync(scope: ownerId);
+    final importedKeys = (account.getStringList(_guestImportedQueueKeysKey) ?? <String>[]).toSet();
+    final queueIndexes = <String, int>{};
+    for (var index = 0; index < accountQueue.length; index++) {
+      final key = accountQueue[index]['queueKey']?.toString() ?? '';
+      if (key.isNotEmpty) queueIndexes[key] = index;
+    }
+    var additionalXp = 0;
+    for (final guestItem in guestQueue) {
+      final type = guestItem['type']?.toString() ?? 'level';
+      final levelId = guestItem['levelId']?.toString() ?? '';
+      final missionCode = guestItem['missionCode']?.toString() ?? '';
+      final activityDate = guestItem['activityDate']?.toString() ?? '';
+      final weekStart = guestItem['weekStart']?.toString() ?? '';
+      final fallbackKey = switch (type) {
+        'mission' => 'mission:$missionCode:$activityDate',
+        'weekly_mission' => 'weekly_mission:$missionCode:$weekStart',
+        _ => levelId.isEmpty ? '' : 'level:$levelId:$activityDate',
+      };
+      final key = guestItem['queueKey']?.toString() ?? fallbackKey;
+      if (key.isEmpty || !importedKeys.add(key)) continue;
+      final existingIndex = queueIndexes[key];
+      if (existingIndex == null) {
+        final copy = Map<String, dynamic>.from(guestItem)..['ownerId'] = ownerId;
+        accountQueue.add(copy);
+        queueIndexes[key] = accountQueue.length - 1;
+        additionalXp += (copy['xpEarned'] as num?)?.toInt() ?? 0;
+      } else {
+        final existing = accountQueue[existingIndex];
+        final oldXp = (existing['xpEarned'] as num?)?.toInt() ?? 0;
+        final newXp = (guestItem['xpEarned'] as num?)?.toInt() ?? 0;
+        if (newXp > oldXp) {
+          additionalXp += newXp - oldXp;
+          existing['xpEarned'] = newXp;
+        }
+        final oldStars = (existing['starsEarned'] as num?)?.toInt() ?? 0;
+        final newStars = (guestItem['starsEarned'] as num?)?.toInt() ?? 0;
+        if (newStars > oldStars) existing['starsEarned'] = newStars;
+        if (existing.containsKey('usedHint') && guestItem.containsKey('usedHint')) {
+          existing['usedHint'] = existing['usedHint'] == true && guestItem['usedHint'] == true;
+        }
+        existing.putIfAbsent('proof', () => guestItem['proof']);
+        existing.putIfAbsent('answer', () => guestItem['answer']);
+      }
+    }
+    if (additionalXp > 0) {
+      await account.setInt(_xpKey,
+          ((account.getInt(_xpKey) ?? 0) + additionalXp).clamp(0, 1 << 30).toInt());
+    }
+    await account.setString(_pendingKey, jsonEncode(accountQueue));
+    await account.setStringList(_guestImportedQueueKeysKey, importedKeys.toList()..sort());
+    CloudService.progressRevisionNotifier.value++;
+  }
+
   Future<void> resetForTesting() async {
     final p = await _preferences();
     for (final key in [
@@ -812,7 +979,8 @@ class ProgressService {
       _syncedLocalXpKey,
       _syncedLocalStarsKey,
       _achievementKey,
-      _noHintLevelsKey
+      _noHintLevelsKey,
+      _guestImportedQueueKeysKey,
     ]) {
       await p.remove(key);
     }

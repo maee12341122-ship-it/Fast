@@ -34,10 +34,36 @@ class RemoteContentService {
         ),
       ];
       _levelsSnapshot = List<PuzzleLevel>.unmodifiable(allBundled);
+      final updatedWorlds = _worldsSnapshot!.map((world) {
+        final count = allBundled.where((level) => level.world == world.id).length;
+        return WorldInfo(
+          id: world.id,
+          name: world.name,
+          subtitle: world.subtitle,
+          emoji: world.emoji,
+          color: world.color,
+          levelCount: count,
+          unlockAfter: world.unlockAfter,
+          countryCode: world.countryCode,
+          countryName: world.countryName,
+          themeColorHex: world.themeColorHex,
+          sortOrder: world.sortOrder,
+          isRemote: world.isRemote,
+        );
+      }).toList();
+      _worldsSnapshot = List<WorldInfo>.unmodifiable(updatedWorlds);
+      worlds
+        ..clear()
+        ..addAll(updatedWorlds);
       levels
         ..clear()
         ..addAll(allBundled);
     }
+  }
+
+  static List<WorldInfo> get _bundledWorlds {
+    captureBundledCatalogue();
+    return _worldsSnapshot ?? const <WorldInfo>[];
   }
 
   static List<PuzzleLevel> get _bundledLevels {

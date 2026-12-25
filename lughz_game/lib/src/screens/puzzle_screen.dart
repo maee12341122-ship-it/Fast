@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../widgets/puzzle_symbol.dart';
 import '../widgets/player_economy_bar.dart';
 import 'challenge_engine.dart';
+import 'crossword_grid_engine.dart';
 import 'remote_puzzle_screen.dart';
 import 'relation_engine.dart';
 
@@ -123,6 +124,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     }
     _draftReady = true;
     setState(() {});
+    _saveDraft();
     unawaited(LevelSessionService.instance.activate(widget.level.id));
   }
 
@@ -142,7 +144,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     final second = await HintService.instance.hasSecondHint(widget.level.id);
     if (!mounted) return;
     _secondHintUnlocked = second;
-    _hintShown = first || second;
+    // A guest draft can be imported into an account namespace. Preserve the
+    // already-applied visual hint even when the new account has no separate
+    // entitlement row for that same device-local action.
+    _hintShown = first || second || _firstHintApplied || _secondHintApplied ||
+        _hintRevealedLetterIndexes.isNotEmpty;
     // Entitlement and visual application are deliberately separate. The
     // draft flags are trusted only when their corresponding revealed letters
     // were restored above.
@@ -443,6 +449,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     };
     final useEngine = engineTypes.contains(level.type);
     final useRelationEngine = RelationEngine.handledTypes.contains(level.type);
+    final useCrosswordGrid = level.crosswordLayout != null;
     final levelPosition = levels.indexOf(level) + 1;
     final overallProgress = levelPosition <= 0 ? 0.0 : levelPosition / levels.length;
 
@@ -458,7 +465,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
               ? ChallengeEngine(level: level)
               : useRelationEngine
                   ? RelationEngine(level: level)
-                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  : useCrosswordGrid
+                      ? CrosswordGridEngine(level: level)
+                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Expanded(child: Row(children: [
                       Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: LughzTheme.violet.withOpacity(.16), borderRadius: BorderRadius.circular(14)), child: Text('${level.type.icon} ${level.type.label}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
@@ -535,7 +544,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
         ),
       ),
     );
-    return useEngine || useRelationEngine
+    return useEngine || useRelationEngine || useCrosswordGrid
         ? scaffold
         : WillPopScope(onWillPop: _confirmExit, child: scaffold);
   }

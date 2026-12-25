@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lughz/src/bonus_crossword_levels.dart';
+import 'package:lughz/src/screens/crossword_grid_engine.dart';
+import 'package:lughz/src/services/hint_service.dart';
+import 'package:lughz/src/services/rewarded_hint_ads.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final hints = HintService.instance;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await hints.resetForTesting();
+  });
+
+  testWidgets('first crossword hint consumes one heart and shares its letter at crossings',
+      (tester) async {
+    final level = bundledPictureCrosswordLevels.first;
+    final layout = level.crosswordLayout!;
+    final anchor = layout.entries.first;
+    final crossingIndex = List<int>.generate(anchor.length, (index) => index)
+        .firstWhere((index) => layout.entries.skip(1).any((other) =>
+            List<int>.generate(other.length, (i) => i)
+                .any((i) => other.cellAt(i) == anchor.cellAt(index))));
+    final position = anchor.cellAt(crossingIndex);
+    final crossingEntry = layout.entries.skip(1).firstWhere((other) =>
+        List<int>.generate(other.length, (i) => i)
+            .any((i) => other.cellAt(i) == position));
+    final expectedLetter = String.fromCharCode(
+      anchor.answer.runes.elementAt(crossingIndex),
+    );
+    final cellFinder = find.byKey(ValueKey(
+      'crossword-cell-${position.row}-${position.column}',
+    ));
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: CrosswordGridEngine(level: level),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(await hints.hearts(), 5);
+    final hintButtons = find.byType(OutlinedButton);
+    expect(hintButtons, findsNWidgets(2));
+    await tester.tap(hintButtons.first);
+    await tester.pumpAndSettle();
+
+    expect(await hints.hearts(), 4);
+    expect(cellFinder, findsOneWidget);
+    await tester.ensureVisible(cellFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(cellFinder);
+    await tester.pumpAndSettle();
+
+    // The hinted anchor letter remains visible and locked when the crossing
+    // vertical word becomes active; it is not lost when selection changes.
+    final visibleLetter = find.descendant(
+      of: cellFinder,
+      matching: find.text(expectedLetter),
+    );
+    expect(visibleLetter, findsOneWidget);
+    expect(crossingEntry.answer.runes, isNotEmpty);
+    expect(await hints.hearts(), 4);
+
+    expect(tester.widget<OutlinedButton>(hintButtons.first).onPressed, isNull,
+        reason: 'first hint cannot be charged twice in the same stage');
+    expect(RewardedHintAds.canRequestAds, isFalse);
+    expect(tester.widget<OutlinedButton>(hintButtons.at(1)).onPressed, isNull,
+        reason: 'the second hint stays disabled while ads are not configured');
+  });
+}

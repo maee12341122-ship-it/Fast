@@ -55,10 +55,10 @@ class LevelSessionService {
     _scheduleCloudSync(levelId: id);
   }
 
-  Future<String?> activeLevelId() async {
-    final scope = _scope;
+  Future<String?> activeLevelId({String? scope}) async {
+    final ownerScope = scope ?? _scope;
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_activeKey(scope));
+    return prefs.getString(_activeKey(ownerScope));
   }
 
   Future<void> saveDraft(String levelId, Map<String, dynamic> draft) async {
@@ -257,6 +257,40 @@ class LevelSessionService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Copies guest drafts into the signed-in account namespace without
+  /// overwriting an account draft or deleting the guest recovery copy.
+  Future<void> mergeGuestSessionIntoAccount({String? accountId}) async {
+    final ownerId = (accountId ?? CloudService.currentUser?.id ?? '').trim();
+    if (ownerId.isEmpty || ownerId == 'guest_device') return;
+
+    await _serializeWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final guestActiveKey = _activeKey('guest_device');
+      final accountActiveKey = _activeKey(ownerId);
+      final guestActive = prefs.getString(guestActiveKey);
+      if (guestActive != null &&
+          guestActive.trim().isNotEmpty &&
+          !prefs.containsKey(accountActiveKey)) {
+        await prefs.setString(accountActiveKey, guestActive);
+      }
+
+      final guestPrefix = 'lughz_level_draft_v1_guest_device_';
+      final accountPrefix = 'lughz_level_draft_v1_${ownerId}_';
+      final keys = prefs.getKeys()
+          .where((key) => key.startsWith(guestPrefix))
+          .toList(growable: false);
+      for (final key in keys) {
+        final suffix = key.substring(guestPrefix.length);
+        final targetKey = '$accountPrefix$suffix';
+        if (prefs.containsKey(targetKey)) continue;
+        final draft = prefs.getString(key);
+        if (draft != null && draft.isNotEmpty) {
+          await prefs.setString(targetKey, draft);
+        }
+      }
+    });
   }
 
   Future<void> clearActive({String? expectedLevelId}) async {

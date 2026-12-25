@@ -17,6 +17,7 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
   final service = ProgressService();
   Set<String> completed = {};
   PuzzleType? filter;
+  bool pictureCrosswordFilter = false;
   String loadError = '';
   bool loading = true;
 
@@ -45,12 +46,17 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
     final allItems = levelsForWorld(widget.world.id).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
     final typeCounts = <PuzzleType, int>{};
-    for (final item in allItems) {
+    for (final item in allItems.where((level) => level.crosswordLayout == null)) {
       typeCounts[item.type] = (typeCounts[item.type] ?? 0) + 1;
     }
-    final items = filter == null
-        ? allItems
-        : allItems.where((level) => level.type == filter).toList();
+    final pictureCrosswordCount =
+        allItems.where((level) => level.crosswordLayout != null).length;
+    final items = pictureCrosswordFilter
+        ? allItems.where((level) => level.crosswordLayout != null).toList()
+        : filter == null
+            ? allItems
+            : allItems.where((level) =>
+                level.type == filter && level.crosswordLayout == null).toList();
     final done = allItems.where((e) => completed.contains(e.id)).length;
     final progress = allItems.isEmpty ? 0.0 : done / allItems.length;
 
@@ -82,7 +88,7 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
                 height: 112,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: typeCounts.length + 1,
+                  itemCount: typeCounts.length + 1 + (pictureCrosswordCount > 0 ? 1 : 0),
                   separatorBuilder: (_, __) => const SizedBox(width: 9),
                   itemBuilder: (context, index) {
                     if (index == 0) {
@@ -90,24 +96,52 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
                         title: 'كل الأنماط',
                         icon: '✨',
                         count: allItems.length,
-                        selected: filter == null,
+                        selected: filter == null && !pictureCrosswordFilter,
                         color: LughzTheme.gold,
-                        onTap: () => setState(() => filter = null),
+                        onTap: () => setState(() {
+                          filter = null;
+                          pictureCrosswordFilter = false;
+                        }),
                       );
                     }
-                    final type = typeCounts.keys.elementAt(index - 1);
+                    if (pictureCrosswordCount > 0 && index == 1) {
+                      return _ModeCard(
+                        title: 'شبكات صور متقاطعة',
+                        icon: '🧩',
+                        count: pictureCrosswordCount,
+                        selected: pictureCrosswordFilter,
+                        color: LughzTheme.mint,
+                        onTap: () => setState(() {
+                          filter = null;
+                          pictureCrosswordFilter = !pictureCrosswordFilter;
+                        }),
+                      );
+                    }
+                    final typeIndex = index - 1 - (pictureCrosswordCount > 0 ? 1 : 0);
+                    final type = typeCounts.keys.elementAt(typeIndex);
                     return _ModeCard(
                       title: type.label,
                       icon: type.icon,
                       count: typeCounts[type]!,
-                      selected: filter == type,
+                      selected: filter == type && !pictureCrosswordFilter,
                       color: widget.world.color,
-                      onTap: () => setState(() => filter = filter == type ? null : type),
+                      onTap: () => setState(() {
+                        pictureCrosswordFilter = false;
+                        filter = filter == type ? null : type;
+                      }),
                     );
                   },
                 ),
               ),
             const SizedBox(height: 18),
+            if (pictureCrosswordFilter)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'خمس شبكات مصورة متدرجة الصعوبة. اختر كلمة من الشبكة أو من قائمة التلميحات، ثم كوّنها من بنك الحروف. هذه تحديات إضافية لا تعيد قفل العوالم التي فتحتها.',
+                  style: TextStyle(color: LughzTheme.muted, fontSize: 12, height: 1.5),
+                ),
+              ),
             Row(children: [
               const Expanded(child: Text('مراحل العالم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
               Text('${items.where((e) => completed.contains(e.id)).length}/${items.length}', style: const TextStyle(color: LughzTheme.muted, fontWeight: FontWeight.w700)),

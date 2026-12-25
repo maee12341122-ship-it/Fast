@@ -264,6 +264,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     }
     _draftReady = true;
     setState(() {});
+    _saveDraft();
     unawaited(LevelSessionService.instance.activate(level.id));
   }
 
@@ -356,7 +357,9 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
     final second = await _progress.hasSecondHint(level.id);
     if (!mounted) return;
     _secondHintUnlocked = second;
-    _hintShown = first || second;
+    // Keep the local draft's already-applied hint after guest-to-account
+    // recovery, even if the entitlement was originally stored in guest scope.
+    _hintShown = first || second || _firstHintApplied || _secondHintApplied;
     // The draft, not the entitlement, decides whether the board action was
     // actually restored. This prevents a consumed hint from becoming a
     // disabled button while its visual effect is missing.

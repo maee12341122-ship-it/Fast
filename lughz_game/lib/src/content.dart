@@ -568,16 +568,27 @@ int? prerequisiteWorldId(int worldId) {
   return worlds.isEmpty || worldId <= worlds.first.id ? null : worldId - 1;
 }
 
-/// A world opens only after every level in its prerequisite world is complete.
+/// Crosswords numbered 51..55 are optional mastery challenges within each
+/// world. They are available after the original 50 stages but must not revoke
+/// an already-unlocked next world or block the main journey after stage 50.
+bool isWorldCrosswordBonus(PuzzleLevel level) =>
+    level.type == PuzzleType.crossword && level.number >= 51 && level.number <= 55;
+
+/// A world opens after its original 50-stage journey is complete. Optional
+/// crossword challenges never relock a world that a player already reached.
 bool isWorldUnlocked(int worldId, Set<String> completedIds) {
   final prerequisite = prerequisiteWorldId(worldId);
   if (prerequisite == null) return true;
-  final previous = levelsForWorld(prerequisite);
+  final previous = levelsForWorld(prerequisite)
+      .where((level) => level.number <= 50)
+      .toList();
   return previous.isNotEmpty &&
       previous.every((level) => completedIds.contains(level.id));
 }
 
-/// Levels within an open world unlock in sequence.
+/// Levels within an open world unlock in sequence. The five crossword bonus
+/// levels still unlock in order after stage 50, but remain optional to the
+/// main journey's world-to-world progression.
 bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   if (!isWorldUnlocked(level.world, completedIds)) return false;
   final previous = levels
@@ -587,18 +598,29 @@ bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   return previous.isEmpty || completedIds.contains(previous.first.id);
 }
 
-/// First level that is not complete and can be played now.
+/// First unfinished main-journey stage. Optional crosswords are surfaced only
+/// after all standard stages are complete or when the player opens a world.
 PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
   for (final world in worlds) {
     for (final level in levelsForWorld(world.id)) {
+      if (isWorldCrosswordBonus(level)) continue;
       if (!completedIds.contains(level.id) &&
           isLevelUnlocked(level, completedIds)) {
         return level;
       }
     }
   }
-  // Never throw on an empty / fully completed catalogue (that produced the
-  // grey error screen on the home tab).
+  // Once the full standard journey is complete, offer the first unfinished
+  // optional crossword instead of returning the last (possibly completed) ID.
+  for (final world in worlds) {
+    for (final level in levelsForWorld(world.id)) {
+      if (!isWorldCrosswordBonus(level)) continue;
+      if (!completedIds.contains(level.id) &&
+          isLevelUnlocked(level, completedIds)) {
+        return level;
+      }
+    }
+  }
   if (levels.isNotEmpty) return levels.last;
   return _fallbackLevel;
 }
@@ -627,8 +649,18 @@ PuzzleLevel? nextPlayableLevelAfter(
       orderedLevels.indexWhere((level) => level.id == currentLevelId);
   final startIndex = orderedCurrentIndex >= 0 ? orderedCurrentIndex : currentIndex;
 
+  final current = orderedLevels[startIndex];
+  final continuingOptionalCrossword = isWorldCrosswordBonus(current);
   for (var i = startIndex + 1; i < orderedLevels.length; i++) {
     final candidate = orderedLevels[i];
+    if (isWorldCrosswordBonus(candidate)) {
+      // Continue the five-stage crossword sequence only when the player
+      // explicitly entered it. Do not divert normal stage-50 completion into
+      // optional content in the previous world.
+      if (!continuingOptionalCrossword || candidate.world != current.world) {
+        continue;
+      }
+    }
     if (!completedIds.contains(candidate.id) &&
         isLevelUnlocked(candidate, completedIds)) {
       return candidate;
