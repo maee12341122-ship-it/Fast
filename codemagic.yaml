@@ -1,6 +1,6 @@
 workflows:
   lughz_android:
-    name: LUGHZ Android 2.8.1
+    name: LUGHZ Android 2.8.4+20
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: lughz_game
@@ -121,6 +121,15 @@ workflows:
           flutter --version
           flutter pub get
 
+      - name: Validate LUGHZ Recovery and Content Contracts
+        script: |
+          set -eu
+          python3 tool/validate_release_additions.py
+
+      - name: Validate Distributed Crossword Content
+        script: |
+          python3 tool/validate_crossword_distribution.py
+
       - name: Analyze Flutter Project
         script: |
           set -eu
@@ -146,7 +155,7 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip()}))' > "$DEFINES_FILE"
+          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip(),"ADMOB_INTERSTITIAL_UNIT_ID":os.environ.get("ADMOB_INTERSTITIAL_UNIT_ID","").strip(),"LUGHZ_ADS_ENABLED":os.environ.get("LUGHZ_ADS_ENABLED","false").strip().lower()}))' > "$DEFINES_FILE"
 
           flutter build apk --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
@@ -157,7 +166,7 @@ workflows:
           DEFINES_FILE="$(mktemp "${TMPDIR:-/tmp}/dart_defines.XXXXXX.json")"
           trap 'rm -f "$DEFINES_FILE"' EXIT
 
-          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip()}))' > "$DEFINES_FILE"
+          python3 -c 'import json,os; print(json.dumps({"SUPABASE_URL":os.environ["SUPABASE_URL"].strip(),"SUPABASE_PUBLISHABLE_KEY":os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),"ADMOB_REWARDED_UNIT_ID":os.environ.get("ADMOB_REWARDED_UNIT_ID","").strip(),"ADMOB_INTERSTITIAL_UNIT_ID":os.environ.get("ADMOB_INTERSTITIAL_UNIT_ID","").strip(),"LUGHZ_ADS_ENABLED":os.environ.get("LUGHZ_ADS_ENABLED","false").strip().lower()}))' > "$DEFINES_FILE"
 
           flutter build appbundle --release -t lib/main.dart --dart-define-from-file="$DEFINES_FILE"
 
