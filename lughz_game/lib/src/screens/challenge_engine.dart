@@ -273,11 +273,19 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
       );
       return;
     }
-    await RewardedHintAds.showMilestoneInterstitial(
-      completedLevels: completed.length,
-    );
+    // Ads are optional: any SDK/storage failure must never stop progression.
+    try {
+      await RewardedHintAds.showMilestoneInterstitial(
+        completedLevels: done.length,
+      );
+    } catch (error, stack) {
+      debugPrint('CHALLENGE MILESTONE AD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
     await LevelSessionService.instance.clearDraft(widget.level.id);
     await LevelSessionService.instance.activate(next.id);
+    if (!mounted) return;
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(

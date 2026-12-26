@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../content.dart' show nextPlayableLevelAfter;
 import '../models.dart';
 import '../services/answer_normalizer.dart';
 import '../services/cloud_service.dart';
@@ -673,6 +674,8 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
 
   Widget _board() {
     final entry = _activeEntry;
+    // Build the answer map once per board frame instead of once per cell.
+    final answerGrid = _layout.answerGrid;
     final activeCells = <CrosswordCellPosition>{};
     if (entry != null) {
       for (var i = 0; i < entry.length; i++) {

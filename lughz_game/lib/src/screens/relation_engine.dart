@@ -18,18 +18,9 @@ import 'remote_puzzle_screen.dart';
 /// Interactive engine for the relation-style puzzle types:
 /// connectPairs, commonLink, multiSelect and sequenceOrder.
 class RelationEngine extends StatefulWidget {
-  const RelationEngine({
-    super.key,
-    required this.level,
-    this.hardTimeExpired = false,
-    this.skipAttemptRestorationForTesting = false,
-  });
+  const RelationEngine({super.key, required this.level, this.hardTimeExpired = false});
   final PuzzleLevel level;
   final bool hardTimeExpired;
-
-  /// Prevents the widget test clock from owning the attempt-restore timeout.
-  /// Production screens keep the default and always restore persisted attempts.
-  final bool skipAttemptRestorationForTesting;
 
   /// Types handled by this engine.
   static const handledTypes = <PuzzleType>{
@@ -132,9 +123,7 @@ class _RelationEngineState extends State<RelationEngine> {
     // These operations are independent of hint restoration. Run them after the
     // board becomes interactive so a slow attempt lookup cannot block hints.
     unawaited(LevelSessionService.instance.activate(_level.id));
-    if (!widget.skipAttemptRestorationForTesting) {
-      unawaited(_restoreAttemptStateSafely());
-    }
+    unawaited(_restoreAttemptStateSafely());
   }
 
   Future<void> _restoreAttemptStateSafely() async {
@@ -320,11 +309,19 @@ class _RelationEngineState extends State<RelationEngine> {
       );
       return;
     }
-    await RewardedHintAds.showMilestoneInterstitial(
-      completedLevels: done.length,
-    );
+    // Interstitial failure is non-fatal; never trap the player on this stage.
+    try {
+      await RewardedHintAds.showMilestoneInterstitial(
+        completedLevels: completed.length,
+      );
+    } catch (error, stack) {
+      debugPrint('RELATION MILESTONE AD ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    if (!mounted) return;
     await LevelSessionService.instance.clearDraft(_level.id);
     await LevelSessionService.instance.activate(next.id);
+    if (!mounted) return;
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
