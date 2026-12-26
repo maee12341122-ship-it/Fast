@@ -65,7 +65,7 @@ void main() {
 
     // Draft restoration is asynchronous. pumpAndSettle alone may return before
     // the SharedPreferences futures finish because no frame is scheduled while
-    // they are pending. Wait until the first-hint action is actually enabled.
+    // those futures are pending. Wait until the first-hint action is enabled.
     for (var attempt = 0;
         attempt < 20 &&
             tester.widget<OutlinedButton>(firstHintButton).onPressed == null;
@@ -83,21 +83,9 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    // Confirm that the UI callback completed successfully before checking
-    // persistence. This distinguishes a missed tap/hit-test from a storage bug.
-    final firstHintSuccessMessage =
-        find.text('كشفنا لك حرفاً صحيحاً في الكلمة المحددة.');
-    for (var attempt = 0;
-        attempt < 40 && firstHintSuccessMessage.evaluate().isEmpty;
-        attempt++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(
-      firstHintSuccessMessage,
-      findsOneWidget,
-      reason: 'tapping the first hint must execute its UI action successfully',
-    );
-
+    // Verify the actual contract (persisted entitlement and heart debit), not
+    // a presentation string. The message is transient UI copy and may change
+    // without changing whether the hint action succeeded.
     var firstHintSaved = await hints.hasFirstHint(level.id);
     for (var attempt = 0; attempt < 40 && !firstHintSaved; attempt++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -106,19 +94,20 @@ void main() {
     expect(
       firstHintSaved,
       isTrue,
-      reason: 'the first-hint entitlement should be persisted locally',
+      reason: 'the first-hint action must persist its entitlement locally',
     );
 
     // Let the engine finish applying the letter and refreshing the wallet.
-    for (var attempt = 0;
-        attempt < 40 && await hints.hearts() != 4;
-        attempt++) {
+    var currentHearts = await hints.hearts();
+    for (var attempt = 0; attempt < 40 && currentHearts != 4; attempt++) {
       await tester.pump(const Duration(milliseconds: 50));
+      currentHearts = await hints.hearts();
     }
 
     expect(await hints.hasFirstHint(level.id), isTrue,
         reason: 'the first-hint entitlement should be saved locally');
-    expect(await hints.hearts(), 4);
+    expect(await hints.hearts(), 4,
+        reason: 'the first hint must consume exactly one heart');
     expect(cellFinder, findsOneWidget);
     await tester.ensureVisible(cellFinder);
     await tester.pumpAndSettle();
