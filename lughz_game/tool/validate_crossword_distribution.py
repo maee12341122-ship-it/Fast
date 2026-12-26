@@ -101,9 +101,26 @@ record('guest progress merges into the authenticated account',
        'mergeGuestProgressIntoAccount' in progress and 'ownerId' in progress)
 record('guest active-stage drafts merge without overwriting account drafts',
        'mergeGuestSessionIntoAccount' in sessions and 'prefs.containsKey(targetKey)' in sessions)
-record('account sign-in performs progress/session recovery before cloud sync',
-       'mergeGuestProgressIntoAccount' in profile and
-       'mergeGuestSessionIntoAccount' in profile and 'syncPending()' in profile)
+# The current sign-in flow uses the full recovery entry point rather than
+# calling the lower-level merge method directly. Keep this gate aligned with
+# the public API and verify that all recovery steps precede the cloud sync.
+progress_recovery = profile.find(
+    'recoveredStages = await _progress.restoreGuestProgressToAccount();'
+)
+session_merge = profile.find(
+    'await LevelSessionService.instance.mergeGuestSessionToAccount();'
+)
+cloud_restore = profile.find(
+    'await LevelSessionService.instance.restoreCloudSession();'
+)
+cloud_sync = profile.find('await SyncService().syncPending()')
+record(
+    'account sign-in performs progress/session recovery before cloud sync',
+    progress_recovery >= 0
+    and session_merge > progress_recovery
+    and cloud_restore > session_merge
+    and cloud_sync > cloud_restore,
+)
 
 failed = [item for item in checks if not item[1]]
 for name, ok, detail in checks:
