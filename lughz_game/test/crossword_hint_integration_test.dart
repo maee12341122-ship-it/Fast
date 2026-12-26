@@ -15,8 +15,45 @@ void main() {
     await hints.resetForTesting();
   });
 
+  Future<void> invokeOutlinedButton(
+    WidgetTester tester,
+    Finder finder,
+  ) async {
+    expect(finder, findsOneWidget);
+    await tester.ensureVisible(finder);
+    await tester.pump();
+
+    final button = tester.widget<OutlinedButton>(finder);
+    final callback = button.onPressed;
+    expect(callback, isNotNull, reason: 'The hint button must be enabled.');
+
+    // Match the working async-callback pattern used by
+    // relation_hint_actions_test.dart. SharedPreferences work must complete
+    // outside FakeAsync; otherwise the UI callback Future can remain pending
+    // while the test keeps pumping frames that cannot complete that Future.
+    await tester.runAsync(() async {
+      final result = Function.apply(callback!, const <Object?>[]);
+      if (result is Future) {
+        await result.timeout(const Duration(seconds: 5));
+      }
+    });
+    await tester.pump();
+  }
+
+  Future<Map<String, Object>?> readHintState(
+    WidgetTester tester,
+    String levelId,
+  ) {
+    return tester.runAsync(() async {
+      return <String, Object>{
+        'entitled': await hints.hasFirstHint(levelId),
+        'hearts': await hints.hearts(),
+      };
+    });
+  }
+
   testWidgets(
-    'first crossword hint applies its saved entitlement and shares its letter at crossings',
+    'first crossword hint consumes one heart and shares its letter at crossings',
     (tester) async {
       final level = bundledPictureCrosswordLevels.first;
       final layout = level.crosswordLayout!;
@@ -39,7 +76,6 @@ void main() {
         ValueKey('crossword-cell-${position.row}-${position.column}'),
       );
 
-      // Keep the bottom controls reachable and deterministic in CI.
       tester.view.physicalSize = const Size(900, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -62,7 +98,7 @@ void main() {
       expect(firstHintButton, findsOneWidget);
       expect(secondHintButton, findsOneWidget);
 
-      // Wait for the engine's asynchronous draft/wallet restoration.
+      // Wait for _restoreStartupState to finish before interacting.
       var firstButtonEnabled = false;
       for (var attempt = 0; attempt < 40; attempt++) {
         await tester.pump(const Duration(milliseconds: 50));
@@ -73,66 +109,32 @@ void main() {
       expect(
         firstButtonEnabled,
         isTrue,
-        reason: 'draft and wallet restoration must finish before hint interaction',
+        reason: 'crossword draft and wallet restoration must finish before hint use',
       );
 
-      // The wallet transaction itself is covered by hint_progress_test.dart:
-      // it verifies first use debits one heart and repeat use never debits again.
-      // Seed that already-tested entitlement only after this widget has finished
-      // restoring, so the UI does not pre-disable its first-hint button.
-      final firstUnlock = await tester.runAsync(
-        () => hints.unlockFirstHint(level.id),
-      );
-      expect(
-        firstUnlock,
-        isTrue,
-        reason: 'the independently tested local wallet transaction must succeed',
-      );
+      // Exercise the real first-use path. Do not seed/unlock the entitlement
+      // before the player action: this callback must reserve the heart, save
+      // the entitlement, and apply the revealed letter as one operation.
+      await invokeOutlinedButton(tester, firstHintButton);
 
-      final savedWallet = await tester.runAsync(() async {
-        return <String, Object>{
-          'entitled': await hints.hasFirstHint(level.id),
-          'hearts': await hints.hearts(),
-        };
-      });
-      expect(savedWallet, isNotNull);
-      expect(savedWallet!['entitled'], isTrue);
-      expect(savedWallet['hearts'], 4);
-
-      await tester.ensureVisible(firstHintButton);
-      await tester.pump();
-      await tester.tap(firstHintButton);
-      await tester.pump();
-
-      // The button must update only after the engine's actual onPressed
-      // callback has consumed/reused the entitlement and applied its letter.
       final usedFirstHintLabel = find.text('استُخدم التلميح الأول');
-      var hintApplied = false;
-      for (var attempt = 0; attempt < 60; attempt++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        if (usedFirstHintLabel.evaluate().isNotEmpty) {
-          hintApplied = true;
-          break;
-        }
-      }
       expect(
-        hintApplied,
-        isTrue,
-        reason: 'the first-hint button callback must apply the saved entitlement',
+        usedFirstHintLabel,
+        findsOneWidget,
+        reason: 'the completed callback must update the crossword hint control',
       );
 
-      final finalWallet = await tester.runAsync(() async {
-        return <String, Object>{
-          'entitled': await hints.hasFirstHint(level.id),
-          'hearts': await hints.hearts(),
-        };
-      });
-      expect(finalWallet, isNotNull);
-      expect(finalWallet!['entitled'], isTrue);
+      final wallet = await readHintState(tester, level.id);
+      expect(wallet, isNotNull);
       expect(
-        finalWallet['hearts'],
+        wallet!['entitled'],
+        isTrue,
+        reason: 'first use must persist its local entitlement',
+      );
+      expect(
+        wallet['hearts'],
         4,
-        reason: 'reapplying a saved hint must not debit a second heart',
+        reason: 'first use must consume exactly one heart',
       );
 
       expect(cellFinder, findsOneWidget);
@@ -152,16 +154,20 @@ void main() {
       );
       expect(crossingEntry.answer.runes, isNotEmpty);
 
+      // The action is now consumed and cannot charge the same stage again.
       expect(
         tester.widget<OutlinedButton>(firstHintButton).onPressed,
         isNull,
-        reason: 'the first hint cannot be charged twice in the same stage',
       );
+      final walletAfterRebuild = await readHintState(tester, level.id);
+      expect(walletAfterRebuild, isNotNull);
+      expect(walletAfterRebuild!['hearts'], 4);
+
       expect(RewardedHintAds.canRequestAds, isFalse);
       expect(
         tester.widget<OutlinedButton>(secondHintButton).onPressed,
         isNull,
-        reason: 'the second hint stays disabled while rewarded ads are unavailable',
+        reason: 'the second hint remains disabled when rewarded ads are unavailable',
       );
     },
     timeout: const Timeout(Duration(seconds: 45)),
