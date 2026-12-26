@@ -121,7 +121,21 @@ class LevelSessionService {
     // The caller restores a possibly newer cloud snapshot before uploading.
   }
 
+  /// Debounces remote snapshots only for an authenticated, configured account.
+  ///
+  /// Guest/offline play is fully local. Scheduling a cloud timer for a guest
+  /// cannot ever succeed (syncToCloud returns false without a user/client), and
+  /// leaves a pending Timer in widget tests after the screen has been disposed.
+  /// Avoid creating that no-op timer while preserving every local write.
   void _scheduleCloudSync({String? levelId, Map<String, dynamic>? draft}) {
+    if (CloudService.currentUser == null || CloudService.client == null) {
+      _cloudSyncDebounce?.cancel();
+      _cloudSyncDebounce = null;
+      _scheduledLevelId = null;
+      _scheduledDraft = null;
+      return;
+    }
+
     _scheduledLevelId = levelId;
     _scheduledDraft = draft == null ? null : Map<String, dynamic>.from(draft);
     _cloudSyncDebounce?.cancel();
