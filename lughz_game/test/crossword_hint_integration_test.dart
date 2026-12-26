@@ -76,20 +76,26 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    // The async hint transaction can finish after pumpAndSettle has no more
-    // scheduled frames to process. Wait for the applied state, which is set
-    // only after HintService has persisted the entitlement successfully.
-    final firstHintAppliedLabel = find.text('استُخدم التلميح الأول');
+    // The engine does not render a dedicated first-hint status label.
+    // Verify the persisted entitlement directly, rather than waiting for
+    // text that is not part of the screen UI. The tap starts async work.
+    var firstHintSaved = await hints.hasFirstHint(level.id);
+    for (var attempt = 0; attempt < 40 && !firstHintSaved; attempt++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      firstHintSaved = await hints.hasFirstHint(level.id);
+    }
+    expect(
+      firstHintSaved,
+      isTrue,
+      reason: 'the first-hint entitlement should be persisted locally',
+    );
+
+    // Let the engine finish applying the letter and refreshing the wallet.
     for (var attempt = 0;
-        attempt < 40 && firstHintAppliedLabel.evaluate().isEmpty;
+        attempt < 40 && await hints.hearts() != 4;
         attempt++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(
-      firstHintAppliedLabel,
-      findsOneWidget,
-      reason: 'the first-hint action should finish after its local save',
-    );
 
     expect(await hints.hasFirstHint(level.id), isTrue,
         reason: 'the first-hint entitlement should be saved locally');
