@@ -43,8 +43,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await hints.hearts(), 5);
-    // Select the two hint actions by their unique icons. There is a third
-    // OutlinedButton for clearing the current word.
+    // Select the hint actions by their unique icons. A third OutlinedButton
+    // exists for clearing the current word and must not be tapped accidentally.
     final firstHintButton = find.widgetWithIcon(
       OutlinedButton,
       Icons.lightbulb_outline_rounded,
@@ -55,9 +55,29 @@ void main() {
     );
     expect(firstHintButton, findsOneWidget);
     expect(secondHintButton, findsOneWidget);
+
+    // Draft restoration is asynchronous. pumpAndSettle alone may return before
+    // the SharedPreferences futures finish because no frame is scheduled while
+    // they are pending. Wait until the first-hint action is actually enabled.
+    for (var attempt = 0;
+        attempt < 20 &&
+            tester.widget<OutlinedButton>(firstHintButton).onPressed == null;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      tester.widget<OutlinedButton>(firstHintButton).onPressed,
+      isNotNull,
+      reason: 'the crossword draft and hint wallet must finish restoring before tapping',
+    );
+
+    await tester.ensureVisible(firstHintButton);
     await tester.tap(firstHintButton);
+    await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(await hints.hasFirstHint(level.id), isTrue,
+        reason: 'the first-hint entitlement should be saved locally');
     expect(await hints.hearts(), 4);
     expect(cellFinder, findsOneWidget);
     await tester.ensureVisible(cellFinder);
