@@ -35,6 +35,13 @@ void main() {
       'crossword-cell-${position.row}-${position.column}',
     ));
 
+    // Use a deterministic phone-sized viewport so the bottom hint controls
+    // remain inside the hit-testable area in CI widget tests.
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: CrosswordGridEngine(level: level),
@@ -76,9 +83,21 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    // The engine does not render a dedicated first-hint status label.
-    // Verify the persisted entitlement directly, rather than waiting for
-    // text that is not part of the screen UI. The tap starts async work.
+    // Confirm that the UI callback completed successfully before checking
+    // persistence. This distinguishes a missed tap/hit-test from a storage bug.
+    final firstHintSuccessMessage =
+        find.text('كشفنا لك حرفاً صحيحاً في الكلمة المحددة.');
+    for (var attempt = 0;
+        attempt < 40 && firstHintSuccessMessage.evaluate().isEmpty;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      firstHintSuccessMessage,
+      findsOneWidget,
+      reason: 'tapping the first hint must execute its UI action successfully',
+    );
+
     var firstHintSaved = await hints.hasFirstHint(level.id);
     for (var attempt = 0; attempt < 40 && !firstHintSaved; attempt++) {
       await tester.pump(const Duration(milliseconds: 50));
