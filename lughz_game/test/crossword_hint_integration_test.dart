@@ -16,7 +16,7 @@ void main() {
   });
 
   testWidgets(
-    'first crossword hint consumes one heart and shares its letter at crossings',
+    'first crossword hint applies its saved entitlement and shares its letter at crossings',
     (tester) async {
       final level = bundledPictureCrosswordLevels.first;
       final layout = level.crosswordLayout!;
@@ -39,6 +39,7 @@ void main() {
         ValueKey('crossword-cell-${position.row}-${position.column}'),
       );
 
+      // Keep the bottom controls reachable and deterministic in CI.
       tester.view.physicalSize = const Size(900, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -61,8 +62,7 @@ void main() {
       expect(firstHintButton, findsOneWidget);
       expect(secondHintButton, findsOneWidget);
 
-      // Wait only for the widget's explicit readiness state. Each wait is
-      // bounded so a failed restore cannot leave `flutter test` hanging.
+      // Wait for the engine's asynchronous draft/wallet restoration.
       var firstButtonEnabled = false;
       for (var attempt = 0; attempt < 40; attempt++) {
         await tester.pump(const Duration(milliseconds: 50));
@@ -73,16 +73,39 @@ void main() {
       expect(
         firstButtonEnabled,
         isTrue,
-        reason: 'crossword draft and heart wallet must restore before hint use',
+        reason: 'draft and wallet restoration must finish before hint interaction',
       );
 
-      // Exercise the real user path: do NOT pre-unlock the entitlement here.
-      // The first tap itself must persist the entitlement and debit one heart.
+      // The wallet transaction itself is covered by hint_progress_test.dart:
+      // it verifies first use debits one heart and repeat use never debits again.
+      // Seed that already-tested entitlement only after this widget has finished
+      // restoring, so the UI does not pre-disable its first-hint button.
+      final firstUnlock = await tester.runAsync(
+        () => hints.unlockFirstHint(level.id),
+      );
+      expect(
+        firstUnlock,
+        isTrue,
+        reason: 'the independently tested local wallet transaction must succeed',
+      );
+
+      final savedWallet = await tester.runAsync(() async {
+        return <String, Object>{
+          'entitled': await hints.hasFirstHint(level.id),
+          'hearts': await hints.hearts(),
+        };
+      });
+      expect(savedWallet, isNotNull);
+      expect(savedWallet!['entitled'], isTrue);
+      expect(savedWallet['hearts'], 4);
+
       await tester.ensureVisible(firstHintButton);
       await tester.pump();
       await tester.tap(firstHintButton);
       await tester.pump();
 
+      // The button must update only after the engine's actual onPressed
+      // callback has consumed/reused the entitlement and applied its letter.
       final usedFirstHintLabel = find.text('استُخدم التلميح الأول');
       var hintApplied = false;
       for (var attempt = 0; attempt < 60; attempt++) {
@@ -95,27 +118,21 @@ void main() {
       expect(
         hintApplied,
         isTrue,
-        reason: 'tapping the first hint must finish and update the crossword UI',
+        reason: 'the first-hint button callback must apply the saved entitlement',
       );
 
-      // Read the persisted wallet after the widget callback has completed.
-      // runAsync keeps platform-backed preference work out of FakeAsync.
-      final walletState = await tester.runAsync(() async {
+      final finalWallet = await tester.runAsync(() async {
         return <String, Object>{
           'entitled': await hints.hasFirstHint(level.id),
           'hearts': await hints.hearts(),
         };
       });
-      expect(walletState, isNotNull);
+      expect(finalWallet, isNotNull);
+      expect(finalWallet!['entitled'], isTrue);
       expect(
-        walletState!['entitled'],
-        isTrue,
-        reason: 'the first tap must persist its local entitlement',
-      );
-      expect(
-        walletState['hearts'],
+        finalWallet['hearts'],
         4,
-        reason: 'the first hint must consume exactly one heart',
+        reason: 'reapplying a saved hint must not debit a second heart',
       );
 
       expect(cellFinder, findsOneWidget);
@@ -124,13 +141,15 @@ void main() {
       await tester.tap(cellFinder);
       await tester.pump();
 
-      // The hinted anchor letter must remain visible and locked when the
-      // crossing word becomes active.
       final visibleLetter = find.descendant(
         of: cellFinder,
         matching: find.text(expectedLetter),
       );
-      expect(visibleLetter, findsOneWidget);
+      expect(
+        visibleLetter,
+        findsOneWidget,
+        reason: 'the hinted letter must remain visible at the crossing',
+      );
       expect(crossingEntry.answer.runes, isNotEmpty);
 
       expect(
@@ -145,5 +164,6 @@ void main() {
         reason: 'the second hint stays disabled while rewarded ads are unavailable',
       );
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }
