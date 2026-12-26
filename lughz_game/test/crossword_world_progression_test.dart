@@ -26,16 +26,22 @@ void main() {
     expect(isLevelUnlocked(secondCrossword, worldOneBase), isFalse);
 
     final afterStandardStage = nextPlayableLevelAfter('W01L50', worldOneBase);
-    expect(afterStandardStage.world, 2,
+    expect(afterStandardStage, isNotNull,
+        reason: 'finishing the original stage 50 must have a next world');
+    final standardNext = afterStandardStage!;
+    expect(standardNext.world, 2,
         reason: 'finishing the original stage 50 must advance to the next world');
-    expect(afterStandardStage.number, 1);
+    expect(standardNext.number, 1);
 
     final afterFirstCrossword = {...worldOneBase, firstCrossword.id};
     expect(isWorldUnlocked(2, afterFirstCrossword), isTrue,
         reason: 'optional crosswords must never relock later worlds');
     expect(isLevelUnlocked(secondCrossword, afterFirstCrossword), isTrue);
-    expect(nextPlayableLevelAfter(firstCrossword.id, afterFirstCrossword).id,
-        secondCrossword.id,
+    final nextOptionalCrossword =
+        nextPlayableLevelAfter(firstCrossword.id, afterFirstCrossword);
+    expect(nextOptionalCrossword, isNotNull,
+        reason: 'the optional crossword sequence must have a next stage');
+    expect(nextOptionalCrossword!.id, secondCrossword.id,
         reason: 'players who enter the optional mode continue through its five stages');
 
     expect(levelsForWorld(1), hasLength(55));
