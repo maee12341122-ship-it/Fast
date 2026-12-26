@@ -16,7 +16,10 @@ void main() {
 
     expect(worlds.length, worldCount);
     expect(levels.length, levelCount + bundledPictureCrosswordLevels.length);
-    expect(levels.where((level) => bundledCrosswordStageIds.contains(level.id)).length, 3);
+    expect(
+      levels.where((level) => bundledCrosswordStageIds.contains(level.id)).length,
+      bundledPictureCrosswordLevels.length,
+    );
     expect(levelsForWorld(20).length, 53);
   });
 

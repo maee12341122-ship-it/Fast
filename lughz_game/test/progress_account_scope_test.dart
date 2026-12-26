@@ -154,7 +154,7 @@ void main() {
     ) as Map);
     expect(stars, {'W01L01': 3, 'W01L02': 2});
     expect(
-      prefs.getString('lughz_progress_v2_guest_device_lughz_completed_levels_v1'),
+      prefs.getStringList('lughz_progress_v2_guest_device_lughz_completed_levels_v1'),
       isNotNull,
     );
     expect(

@@ -43,9 +43,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await hints.hearts(), 5);
-    final hintButtons = find.byType(OutlinedButton);
-    expect(hintButtons, findsNWidgets(2));
-    await tester.tap(hintButtons.first);
+    // Select the two hint actions by their unique icons. There is a third
+    // OutlinedButton for clearing the current word.
+    final firstHintButton = find.widgetWithIcon(
+      OutlinedButton,
+      Icons.lightbulb_outline_rounded,
+    );
+    final secondHintButton = find.widgetWithIcon(
+      OutlinedButton,
+      Icons.ondemand_video_rounded,
+    );
+    expect(firstHintButton, findsOneWidget);
+    expect(secondHintButton, findsOneWidget);
+    await tester.tap(firstHintButton);
     await tester.pumpAndSettle();
 
     expect(await hints.hearts(), 4);
@@ -65,10 +75,10 @@ void main() {
     expect(crossingEntry.answer.runes, isNotEmpty);
     expect(await hints.hearts(), 4);
 
-    expect(tester.widget<OutlinedButton>(hintButtons.first).onPressed, isNull,
+    expect(tester.widget<OutlinedButton>(firstHintButton).onPressed, isNull,
         reason: 'first hint cannot be charged twice in the same stage');
     expect(RewardedHintAds.canRequestAds, isFalse);
-    expect(tester.widget<OutlinedButton>(hintButtons.at(1)).onPressed, isNull,
+    expect(tester.widget<OutlinedButton>(secondHintButton).onPressed, isNull,
         reason: 'the second hint stays disabled while ads are not configured');
   });
 }
