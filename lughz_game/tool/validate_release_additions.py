@@ -32,6 +32,7 @@ def transaction_ok(sql: str) -> bool:
         and sql.count("$$") % 2 == 0
     )
 
+
 try:
     progress = read("lib/src/services/progress_service.dart")
     sessions = read("lib/src/services/level_session_service.dart")
@@ -46,9 +47,11 @@ try:
     crosswords = read("lib/src/bonus_crossword_levels.dart")
     models = read("lib/src/models.dart")
     home = read("lib/src/screens/home_screen.dart")
+    main_dart = read("lib/main.dart")
     root_codemagic = (ROOT.parent / "codemagic.yaml").read_text(encoding="utf-8")
     sql021 = read("supabase/migrations/021_rewards_recovery_sessions.sql")
     sql022 = read("supabase/migrations/022_picture_crossword_stages.sql")
+    sql023 = read("supabase/migrations/023_distributed_crossword_worlds.sql")
     pubspec = read("pubspec.yaml")
     codemagic = read("codemagic.yaml")
 
@@ -72,19 +75,48 @@ try:
     record("competition sections load independently", "_safeRows" in competition and "seasons (migration 019)" in competition)
     record("ads default to disabled and interstitial cadence is ten stages", "defaultValue: false" in ads and "interstitialEveryCompletedLevels = 10" in ads)
     record("remote crossword publishes answer length but not answer", "answerLength" in models and "solutionLength" in models and "answerLength:" in remote_content and "answer: '', // The accepted answer is only kept in private.level_answers." in remote_content)
-    record("crossword bonus stages are available offline", all(stage in crosswords for stage in ["W20X01", "W20X02", "W20X03"]) and "assets/images/crossword_ballet.png" in crosswords and "captureBundledCatalogue" in remote_content)
+
+    # The 2026 catalogue replaced the three original 022 image names with 100
+    # bundled JPG boards. Validate the actual packaged source of truth instead
+    # of searching for obsolete PNG names in the Dart catalogue.
+    bundled_ids = re.findall(r"^\s*id:\s*'((?:W\d{2}X\d{2}))'\s*,", crosswords, re.M)
+    image_paths = re.findall(r"imageUrl:\s*'([^']+)'", crosswords)
+    valid_image_paths = [
+        path for path in image_paths
+        if (ROOT / path).is_file() and (ROOT / path).stat().st_size > 2048
+    ]
+    record(
+        "all 100 bundled crossword boards have packaged offline images",
+        len(bundled_ids) == 100 and len(set(bundled_ids)) == 100
+        and len(image_paths) == 100 and len(valid_image_paths) == 100,
+        f"stages={len(bundled_ids)}, image_refs={len(image_paths)}, valid_images={len(valid_image_paths)}",
+    )
+    record(
+        "crossword bonus stages are registered before app startup for offline play",
+        all(stage in bundled_ids for stage in ["W20X01", "W20X02", "W20X03", "W20X04", "W20X05"])
+        and "...bundledPictureCrosswordLevels" in remote_content
+        and "captureBundledCatalogue" in remote_content
+        and "RemoteContentService.captureBundledCatalogue();" in main_dart
+        and main_dart.index("RemoteContentService.captureBundledCatalogue();") < main_dart.index("runApp("),
+    )
+    record(
+        "023 replaces legacy W20X01 image with its bundled offline board",
+        '"imageUrl":"assets/images/crossword/cw_20_01.jpg"' in sql023
+        and "public_payload = excluded.public_payload" in sql023,
+    )
+    record(
+        "023 replaces legacy W20X02 image with its bundled offline board",
+        '"imageUrl":"assets/images/crossword/cw_20_02.jpg"' in sql023
+        and "public_payload = excluded.public_payload" in sql023,
+    )
+    record(
+        "023 replaces legacy W20X03 image with its bundled offline board",
+        '"imageUrl":"assets/images/crossword/cw_20_03.jpg"' in sql023
+        and "public_payload = excluded.public_payload" in sql023,
+    )
     record("home restores a remote active stage before choosing a fallback", "RemoteContentService.refresh()" in home and "levelById(activeId) == null" in home)
     record("root and project Codemagic workflows are identical", root_codemagic == codemagic)
     record("crossword server seed contains three protected answers", all(stage in sql022 for stage in ["W20X01", "W20X02", "W20X03"]) and "private.level_answers" in sql022)
-
-    for asset in [
-        "assets/images/crossword_ballet.png",
-        "assets/images/crossword_ink.png",
-        "assets/images/crossword_scientist.png",
-    ]:
-        file = ROOT / asset
-        record(f"bundled image exists: {asset}", file.is_file() and file.stat().st_size > 10_000)
-
     record("image asset directory is declared", "- assets/images/" in pubspec)
     record("new regression tests are present", all((ROOT / f"test/{name}").is_file() for name in ["picture_crossword_stages_test.dart", "ads_disabled_by_default_test.dart", "recovery_reward_migrations_test.dart"]))
     record("Codemagic runs the additive preflight", "validate_release_additions.py" in codemagic)
