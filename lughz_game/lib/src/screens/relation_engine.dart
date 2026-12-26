@@ -18,9 +18,19 @@ import 'remote_puzzle_screen.dart';
 /// Interactive engine for the relation-style puzzle types:
 /// connectPairs, commonLink, multiSelect and sequenceOrder.
 class RelationEngine extends StatefulWidget {
-  const RelationEngine({super.key, required this.level, this.hardTimeExpired = false});
+  const RelationEngine({
+    super.key,
+    required this.level,
+    this.hardTimeExpired = false,
+    this.skipAttemptRestorationForTesting = false,
+  });
+
   final PuzzleLevel level;
   final bool hardTimeExpired;
+
+  /// Avoids the asynchronous attempt-history read in focused widget tests.
+  /// Gameplay still records attempts normally; production defaults to false.
+  final bool skipAttemptRestorationForTesting;
 
   /// Types handled by this engine.
   static const handledTypes = <PuzzleType>{
@@ -123,7 +133,9 @@ class _RelationEngineState extends State<RelationEngine> {
     // These operations are independent of hint restoration. Run them after the
     // board becomes interactive so a slow attempt lookup cannot block hints.
     unawaited(LevelSessionService.instance.activate(_level.id));
-    unawaited(_restoreAttemptStateSafely());
+    if (!widget.skipAttemptRestorationForTesting) {
+      unawaited(_restoreAttemptStateSafely());
+    }
   }
 
   Future<void> _restoreAttemptStateSafely() async {
